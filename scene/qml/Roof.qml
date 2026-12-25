@@ -18,7 +18,21 @@ Item {
     readonly property real rearEdge: height * 0.2 * tilted
     readonly property real frontEdge: height * (1 - 0.94 * slid)
     function half(y) { return width / 2 + (front - width / 2) * y / height }
-    function across(y1, y2) { return [Qt.point(width / 2 - half(y1), y1), Qt.point(width / 2 + half(y1), y1), Qt.point(width / 2 + half(y2), y2), Qt.point(width / 2 - half(y2), y2), Qt.point(width / 2 - half(y1), y1)] }
+    // A point of the glass: `u` from -1 to 1 across it, `y` from its rear edge. Its corners are round, its edges bowed.
+    readonly property real corner: height * 0.42
+    function at(u, y) {
+        const near = Math.max(0, corner - Math.min(y, height - y))
+        const w = half(y) - (corner - Math.sqrt(corner * corner - near * near)) * 1.6
+        return Qt.point(width / 2 + u * w, y + (1 - u * u) * height * (0.2 * y / height - 0.08))
+    }
+    function edge(y) { const line = []; for (let i = 0; i <= 24; ++i) line.push(at(i / 12 - 1, y)); return line }
+    function across(y1, y2) {
+        const line = edge(y1)
+        for (let i = 1; i < 24; ++i) line.push(at(1, y1 + (y2 - y1) * i / 24))
+        line.push(...edge(y2).reverse())
+        for (let i = 23; i >= 0; --i) line.push(at(-1, y1 + (y2 - y1) * i / 24))
+        return line
+    }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
@@ -40,10 +54,8 @@ Item {
             PathPolyline { path: root.across(root.rearEdge, root.frontEdge) }
         }
         ShapePath { // the edge that has moved
-            readonly property real y0: root.slid > 0 ? root.frontEdge : root.rearEdge
             strokeColor: root.moved ? "#d8ffe6d2" : "transparent"; strokeWidth: 1.8; fillColor: "transparent"
-            startX: root.width / 2 - root.half(y0) + 1; startY: y0
-            PathLine { x: root.width / 2 + root.half(root.slid > 0 ? root.frontEdge : root.rearEdge) - 1; y: root.slid > 0 ? root.frontEdge : root.rearEdge }
+            PathPolyline { path: root.edge(root.slid > 0 ? root.frontEdge : root.rearEdge) }
         }
         ShapePath { // the frame
             strokeColor: root.known ? root.frame : "#8c7d71"; strokeWidth: 1.6; fillColor: "transparent"; joinStyle: ShapePath.RoundJoin
