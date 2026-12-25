@@ -9,6 +9,7 @@ Item {
     width: 1280; height: 400
     Component { id: full; FullView { width: 1280; height: 400 } }
     Component { id: simple; SimpleView { width: 455; height: 338 } }
+    Component { id: expanded; ExpandedView { height: 400 } }
     Component { id: collapsed; CollapsedView {} }
     Component { id: left; Encoder { TemperatureDial {} } }
     Component { id: right; Encoder { FanDial {} } }
@@ -34,8 +35,8 @@ Item {
         // every control is inside and none lies on another, at every width it is made for and both heights
         function test_layout_data() {
             const rows = []
-            for (const [name, view, from, to] of [["simple", simple, 455, 910], ["full", full, 910, 1280]])
-                for (const height of [338, 400]) rows.push({tag: name + " " + height, view: view, from: from, to: to, height: height})
+            for (const [name, view, from, to] of [["simple", simple, 439, 860], ["full", full, 860, 1280]])
+                for (const height of [326, 400]) rows.push({tag: name + " " + height, view: view, from: from, to: to, height: height})
             return rows
         }
         function test_layout(data) {
@@ -55,6 +56,7 @@ Item {
                 if (data.view === full) {
                     const left = findChild(view, "left"), right = findChild(view, "right")
                     fuzzyCompare(left.x, w - right.x - right.width, 0.01)
+                    if (data.height === 400) verify(left.y >= 60 && right.y >= 60)  // the shell's signs
                 }
             }
         }
@@ -67,10 +69,24 @@ Item {
             mouseDrag(modes, 400, 30, -300, 0)
             tryVerify(() => modes.position > 50)
         }
+        function test_expanded_by_its_width() {
+            const view = createTemporaryObject(expanded, root)
+            const is = type => all(view, i => i instanceof type).length === 1
+            for (const [width, full] of [[439, false], [455, false], [640, false], [894, true], [910, true], [1280, true], [455, false], [910, true]]) {
+                view.width = width
+                compare(view.full, full)
+                verify(is(full ? FullView : SimpleView) && !is(full ? SimpleView : FullView), width)
+            }
+        }
         function test_collapsed() {
             const view = createTemporaryObject(collapsed, root)
             Presenter.setTemperature(Presenter.right, 24.5)
             compare(all(view, i => i.text !== undefined).map(i => i.text).join(), "22.0°,24.5°")
+            for (const w of [215, 300, 445, 894]) {
+                view.width = w
+                const [l, r] = all(view, i => i.text !== undefined)
+                verify(l.x >= 0 && l.x + l.width < w / 2 && r.x > w / 2 && r.x + r.width <= w, w)
+            }
             let opened = 0
             view.opened.connect(() => ++opened)
             mouseClick(view); compare(opened, 1)

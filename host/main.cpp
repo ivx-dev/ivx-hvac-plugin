@@ -14,13 +14,13 @@ int main(int argc, char** argv) {
     QGuiApplication app(argc, argv);
     QCommandLineParser args;
     args.addHelpOption();
-    args.addOptions({{"view", "auto, collapsed, simple, full or rotary", "name", "auto"},
+    args.addOptions({{"view", "collapsed, expanded or rotary", "name", "expanded"},
                      {"car", "whose cabin: a folder of assets/cars", "name", "test"},
                      {"fan", "fan step of both zones", "n", "3"},
                      {"directions", "air directions: face 1 + floor 2 + screen 4", "n", "1"},
                      {"degrees", "temperature of both zones", "n", "22"},
-                     {"width", "of the plugin's place: 455, 640, 910, 1280 in the car", "px", "1280"},
-                     {"height", "of it: 400 in the pane, 338 under the tabs", "px", "400"},
+                     {"width", "of the plugin's place: 455, 640, 910, 1280 in the pane, 439, 894 under the tabs", "px", "1280"},
+                     {"height", "of it: 400 in the pane, 326 under the tabs", "px", "400"},
                      {"pressed", "the encoders pressed once"},
                      {"grab", "save a picture and end", "file"}, {"seconds", "how long --grab runs", "s", "4"}});
     args.process(app);
