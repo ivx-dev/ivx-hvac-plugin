@@ -60,11 +60,11 @@ private:
 
 }  // namespace
 
-Connect image() {
+Connect image(std::function<ivx::vehicle::Car()> car) {
     const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
     const auto address = set("IVX_VEHICLE_BROKER");
     if (address.empty()) return {};
-    return kuksa({address, set("IVX_VEHICLE_BROKER_CA"), set("IVX_VEHICLE_BROKER_NAME"), set("IVX_VEHICLE_BROKER_TOKEN"), set("IVX_VEHICLE_BROKER_ACTUATE")});
+    return kuksa({address, set("IVX_VEHICLE_BROKER_CA"), set("IVX_VEHICLE_BROKER_NAME"), set("IVX_VEHICLE_BROKER_TOKEN"), set("IVX_VEHICLE_BROKER_ACTUATE"), std::move(car)});
 }
 bool isReal() {
     const char* kind = std::getenv("IVX_VEHICLE_KIND");

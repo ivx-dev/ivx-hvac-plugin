@@ -1,5 +1,6 @@
 #include "service.h"
 
+#include "Conditions.h"
 #include "cabin_message.h"
 
 namespace cabin {
@@ -16,6 +17,8 @@ constexpr auto Settling = 500ms;    // the switch is let go: it stands when it h
 #define PHASE(x) system_cabin_management_CabinPhase_CabinPhase_CABIN_##x
 #define PART(x) system_cabin_management_CabinPart_CabinPart_CABIN_##x
 enum Word { Inactive, Close, Open, OneShotClose, OneShotOpen, TiltUp, TiltDown };
+
+static_assert(int(ivx::vehicle::Car::Parked) == system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED && int(ivx::vehicle::Car::Driving) == system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES);
 
 namespace {
 
@@ -115,13 +118,17 @@ struct Service::Impl {
     bool right() const { return place(*row(Of::Car, "driverRight")).value_or(0) > 0.9f; }     // cabin_message.h has it so
     Part part(const Way& w) const { return (w.side == Side::Passenger) != right() ? w.what->right : w.what->left; }
     system_cabin_management_CabinMotion motion = system_cabin_management_CabinMotion_CabinMotion_CABIN_MOTION_NOT_KNOWN;
-    // The owner, 25 December 2026: 'while the car is moving doors, trunk, locks can not change from ivx, only from physical actuators'.
-    // Not named there, and held to it until it is: the hood; a car that stands ready to drive; and one of which nothing is known. Its
-    // place is the one table of conditions (nina-narratives ontology/fields/car-conditions.yaml), as soon as a plugin can read that.
-    bool barred(const Way& w) const {
-        return w.what->left >= PART(FRONT_LEFT_DOOR) && w.what->left <= PART(LOCKS) && motion != system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED;
+    // What the car's state forbids is in the system's one table (ivx-hmi vehicle/link/Conditions.h, with the owner's words), which the link
+    // holds everybody to. It is looked up here too, so that a person sees what cannot be asked for before a finger is on it.
+    bool barred(const Way& w, bool opens) const {
+        const bool by = w.by && (w.roof() || !opens);
+        const auto& row = all[by ? *w.by : w.at].row;
+        return ivx::vehicle::conditions::refused(row, by ? float(opens ? OneShotOpen : OneShotClose) : opens ? row.high : row.low, ivx::vehicle::Car(motion));
     }
-    bool can(const Way& w) const { return !barred(w) && link && report[w.at] && (!w.by || link->settable(*w.by)) && (w.roof() || link->settable(w.at)); }
+    bool opens(const Way& w, float to) const { return w.roof() ? to != 0 : two(w) ? to > 0 : to > *place(w.at); }
+    bool can(const Way& w) const {
+        return link && report[w.at] && (!w.by || link->settable(*w.by)) && (w.roof() || link->settable(w.at)) && !(barred(w, true) && barred(w, false));
+    }
     bool two(const Way& w) const { return all[w.at].row.kind == Kind::Switch; }      // open or not
     bool locked(const Way& w) const { return w.lock && report[*w.lock] && report[*w.lock]->value != 0; }
 
@@ -166,7 +173,7 @@ struct Service::Impl {
         if (w.settling) {
             if (now - w.since < Settling || !is) return;
             w.settling = w.shutting = false;
-            if (barred(w) || (!two(w) && w.to - *is <= 2)) { w.phase = PHASE(STILL); return; }
+            if (barred(w, true) || (!two(w) && w.to - *is <= 2)) { w.phase = PHASE(STILL); return; }
             w.asked = w.since = now, w.nearest = std::abs(*is - w.to);
             return send(which, w.at, reported(w.at, w.to), ++w.number);         // this only opens
         }
@@ -218,6 +225,10 @@ Service::Answer Service::move(const system_cabin_management_CabinMove& m, Time n
     if (found.empty()) return Answer::Refused;
     if (one.roof() && !m.stop && to < 0 && *s.place(one.at) > 1) return Answer::Invalid;      // an open roof is closed before it is tilted
     if (to > 0 && s.locked(one)) return Answer::Refused;
+    if (!m.stop && s.barred(one, s.opens(one, to))) {
+        for (const auto i : found) s.ways[i].phase = PHASE(REFUSED), s.ways[i].to = to, s.ways[i].since = now;
+        return Answer::Refused;
+    }
     for (const auto i : found) m.stop ? s.stop(i) : s.go(i, to, now);
     return Answer::Ok;
 }

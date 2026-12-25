@@ -146,6 +146,9 @@ static void driving() {
     CHECK(b.move(PART(LEFT_WINDOW), 50) == Answer::Ok && b.move(PART(ROOF), 100) == Answer::Ok && b.move(PART(SLIDE), 60, WHO(DRIVER)) == Answer::Ok); b.pass(5000); CHECK(!b.is().requests_count && b.is().car.left_window[0] == 50);
     b.stand(READY); b.pass(100); CHECK(nothing());
     b.stand(NOT_KNOWN); b.pass(100); CHECK(nothing());
+    CHECK(b.move(PART(LEFT_WINDOW), 80) == Answer::Refused && b.request(PART(LEFT_WINDOW)).phase == Refused && b.move(PART(ROOF), -100) == Answer::Invalid);
+    CHECK(b.move(PART(LEFT_WINDOW), 0) == Answer::Ok && b.move(PART(ROOF), 0) == Answer::Ok); b.pass(6000); CHECK(b.is().car.left_window[0] == 0 && b.at("Vehicle.Cabin.Sunroof.Position") == 0);
+    CHECK(b.move(PART(ROOF), 100) == Answer::Refused && b.move(PART(ROOF), -100) == Answer::Refused); b.pass(5000);
     b.stand(PARKED); b.pass(100); CHECK(b.move(PART(TRUNK), 0) == Answer::Ok); b.pass(1500); CHECK(!b.is().body.trunk[0]);
     // it starts while a door that was being shut waits to be opened again: that is not sent any more
     Bench c;

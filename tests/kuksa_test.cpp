@@ -1,3 +1,4 @@
+#include <atomic>
 // Both plugins' services through the real Databroker, with the simulated car behind it:  kuksa_test PROGRAM
 #include "cabin.h"
 #include "climate.h"
@@ -25,6 +26,7 @@ struct Bench {
     std::unique_ptr<climate::Climate> climate;
     std::unique_ptr<cabin::Service> cabin;
     system_cabin_management_CabinState seen{};
+    std::atomic<ivx::vehicle::Car> stands{ivx::vehicle::Car::Parked};
 
     Bench(const char* program, const std::string& store) {
         auto rows = climate::rows();
@@ -35,7 +37,7 @@ struct Bench {
         turn("IsAirConditioningActive", 1), turn("AmbientAirTemperature", 24);
         car->hand("Vehicle.Cabin.Light.AmbientLight.Row1.DriverSide.Color", std::string("#d97757"));
         kuksa = std::make_unique<vehicle::KuksaCar>(car, program);
-        const auto connect = vehicle::kuksa({kuksa->address(), {}, {}, {}, kuksa->token()});
+        const auto connect = vehicle::kuksa({kuksa->address(), {}, {}, {}, kuksa->token(), [this] { return stands.load(); }});
         climate = std::make_unique<climate::Climate>(connect, store, false);
         cabin = std::make_unique<cabin::Service>(connect, false);
         cabin->stand(system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED);
@@ -100,6 +102,9 @@ int main(int argc, char** argv) {
         CHECK(move(2, 40) == cabin::Service::Answer::Refused);      // nobody knows where it stands
         CHECK(move(3, 0) == cabin::Service::Answer::Ok); SOON(car.sunroof[0] == 0 && !b.seen.requests_count);
         CHECK(move(6, 100) == cabin::Service::Answer::Ok); SOON(b.seen.body.rear_right_door_count && b.seen.body.rear_left_door[0]);
+        // the library holds everybody to the car's state, also a service that has not heard yet that it drives
+        b.stands = ivx::vehicle::Car::Driving; CHECK(move(9, 100) == cabin::Service::Answer::Ok); SOON(b.seen.requests_count && b.seen.requests[0].phase == system_cabin_management_CabinPhase_CabinPhase_CABIN_REFUSED);
+        CHECK(!b.seen.body.trunk[0]); b.stands = ivx::vehicle::Car::Parked;
         CHECK(move(11, 20, 1) == cabin::Service::Answer::Ok); SOON(std::abs(b.seen.driver.slide[0] - 20) < 1 && !b.seen.requests_count);
         // the Databroker hangs, and goes on
         b.kuksa->hang(true); SOON(p.power_is == NotKnown && !car.wiping_count && !p.car.wiping_count);

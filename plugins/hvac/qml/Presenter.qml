@@ -29,6 +29,7 @@ QtObject {
     readonly property int coolingIs: is(now.coolingIs)
     readonly property int recirculationIs: is(now.recirculationIs)
     readonly property int rearIs: is(now.rearIs)
+    readonly property url picture: now.picture ?? ""       // the folder of this car's own cabin; none: it is drawn
     readonly property bool standIn: now.standIn ?? false
     readonly property var car: here ? now.car ?? ({}) : ({})
     readonly property string notice: {      // what did not come about, in words

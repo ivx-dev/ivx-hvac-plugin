@@ -9,6 +9,6 @@ Item {
     implicitHeight: 326
     Binding { target: Presenter; property: "model"; value: panel.model }
     LiveCar { id: car; report: Presenter.car }
-    ExpandedView { anchors.fill: parent; car: car; signed: panel.closable }
+    ExpandedView { anchors.fill: parent; car: car; cabin: Presenter.picture; signed: panel.closable }
     Sign { visible: panel.closable; anchors { right: parent.right; top: parent.top; margins: 1 } kind: "close"; onPressed: panel.close() }
 }

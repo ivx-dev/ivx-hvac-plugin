@@ -10,7 +10,7 @@ Item {
     signal fold
     Binding { target: Presenter; property: "model"; value: pane.model }
     LiveCar { id: car; report: Presenter.car }
-    ExpandedView { anchors.fill: parent; car: car; footed: pane.closable || pane.foldable }
+    ExpandedView { anchors.fill: parent; car: car; cabin: Presenter.picture; footed: pane.closable || pane.foldable }
     Sign { visible: pane.foldable; anchors { left: parent.left; bottom: parent.bottom; margins: 1 } kind: "fold"; onPressed: pane.fold() }
     Sign { visible: pane.closable; anchors { right: parent.right; bottom: parent.bottom; margins: 1 } kind: "close"; onPressed: pane.close() }
 }

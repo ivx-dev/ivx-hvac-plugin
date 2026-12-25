@@ -16,7 +16,7 @@ IVI Core that shows that state and hands on what a finger asks.
 | `tests/` | see below. `tests/rig` are the tests that run in ivx-hmi's rig |
 | `scripts/in-hmi` | puts both plugins into a checkout of ivx-hmi, uncommitted, to build and test them as the system does |
 | `scripts/generate` | after a change of a `package.art`: what is made of it, with ivx-hmi's generator |
-| `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`). Photograph and pieces are not in the repository, and not in a package: an installed Climate draws a plain cabin |
+| `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`). Photograph and pieces are not in the repository: an image takes them of a folder on its build machine (`IVX_CLIMATE_CABIN` in the recipe), else Climate draws a plain cabin |
 | `tools/shaders` | makes `plugins/hvac/qml/air.*.qsb` |
 
 The plugin's place on the car's screen (1280 by 400; tabs 62 high, Nina 370 wide; ivx-hmi `system-ui/LayoutManager.h`):
@@ -34,7 +34,7 @@ size chosen.
 The shell gives the car's two dials to an expanded view that asks for them. Cabin does when a finger touches a seat, until a press
 or 10 s of rest: a turn moves that seat, 2 of 100 a notch. In the host F1 F2 F3 and F5 F6 F7 are the dials, as in the emulator.
 
-    export IVX_HMI=...                       # a checkout of ivx-hmi, 6891270 or later; none: ../ivx-hmi
+    export IVX_HMI=...                       # a checkout of ivx-hmi, 9309b65 or later; none: ../ivx-hmi
     export DATABROKER=...                    # the KUKSA Databroker 0.7.1, for one test and --databroker
     ./build.sh && ./build/hvac-host          # --help: which view, fan, temperature, a picture into a file
     ./build/hvac-host --view seats           # Cabin

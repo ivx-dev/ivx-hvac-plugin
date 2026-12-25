@@ -22,7 +22,7 @@ THEIA_DECLARE_REMOTE_CODEC(system_services_sm_StartupComplete)
 
 using vehicle::Stand;
 struct Test { static constexpr const char* kNodeName = "stand_test"; } test;
-static std::atomic<Stand> is{Stand::NotKnown};
+static std::atomic<Stand> is{Stand::Unknown};
 
 static bool becomes(Stand wanted, int seconds) {
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
@@ -58,11 +58,11 @@ int main(int, char** argv) {
     say("car parked\n");
     CHECK(becomes(Stand::Parked, 4));
     kill(car, SIGKILL);
-    CHECK(becomes(Stand::NotKnown, 8));
+    CHECK(becomes(Stand::Unknown, 8));
     const int again = start(argv[2]);
     CHECK(becomes(Stand::Parked, 6));
     kill(sm, SIGKILL);
-    CHECK(becomes(Stand::NotKnown, 4));
+    CHECK(becomes(Stand::Unknown, 4));
     kill(again, SIGKILL);
     while (wait(nullptr) > 0) {}
     std::puts("PASS parked, ready, driving; and not known when nobody says it any more, or State Management is gone");

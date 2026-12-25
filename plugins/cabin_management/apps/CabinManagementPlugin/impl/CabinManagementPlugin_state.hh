@@ -13,7 +13,7 @@ struct CabinManagementPluginState {
     std::unique_ptr<cabin::Service> cabin;
     std::unique_ptr<ivx::plugin::Told<system_cabin_management_CabinState>> told;
     std::unique_ptr<ivx::plugin::Attach> core;
-    std::atomic<vehicle::Stand> stands{vehicle::Stand::NotKnown};   // written by the watch's thread
+    std::atomic<vehicle::Stand> stands{vehicle::Stand::Unknown};   // written by the watch's thread
     std::unique_ptr<vehicle::StandWatch> watch;
 };
 

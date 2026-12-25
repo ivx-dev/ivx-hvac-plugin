@@ -1,6 +1,7 @@
 #pragma once
 // The host in place of the infotainment system: a `model` for each plugin's view, as IVI Core gives it, with the plugin's own
 // service behind it in this process; the simulated car; and the hands in it, for the keys of the strip and the tests.
+#include "Conditions.h"
 #include "climate.h"
 #include "service.h"
 #include "sim.h"
@@ -10,6 +11,7 @@
 #include <QTimer>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
+#include <atomic>
 #include <functional>
 
 // ivx-hmi ivi-core/NodeModel.h, as far as these views use it. Here a call is answered at once.
@@ -62,6 +64,7 @@ public:
     Q_INVOKABLE double says(const QString& climate) const;
     // What State Management says of the car, in Cabin.Motion: parked, until something else is said here.
     Q_INVOKABLE void stand(int motion) { stands_ = motion; if (cabinService_) cabinService_->stand(system_cabin_management_CabinMotion(motion)); }
+    ivx::vehicle::Car stands() const { return ivx::vehicle::Car(stands_.load()); }
     Q_INVOKABLE void reset();       // the car as it was, and the climate as at its first start
 
     // The services, connected: to this car itself, or through `connect`.
@@ -76,6 +79,6 @@ private:
     std::unique_ptr<climate::Climate> climateService_;
     std::unique_ptr<cabin::Service> cabinService_;
     Model climate_, cabin_;
-    int stands_ = 1;
+    std::atomic<int> stands_ = 1;      // the Databroker's thread asks too
     QTimer timer_, look_;
 };

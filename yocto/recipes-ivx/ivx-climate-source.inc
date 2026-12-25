@@ -16,7 +16,8 @@ SRCREV_FORMAT = "own"
 S = "${UNPACKDIR}/own"
 OECMAKE_SOURCEPATH = "${S}/plugins/${OWN}"
 
-inherit qt6-cmake pkgconfig python3native
+# ivx-plugin (meta-ivx 740966e or later): the package runs with the base that it was built against and with no other.
+inherit qt6-cmake pkgconfig python3native ivx-plugin
 
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native theia-node artheia-native nanopb-generator-native \
            protobuf-native nanopb-runtime grpc grpc-native protobuf"

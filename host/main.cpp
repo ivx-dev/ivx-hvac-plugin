@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
     vehicle::Connect connect;
     if (args.isSet("databroker")) {
         kuksa = std::make_unique<vehicle::KuksaCar>(car->car(), args.value("databroker").toStdString());
-        connect = vehicle::kuksa({kuksa->address(), {}, {}, {}, kuksa->token()});
+        connect = vehicle::kuksa({kuksa->address(), {}, {}, {}, kuksa->token(), [car] { return car->stands(); }});
     } else if (args.isSet("kuksa") && token.open() && token.write("none") && token.flush()) {
         car->stand(0);      // nobody says it here
         connect = vehicle::kuksa({args.value("kuksa").toStdString(), {}, {}, {}, token.fileName().toStdString()});

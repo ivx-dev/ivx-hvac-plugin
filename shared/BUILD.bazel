@@ -32,5 +32,5 @@ cc_library(
     hdrs = ["stand.h"],
     copts = ["-std=c++17", "-Wall", "-Wextra", "-Wno-unused-parameter"],
     includes = ["."],
-    deps = ["@pero_theia//platform/proto:platform_protos", "@pero_theia//platform/runtime:runtime"],
+    deps = ["@ivx_hmi//vehicle/link", "@pero_theia//platform/proto:platform_protos", "@pero_theia//platform/runtime:runtime"],
 )
