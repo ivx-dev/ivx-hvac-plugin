@@ -83,7 +83,7 @@ Whatever can trap a hand is shut by its one-shot switch only, never by writing a
 5. A seat: touch it over the middle, turn either dial (emulator F1 F3, F5 F7): 2 of 100 a notch. A press (F2, F6) or 10 s of rest lets go, and the
    left dial is the volume again. In the pane there are no dials, only touch.
 6. Cabin, Charging: level, limit, timer, cable, both flaps, as the car says them; nothing there can be set.
-7. Nina: "close my window", "open the roof", "open all windows" (a call for each, each with its own end), "open the window halfway" (she does
+7. Nina: "close my window", "open the roof", "close all the windows" (a call for each front one, each with its own end; the rear ones she can neither see nor move, and says so), "open the window halfway" (she does
    nothing and says that she can only open it all the way), "is the trunk open?" (she cannot see it). `barred` only while State Management is silent.
 8. Nina with the new Climate, claudia's list on s-94d243f6: "fan to 40" is answered with 43, as the car has it (seven steps); a temperature
    goes in halves; the passenger's fan can be set now; the rear is refused.

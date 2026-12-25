@@ -8,8 +8,8 @@ tools:
     request: CabinOpeningsNow
     reply: CabinOpenings
     description: >-
-      How each window of the car and its roof stands now: closed, open wholly or partly, or (the roof) tilted. What is not known is
-      said so.
+      How the two front windows and the roof stand now (of the rear windows nothing is known here): closed, open
+      wholly or partly, or (the roof) tilted. What is not known is said so.
     deadline_ms: 1000
   - name: cabin_open
     request: CabinOpen
