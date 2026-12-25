@@ -1,13 +1,24 @@
 import QtQuick
 import QtQuick.Effects
 
-// The complex view, for the expanded card: two zones, eight streams of air, every mode.
+// The complex view: two zones, eight streams of air, every mode. Made for two thirds of the screen to all of it. The cabin
+// stays in the middle and grows with the room; the zones stand at its two sides, as far from the middle as it is wide.
 Item {
     id: root
     readonly property Presenter p: Presenter
     // The cabin of this car model, 1280 wide; none: a plain one is drawn. The vents below are where this picture has them.
     property url cabin
-    Rectangle { anchors.fill: parent; color: Autumn.ground }
+    readonly property real reach: 368       // from its middle to the end of its outer air
+    readonly property real zone: Math.max(190, Math.min(236, 196 + (width - 910) * 0.108))
+    readonly property real size: Math.max(0.55, Math.min(1, (width / 2 - 12 - zone) / reach, (height - 78) / 322))
+    readonly property color ground: "#0d0a08"
+    clip: true
+    Rectangle { anchors.fill: parent; color: root.ground }
+    Item {
+        id: middle
+        width: 1280; height: 447
+        x: (root.width - width * scale) / 2
+        scale: root.size; transformOrigin: Item.TopLeft
     Image {
         id: photo
         y: -34; width: 1280; fillMode: Image.PreserveAspectFit
@@ -21,7 +32,7 @@ Item {
         colorization: 0.55; colorizationColor: "#e0906a"
         brightness: 0.02
     }
-    Rectangle { anchors.fill: parent; visible: photo.status === Image.Ready; color: "#3a2417"; opacity: 0.16 }
+    Rectangle { anchors.fill: photo; visible: photo.status === Image.Ready; color: "#3a2417"; opacity: 0.16 }
     Cabin { visible: photo.status !== Image.Ready; x: 320; y: 12 }
     Repeater {
         model: [root.p.left, root.p.right]
@@ -47,11 +58,30 @@ Item {
             }
         }
     }
+    }
+    // where the picture ends, it goes over into the ground
+    component Edge: Rectangle {
+        property bool turned: false
+        width: 90; height: root.height
+        visible: root.size < 1 || root.width > 1280
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: turned ? 1 : 0; color: root.ground }
+            GradientStop { position: turned ? 0 : 1; color: "#000d0a08" }
+        }
+    }
+    Edge { x: middle.x - 1 }
+    Edge { x: middle.x + middle.width * root.size - width + 1; turned: true }
+    Rectangle {
+        width: parent.width; height: 70; y: 447 * root.size - height + 1
+        gradient: Gradient { GradientStop { position: 0; color: "#000d0a08" } GradientStop { position: 1; color: root.ground } }
+    }
     component Side: Column {
         id: panel
         required property Zone zone
         property bool turned: false
-        width: 236
+        width: root.zone
+        y: Math.max(8, (root.height - 78 - height) / 2)
         spacing: 8
         Row {
             id: keys
@@ -60,26 +90,30 @@ Item {
                 model: [{glyph: "screen", bit: Presenter.Screen}, {glyph: "face", bit: Presenter.Face}, {glyph: "floor", bit: Presenter.Floor}]
                 Key {
                     required property var modelData
-                    width: 78; glyph: modelData.glyph; flipped: panel.turned
+                    width: root.zone / 3; glyph: modelData.glyph; flipped: panel.turned
                     active: (panel.zone.air & modelData.bit) !== 0
                     onPressed: Presenter.toggleAir(panel.zone, modelData.bit)
                 }
             }
         }
         Stepper {
+            width: parent.width
             value: panel.zone.temperature <= Presenter.minTemperature ? "LOW" : panel.zone.temperature >= Presenter.maxTemperature ? "HIGH" : panel.zone.temperature.toFixed(1) + "°"
             onStep: by => Presenter.setTemperature(panel.zone, panel.zone.temperature + by * 0.5)
         }
         FanBar {
+            width: parent.width
             value: panel.zone.fan; steps: Presenter.maxFan; on: Presenter.power
             onChosen: step => Presenter.setFan(panel.zone, step)
         }
     }
-    Side { x: 24; y: 78; zone: root.p.left }
-    Side { x: 1020; y: 78; zone: root.p.right; turned: true }
-    Row {
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
-        spacing: 52
+    readonly property real away: reach * size + 2     // the same to both sides
+    Side { objectName: "left"; x: root.width / 2 - root.away - width; zone: root.p.left }
+    Side { objectName: "right"; x: root.width / 2 + root.away; zone: root.p.right; turned: true }
+    KeyRow {
+        objectName: "modes"
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 12 }
+        ground: root.ground
         Key { glyph: "power"; glyphSize: 32; active: root.p.power; onPressed: root.p.togglePower() }
         Key { text: "AC"; active: root.p.cooling; onPressed: root.p.toggleCooling() }
         Key { text: "AC"; small: "MAX"; active: root.p.maxCooling; onPressed: root.p.toggleMaxCooling() }

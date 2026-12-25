@@ -14,11 +14,13 @@ int main(int argc, char** argv) {
     QGuiApplication app(argc, argv);
     QCommandLineParser args;
     args.addHelpOption();
-    args.addOptions({{"view", "simple, full or rotary", "name", "full"},
+    args.addOptions({{"view", "auto, collapsed, simple, full or rotary", "name", "auto"},
                      {"car", "whose cabin: a folder of assets/cars", "name", "test"},
                      {"fan", "fan step of both zones", "n", "3"},
                      {"directions", "air directions: face 1 + floor 2 + screen 4", "n", "1"},
                      {"degrees", "temperature of both zones", "n", "22"},
+                     {"width", "of the plugin's place: 455, 640, 910, 1280 in the car", "px", "1280"},
+                     {"height", "of it: 400 in the pane, 338 under the tabs", "px", "400"},
                      {"pressed", "the encoders pressed once"},
                      {"grab", "save a picture and end", "file"}, {"seconds", "how long --grab runs", "s", "4"}});
     args.process(app);
@@ -26,7 +28,7 @@ int main(int argc, char** argv) {
     QQmlApplicationEngine engine;
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     const QString cabin = QStringLiteral(CABINS "/%1/cabin.jpg").arg(args.value("car"));
-    engine.setInitialProperties({{"view", args.value("view")}, {"startFan", args.value("fan").toInt()},
+    engine.setInitialProperties({{"view", args.value("view")}, {"width", args.value("width").toInt()}, {"place", args.value("height").toInt()}, {"startFan", args.value("fan").toInt()},
                                  {"startDirections", args.value("directions").toInt()},
                                  {"startDegrees", args.value("degrees").toDouble()}, {"startPressed", args.isSet("pressed")},
                                  {"cabin", QFile::exists(cabin) ? QUrl::fromLocalFile(cabin) : QUrl()}});

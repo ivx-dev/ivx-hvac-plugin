@@ -7,8 +7,9 @@ import ClimateHost
 Item {
     id: root
     width: 1280; height: 400
-    Component { id: full; FullView {} }
-    Component { id: simple; SimpleView { width: 1280; height: 400 } }
+    Component { id: full; FullView { width: 1280; height: 400 } }
+    Component { id: simple; SimpleView { width: 455; height: 338 } }
+    Component { id: collapsed; CollapsedView {} }
     Component { id: left; Encoder { TemperatureDial {} } }
     Component { id: right; Encoder { FanDial {} } }
 
@@ -25,6 +26,54 @@ Item {
                 keys(child, test, found)
             }
             return found
+        }
+        function all(item, test, found = []) {
+            for (const child of item.children) { if (test(child)) found.push(child); all(child, test, found) }
+            return found
+        }
+        // every control is inside and none lies on another, at every width it is made for and both heights
+        function test_layout_data() {
+            const rows = []
+            for (const [name, view, from, to] of [["simple", simple, 455, 910], ["full", full, 910, 1280]])
+                for (const height of [338, 400]) rows.push({tag: name + " " + height, view: view, from: from, to: to, height: height})
+            return rows
+        }
+        function test_layout(data) {
+            const view = createTemporaryObject(data.view, root, {height: data.height})
+            for (let w = data.from; w <= data.to; w += 5) {
+                view.width = w
+                waitForRendering(view)  // the rows are laid out before a frame
+                const boxes = all(view, i => i instanceof Key || i instanceof Track).map(i => ({i: i, r: i.mapToItem(view, Qt.rect(0, 0, i.width, i.height))}))
+                verify(boxes.length > 5)
+                for (const {i, r} of boxes)
+                    verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 0.5 && r.y + r.height <= data.height + 0.5, `${w}: ${i.glyph}${i.text} at ${r}`)
+                for (let a = 0; a < boxes.length; ++a) for (let b = a + 1; b < boxes.length; ++b) {
+                    const p = boxes[a].r, q = boxes[b].r
+                    verify(p.x + p.width <= q.x + 0.5 || q.x + q.width <= p.x + 0.5 || p.y + p.height <= q.y + 0.5 || q.y + q.height <= p.y + 0.5,
+                           `${w}: ${boxes[a].i.glyph}${boxes[a].i.text} on ${boxes[b].i.glyph}${boxes[b].i.text}`)
+                }
+                if (data.view === full) {
+                    const left = findChild(view, "left"), right = findChild(view, "right")
+                    fuzzyCompare(left.x, w - right.x - right.width, 0.01)
+                }
+            }
+        }
+        function test_modes_scroll_where_they_do_not_fit() {
+            const view = createTemporaryObject(full, root)
+            const modes = findChild(view, "modes")
+            verify(!modes.scrolls)
+            view.width = 640
+            verify(modes.scrolls)
+            mouseDrag(modes, 400, 30, -300, 0)
+            tryVerify(() => modes.position > 50)
+        }
+        function test_collapsed() {
+            const view = createTemporaryObject(collapsed, root)
+            Presenter.setTemperature(Presenter.right, 24.5)
+            compare(all(view, i => i.text !== undefined).map(i => i.text).join(), "22.0°,24.5°")
+            let opened = 0
+            view.opened.connect(() => ++opened)
+            mouseClick(view); compare(opened, 1)
         }
         function test_mode_keys() {
             const view = createTemporaryObject(full, root)
@@ -60,7 +109,8 @@ Item {
         }
         function test_simple_slider() {
             const view = createTemporaryObject(simple, root)
-            mousePress(view, 640, 159); mouseMove(view, 900, 159); mouseRelease(view, 900, 159)
+            const track = all(view, i => i instanceof Track)[0]
+            mousePress(track, 100, 20); mouseMove(track, track.width - 1, 20); mouseRelease(track, track.width - 1, 20)
             compare(Presenter.left.temperature, Presenter.maxTemperature); compare(Presenter.right.temperature, Presenter.maxTemperature)
         }
         function test_fan_bar() {
