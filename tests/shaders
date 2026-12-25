@@ -1,0 +1,7 @@
+#!/bin/sh
+# The committed *.qsb are those of shaders/:  shaders QSB
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+made=$(mktemp -d); trap 'rm -rf "$made"' EXIT
+QSB=$1 "$here/tools/shaders" "$made"
+for one in air.vert.qsb air.frag.qsb; do cmp "$made/$one" "$here/plugins/hvac/qml/$one"; done

@@ -1,0 +1,30 @@
+# For an image: a build with the target's own SDK (ivx-hmi plugins/plugin.cmake). Needs gRPC and Protobuf (vehicle/link).
+# Alone, as the recipe in yocto/ builds it, with the sources of ivx-hmi in IVX_HMI:   cmake -S . -B build -DIVX_HMI=<ivx-hmi>
+cmake_minimum_required(VERSION 3.25)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(ivx_plugin_hvac LANGUAGES C CXX)
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_SKIP_RPATH ON)
+    find_package(TheiaNode CONFIG REQUIRED)
+    find_package(Qt6 6.12 REQUIRED COMPONENTS Core)
+    include(GNUInstallDirs)
+    add_subdirectory(${IVX_HMI}/plugins/common ${CMAKE_BINARY_DIR}/plugins_common)
+else()
+    set(IVX_HMI ${CMAKE_SOURCE_DIR})
+endif()
+include(${IVX_HMI}/plugins/plugin.cmake)
+if(NOT TARGET vehicle_link)
+    add_subdirectory(${IVX_HMI}/vehicle/link ${CMAKE_BINARY_DIR}/vehicle_link)
+endif()
+# Where this image's Databroker is, and with which tokens (ivx-hmi vehicle/README.md): NAME=VALUE each, a list.
+set(IVX_HVAC_VEHICLE "" CACHE STRING "IVX_VEHICLE_BROKER=host:port and what belongs to it")
+if(NOT IVX_HVAC_VEHICLE)
+    message(WARNING "IVX_HVAC_VEHICLE is empty: the climate will know nothing of the vehicle")
+endif()
+file(GLOB core core/*.cpp)
+ivx_plugin(hvac PACKAGE hvac NODE Hvac QML Hvac.View IMPORTS ivx_plugin
+           SOURCES ${core} shared/kuksa.cpp INCLUDES core shared ENV ${IVX_HVAC_VEHICLE})
+target_link_libraries(hvac PRIVATE vehicle_link)
+target_include_directories(HvacView PRIVATE shared)
+qt_add_resources(HvacView hvac_more PREFIX /qt/qml/Hvac/View BASE qml FILES qml/Icons.js qml/air.vert.qsb qml/air.frag.qsb)    # ivx_plugin takes the QML alone

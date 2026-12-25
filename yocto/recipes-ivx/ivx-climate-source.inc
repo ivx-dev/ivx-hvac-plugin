@@ -1,0 +1,44 @@
+# What both recipes share: the sources, and a plugin built alone against ivx-hmi's (CMakeLists.txt of each plugin).
+#   OWN: its folder below plugins/. NODE: its name on the device. SCOPE: the names of its rights, files/${SCOPE}*.scope
+HOMEPAGE = "https://github.com/ivx-dev/ivx-hvac-plugin"
+LICENSE = "Apache-2.0"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=86d3f3a95c324c9479bd8986968f4327"
+
+# The repository is private: a build that has no access to it names a clone of its own.
+IVX_CLIMATE_GIT ??= "github.com/ivx-dev/ivx-hvac-plugin.git"
+IVX_CLIMATE_PROTOCOL ??= "https"
+# SRCREV_own and SRCREV_hmi are the image's. That of hmi is the image's own commit of ivx-hmi, its lock's: IVI Core refuses a view of
+# another interface.
+SRC_URI = "git://${IVX_CLIMATE_GIT};protocol=${IVX_CLIMATE_PROTOCOL};branch=main;name=own;destsuffix=own \
+           git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main;name=hmi;destsuffix=hmi \
+           file://${SCOPE}.scope file://${SCOPE}-set.scope"
+SRCREV_FORMAT = "own"
+S = "${UNPACKDIR}/own"
+OECMAKE_SOURCEPATH = "${S}/plugins/${OWN}"
+
+inherit qt6-cmake pkgconfig python3native
+
+DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native theia-node artheia-native nanopb-generator-native \
+           protobuf-native nanopb-runtime grpc grpc-native protobuf"
+
+IVX_CLIMATE_VEHICLE ??= "IVX_VEHICLE_BROKER=127.0.0.1:55555;IVX_VEHICLE_BROKER_CA=/etc/kuksa-val/CA.pem;IVX_VEHICLE_BROKER_NAME=localhost;\
+IVX_VEHICLE_BROKER_TOKEN=/etc/ivx/vehicle/${SCOPE}.token;IVX_VEHICLE_BROKER_ACTUATE=/etc/ivx/vehicle/${SCOPE}-set.token"
+EXTRA_OECMAKE += "-DIVX_HMI=${UNPACKDIR}/hmi"
+
+do_install:append() {
+    install -D -m 0644 -t ${D}${sysconfdir}/ivx/vehicle ${UNPACKDIR}/${SCOPE}.scope ${UNPACKDIR}/${SCOPE}-set.scope
+}
+
+# The right to set something is a package of its own: an image for a real vehicle leaves it out until its gate, and then everything is
+# shown and nothing can be asked.
+PACKAGES = "${PN}-dbg ${PN}-set ${PN}"
+FILES:${PN}-set = "${sysconfdir}/ivx/vehicle/${SCOPE}-set.scope"
+RDEPENDS:${PN}-set = "${PN}"
+FILES:${PN} = "${datadir}/ivx/plugins/${NODE} ${libexecdir}/ivx/${NODE} ${nonarch_libdir}/tmpfiles.d/ivx-plugin-${NODE}.conf \
+               ${nonarch_libdir}/theia/tree.d/ivx-${NODE}.json ${sysconfdir}/ivx/vehicle/${SCOPE}.scope"
+RDEPENDS:${PN} = "ivx-system-ui"
+# The view is in the plugin's folder, not below libdir (ivx-hmi ivi-core/README.md).
+INSANE_SKIP:${PN} += "libdir"
+INSANE_SKIP:${PN}-dbg += "libdir"
+# The other source tree is outside of S, and its folder must not be in what is built.
+DEBUG_PREFIX_MAP:append = " -ffile-prefix-map=${UNPACKDIR}/hmi=${TARGET_DBGSRC_DIR}/hmi"

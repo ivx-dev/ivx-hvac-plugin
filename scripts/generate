@@ -1,0 +1,5 @@
+#!/bin/sh
+# Theia's generated files of both plugins, anew from their models (system/*/package.art), in a checkout of ivx-hmi that scripts/in-hmi has prepared:
+#   THEIA_ROOT=<checkout at the commit of its MODULE.bazel> scripts/generate CHECKOUT        `artheia` on PATH
+set -eu
+for name in hvac cabin_management; do (cd "$1" && plugins/generate "plugins/$name"); done

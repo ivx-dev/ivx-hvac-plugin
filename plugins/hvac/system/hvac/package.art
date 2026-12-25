@@ -1,0 +1,189 @@
+// The cabin's air as the vehicle reports it, for the screen and for Nina, and a zone's temperature and fan set, by the
+// plugin's own connection to the vehicle's Databroker (//vehicle/link). A request is done when the vehicle reports it, not when it was sent.
+// After a change here: plugins/generate plugins/hvac (README.md).
+package system.hvac
+
+import system.ivx_plugin.*
+
+// What became of the last request on one setting. Every end comes of what the vehicle says.
+enum HvacPhase {
+    HVAC_NONE = 0
+    HVAC_ASKED = 1          // the vehicle does not report it yet. So it is before the request is answered
+    HVAC_CONFIRMED = 2      // the vehicle reports it as set
+    HVAC_REFUSED = 3        // it was not taken, or nobody is there who carries it out
+    HVAC_NOT_SEEN = 4       // three seconds, and it is not reported: nobody knows
+    HVAC_OVERTAKEN = 5      // something else was set since, by a hand or another part of the car
+}
+// How far one setting of a zone can still be moved from here.
+enum HvacReach {
+    HVAC_REACH_UNKNOWN = 0  // the car does not say: then nothing is asked of it either
+    HVAC_FIXED = 1          // the car keeps it itself: it is read, and nobody sets it from here
+    HVAC_LOWEST = 2
+    HVAC_BETWEEN = 3
+    HVAC_HIGHEST = 4
+}
+
+// A number that is not known is in no element: absent, never 0.
+message HvacZone {
+    string name [max_size:16]                   // the car's own word: "driver", "passenger", "rear"
+    repeated float celsius [max_count:1]        // measured
+    repeated float set_celsius [max_count:1]    // what the car says is set. Not what the air is
+    repeated uint32 fan_percent [max_count:1]   // 0: it is off
+    HvacReach set_reach
+    HvacPhase set_phase
+    HvacReach fan_reach
+    HvacPhase fan_phase
+}
+message HvacState {
+    PluginStamp stamp
+    bool stand_in                               // not read of a real vehicle: a test's, or the emulator's
+    repeated HvacZone zones [max_count:8]       // none: the car tells nothing of its air
+}
+message HvacNow { }
+message HvacAnswer { PluginReason reason  HvacState state }
+message HvacSet { string zone [max_size:16]  float celsius }    // 16 to 28, to a tenth
+message HvacWarmer { string zone [max_size:16] }                // a degree more than it is set to, and not above 28
+message HvacCooler { string zone [max_size:16] }
+message HvacFan { string zone [max_size:16]  uint32 percent }   // 0 to 100; 0 turns it off
+
+interface clientServer HvacControl {
+    operation Now(in request: HvacNow) returns HvacState   // reads
+    operation Set(in request: HvacSet) returns HvacAnswer
+    operation Warmer(in request: HvacWarmer) returns HvacAnswer
+    operation Cooler(in request: HvacCooler) returns HvacAnswer
+    operation Fan(in request: HvacFan) returns HvacAnswer
+}
+interface senderReceiver HvacEvents {
+    data HvacState hvac_state
+}
+
+// ---- For the screen: the whole climate with its modes. Nina has nothing of it.
+enum HvacShown {
+    HVAC_NOT_KNOWN = 0      // the car does not say
+    HVAC_REPORTED = 1
+    HVAC_ON_ITS_WAY = 2     // asked for; what is shown is what was asked
+}
+enum HvacMode {
+    HVAC_NO_MODE = 0
+    HVAC_MAX_COOLING = 1
+    HVAC_MAX_DEFROST = 2
+}
+// What did not come about. `about` of the panel says of which settings.
+enum HvacNotice {
+    HVAC_NO_NOTICE = 0
+    HVAC_NO_ANSWER = 1      // the car says nothing at all
+    HVAC_CAR_REFUSED = 2
+    HVAC_NOT_DONE = 3       // it was asked, and does not report it
+    HVAC_NOT_COMPLETE = 4   // a mode, off or SYNC is on, and the car did not follow in all
+    HVAC_AUTO_ENDED = 5     // the cabin's temperature is not known any more
+    HVAC_AUTO_NEEDS_CABIN = 6
+    HVAC_LAST_DIRECTION = 7 // the air has to go somewhere
+    HVAC_WOULD_FOG = 8      // recirculation while the windscreen is cleared
+}
+message HvacStation {
+    float celsius                       // what is set, or asked for
+    uint32 fan                          // the step it has when it blows, 1 to fan_steps
+    bool blows
+    uint32 air                          // where to: 1 the face, 2 the floor, 4 the windscreen, added up
+    HvacShown celsius_is
+    HvacShown fan_is
+    HvacShown air_is
+}
+// What the vehicle reports of the cabin: only shown. A number or a switch that is not known is in no element.
+message HvacCar {
+    bool driver_right                               // else, and where the vehicle does not say, at the left
+    repeated float left_window [max_count:1]        // 0 closed, 100 open
+    repeated float right_window [max_count:1]
+    repeated float sunroof [max_count:1]            // -100 tilted, 0 closed, 100 open
+    repeated bool wiping [max_count:1]
+    repeated float wipes_per_minute [max_count:1]
+    repeated bool left_mirror_folded [max_count:1]
+    repeated bool right_mirror_folded [max_count:1]
+    repeated bool mirror_heating [max_count:1]
+    repeated bool ambient_on [max_count:1]
+    repeated float ambient_level [max_count:1]      // 0 to 1
+    string ambient [max_size:12]                    // its colour, "#rrggbb"; empty: not known
+    repeated bool low_beam [max_count:1]
+    repeated bool high_beam [max_count:1]
+    repeated bool left_indicator [max_count:1]
+    repeated bool right_indicator [max_count:1]
+}
+message HvacPanel {
+    PluginStamp stamp
+    bool stand_in                       // as in HvacState
+    float lowest                        // what a temperature can be set to
+    float highest
+    float degree_step
+    uint32 fan_steps
+    HvacStation driver
+    HvacStation passenger
+    bool power
+    bool automatic
+    bool sync
+    HvacMode mode
+    bool cooling
+    bool recirculation
+    bool rear_defroster
+    HvacShown power_is                  // and that of the modes
+    HvacShown cooling_is
+    HvacShown recirculation_is
+    HvacShown rear_defroster_is
+    HvacNotice notice
+    uint32 about                        // 1 temperature, 2 fan, 4 air, 8 air conditioning, 16 recirculation, 32 front defroster, 64 rear defroster, added up
+    HvacCar car
+}
+enum HvacSeat {
+    HVAC_BOTH = 0
+    HVAC_DRIVER = 1
+    HVAC_PASSENGER = 2
+}
+// What a finger does. The state's own rules say what follows (core/state.h).
+enum HvacKey {
+    HVAC_KEY_NONE = 0
+    HVAC_KEY_TEMPERATURE = 1            // value: degrees Celsius
+    HVAC_KEY_TEMPERATURE_BY = 2         // value: steps of degree_step, up or down
+    HVAC_KEY_FAN = 3                    // value: a step of the fan
+    HVAC_KEY_FAN_BY = 4
+    HVAC_KEY_AIR = 5                    // value: where to, as in HvacStation
+    HVAC_KEY_AIR_TOGGLE = 6             // value: the one direction that is turned round
+    HVAC_KEY_POWER = 7                  // these have no value and no seat, and turn round what is shown
+    HVAC_KEY_AUTO = 8
+    HVAC_KEY_SYNC = 9
+    HVAC_KEY_COOLING = 10
+    HVAC_KEY_RECIRCULATION = 11
+    HVAC_KEY_MAX_COOLING = 12
+    HVAC_KEY_MAX_DEFROST = 13
+    HVAC_KEY_REAR_DEFROSTER = 14
+}
+message HvacPanelNow { }
+message HvacHand { HvacKey key  float value  HvacSeat seat }
+message HvacPanelAnswer { PluginReason reason  HvacPanel panel }
+
+interface clientServer HvacPanelControl {
+    operation Panel(in request: HvacPanelNow) returns HvacPanel    // reads
+    operation Hand(in request: HvacHand) returns HvacPanelAnswer
+}
+interface senderReceiver HvacPanelEvents {
+    data HvacPanel hvac_panel
+}
+
+node atomic HvacPlugin {
+    tipc type=0xd0495301 instance=3
+    requires_timers
+    reporting = true
+    ports {
+        server control provides HvacControl
+        sender events provides HvacEvents
+        server hands provides HvacPanelControl
+        sender panel provides HvacPanelEvents
+    }
+}
+
+node atomic HvacView {
+    tipc type=0xd0495302 instance=3
+    reporting = true
+    ports {
+        client hands requires HvacPanelControl
+        receiver panel requires HvacPanelEvents
+    }
+}

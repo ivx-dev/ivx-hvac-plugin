@@ -1,0 +1,153 @@
+// The climate as a service (plugins/hvac/core/climate.h), with the simulated car: what Nina asks for, and what is said of it.
+// The state's rules are state_test's, the vehicle's session_test's.
+#include "climate.h"
+#include "signals.h"
+#include "cabin.h"
+#include "sim.h"
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+
+using namespace std::chrono_literals;
+using Answer = climate::Climate::Answer;
+
+static int failures = 0;
+#define CHECK(what) do { if (!(what)) ++failures, std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #what); } while (0)
+
+static const std::string Row1 = "Vehicle.Cabin.HVAC.Station.Row1.";
+
+struct Bench {
+    std::shared_ptr<vehicle::SimCar> car;
+    climate::Climate::Time now = std::chrono::steady_clock::now();
+    std::unique_ptr<climate::Climate> climate;
+    std::string store;
+
+    explicit Bench(std::string file = {}) : store(std::move(file)) {
+        auto rows = climate::rows();
+        const auto more = vehicle::rowsOf(vehicle::carSignals());
+        rows.insert(rows.end(), more.begin(), more.end());
+        car = std::make_shared<vehicle::SimCar>(rows);
+        for (const char* who : {"Driver", "Passenger"}) hand(Row1 + who + ".Temperature", 22), hand(Row1 + who + ".FanSpeed", 43);
+        hand("Vehicle.Cabin.HVAC.AmbientAirTemperature", 21.04f), hand("Vehicle.Cabin.HVAC.Station.Row2.Driver.Temperature", 23);
+        begin();
+    }
+    void begin() {
+        climate.reset();
+        climate = std::make_unique<climate::Climate>([this](std::vector<vehicle::Row> rows) { return std::make_unique<vehicle::SimLink>(car, rows); }, store, false);
+        pass(200);
+    }
+    void hand(const std::string& path, float value) { car->hand(path, value, true); }
+    void pass(int ms) { for (; ms > 0; ms -= 100) now += 100ms, car->tick(std::max(now, std::chrono::steady_clock::now() + 1h)), climate->look(now); }
+    system_hvac_HvacZone zone(const std::string& name) const {
+        const auto state = climate->state();
+        for (size_t i = 0; i < state.zones_count; ++i) if (state.zones[i].name == name) return state.zones[i];
+        return {};
+    }
+    Answer key(system_hvac_HvacKey key, float value = 0, system_hvac_HvacSeat seat = system_hvac_HvacSeat_HvacSeat_HVAC_BOTH) { return climate->hand({key, value, seat}, now); }
+};
+
+#define PHASE(x) system_hvac_HvacPhase_HvacPhase_HVAC_##x
+#define REACH(x) system_hvac_HvacReach_HvacReach_HVAC_##x
+#define NOTICE(x) system_hvac_HvacNotice_HvacNotice_HVAC_##x
+#define KEY(x) system_hvac_HvacKey_HvacKey_HVAC_KEY_##x
+
+static void nina() {
+    Bench b;
+    auto& c = *b.climate;
+    const auto state = c.state();
+    CHECK(state.zones_count == 4 && state.stand_in);
+    CHECK(b.zone("cabin").celsius_count == 1 && b.zone("cabin").celsius[0] == 21.f && b.zone("cabin").set_reach == REACH(FIXED));
+    CHECK(b.zone("rear").set_celsius[0] == 23 && b.zone("rear").set_reach == REACH(FIXED) && !b.zone("rear").fan_percent_count);
+    CHECK(b.zone("driver").set_celsius[0] == 22 && b.zone("driver").fan_percent[0] == 43 && b.zone("driver").set_reach == REACH(BETWEEN) && !b.zone("driver").celsius_count);
+
+    // asked before it is answered, done when the vehicle reports it, of that zone and setting alone
+    CHECK(c.set("driver", 23.5f, b.now) == Answer::Ok);
+    CHECK(b.zone("driver").set_phase == PHASE(ASKED) && b.zone("driver").set_celsius[0] == 22);
+    b.pass(600);
+    CHECK(b.zone("driver").set_phase == PHASE(CONFIRMED) && b.zone("driver").set_celsius[0] == 23.5f && b.zone("driver").fan_phase == PHASE(NONE) && b.zone("passenger").set_phase == PHASE(NONE));
+    // what is so already is done, too, whatever became of the request before
+    CHECK(c.set("passenger", 22, b.now) == Answer::Ok && b.zone("passenger").set_phase == PHASE(CONFIRMED));
+    CHECK(c.fan("driver", 45, b.now) == Answer::Ok && b.zone("driver").fan_phase == PHASE(CONFIRMED) && b.zone("driver").fan_percent[0] == 43);
+    b.hand(Row1 + "Passenger.Temperature", 18); b.pass(200);
+    CHECK(b.zone("passenger").set_phase == PHASE(OVERTAKEN) && b.zone("passenger").set_celsius[0] == 18);
+    // the passenger's fan is hers to set as well; a fan at 0 is that station's alone
+    CHECK(c.fan("passenger", 0, b.now) == Answer::Ok); b.pass(600);
+    CHECK(b.zone("passenger").fan_percent[0] == 0 && b.zone("passenger").fan_reach == REACH(LOWEST) && b.zone("driver").fan_percent[0] == 43 && c.panel().power);
+    CHECK(c.fan("driver", 0, b.now) == Answer::Ok); b.pass(600); CHECK(!c.panel().power);
+    CHECK(c.fan("driver", 100, b.now) == Answer::Ok); b.pass(600);
+    CHECK(c.panel().power && b.zone("driver").fan_percent[0] == 100 && b.zone("driver").fan_reach == REACH(HIGHEST));
+
+    // a degree, from what is asked for already, and no further than its end
+    CHECK(c.set("driver", 26.5f, b.now) == Answer::Ok && c.warmer("driver", b.now) == Answer::Ok && c.warmer("driver", b.now) == Answer::Ok); b.pass(600);
+    CHECK(b.zone("driver").set_celsius[0] == 28 && b.zone("driver").set_reach == REACH(HIGHEST) && c.warmer("driver", b.now) == Answer::Invalid);
+    CHECK(c.cooler("driver", b.now) == Answer::Ok); b.pass(600); CHECK(b.zone("driver").set_celsius[0] == 27);
+
+    // what there is not, and what this car keeps itself: no, and nothing changes
+    const auto before = c.panel();
+    CHECK(c.set("boot", 20, b.now) == Answer::NoSuch && c.set("rear", 20, b.now) == Answer::Refused && c.warmer("cabin", b.now) == Answer::Refused && c.fan("rear", 20, b.now) == Answer::Refused);
+    CHECK(c.set("driver", 15.9f, b.now) == Answer::Invalid && c.set("driver", 28.1f, b.now) == Answer::Invalid && c.set("driver", NAN, b.now) == Answer::Invalid && c.fan("driver", 101, b.now) == Answer::Invalid);
+    CHECK(c.panel().driver.celsius == before.driver.celsius && c.panel().driver.celsius_is == before.driver.celsius_is);
+
+    // refused, silent
+    b.car->ways(vehicle::SimCar::Ways::Refuses);
+    CHECK(c.set("driver", 20, b.now) == Answer::Ok); b.pass(200);
+    CHECK(b.zone("driver").set_phase == PHASE(REFUSED) && b.zone("driver").set_celsius[0] == 27 && c.panel().notice == NOTICE(CAR_REFUSED) && c.panel().about == 1);
+    b.car->ways(vehicle::SimCar::Ways::Silent);
+    CHECK(c.fan("driver", 30, b.now) == Answer::Ok); b.pass(3300);
+    CHECK(b.zone("driver").fan_phase == PHASE(NOT_SEEN) && c.panel().notice == NOTICE(NOT_DONE) && c.panel().about == 2);
+    b.pass(4500); CHECK(c.panel().notice == NOTICE(NO_NOTICE));
+    // away: no old number is there
+    b.car->ways(vehicle::SimCar::Ways::Away); b.pass(200);
+    CHECK(c.state().zones_count == 0 && c.set("driver", 20, b.now) == Answer::NoSuch && c.panel().notice == NOTICE(NO_ANSWER) && c.panel().power_is == system_hvac_HvacShown_HvacShown_HVAC_NOT_KNOWN);
+    CHECK(b.key(KEY(POWER)) == Answer::Refused);
+}
+
+static void screen() {
+    Bench b;
+    auto& c = *b.climate;
+    CHECK(c.panel().fan_steps == 7 && c.panel().lowest == 16 && c.panel().driver.fan == 3 && c.panel().driver.blows && c.panel().mode == system_hvac_HvacMode_HvacMode_HVAC_NO_MODE);
+    CHECK(b.key(KEY(TEMPERATURE), 24.5f, system_hvac_HvacSeat_HvacSeat_HVAC_PASSENGER) == Answer::Ok && c.panel().passenger.celsius == 24.5f && c.panel().driver.celsius == 22);
+    CHECK(c.panel().passenger.celsius_is == system_hvac_HvacShown_HvacShown_HVAC_ON_ITS_WAY); b.pass(600); CHECK(c.panel().passenger.celsius_is == system_hvac_HvacShown_HvacShown_HVAC_REPORTED);
+    CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(c.panel().mode == system_hvac_HvacMode_HvacMode_HVAC_MAX_DEFROST && c.panel().driver.air == 4 && c.panel().driver.fan == 7);
+    CHECK(b.key(KEY(RECIRCULATION)) == Answer::Refused && c.panel().notice == NOTICE(WOULD_FOG));
+    CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(c.panel().driver.air == 1 && c.panel().driver.fan == 3);
+    CHECK(b.key(KEY(AIR_TOGGLE), 1, system_hvac_HvacSeat_HvacSeat_HVAC_DRIVER) == Answer::Refused && c.panel().notice == NOTICE(LAST_DIRECTION));
+    CHECK(b.key(KEY(AUTO)) == Answer::Ok && c.panel().automatic);
+    for (const auto& [key, value] : std::initializer_list<std::pair<system_hvac_HvacKey, float>>{{KEY(NONE), 0}, {system_hvac_HvacKey(99), 0}, {KEY(AIR), 0}, {KEY(AIR), 8}, {KEY(FAN), 8}, {KEY(FAN), -1}, {KEY(TEMPERATURE), NAN}, {KEY(FAN_BY), INFINITY}})
+        CHECK(b.key(key, value) == Answer::Invalid);
+    // the cabin with it, by the car's own sides
+    b.hand("Vehicle.Cabin.Door.Row1.DriverSide.Window.Position", 60); b.pass(100);
+    CHECK(c.panel().car.left_window[0] == 60 && c.panel().car.right_window[0] == 0 && c.panel().car.wiping_count == 1);
+    b.hand("Vehicle.Cabin.DriverPosition", 2); b.car->unknown("Vehicle.Cabin.Sunroof.Position", true); b.pass(100);
+    CHECK(c.panel().car.driver_right && c.panel().car.right_window[0] == 60 && c.panel().car.sunroof_count == 0);
+}
+
+static void store() {
+    const auto file = (std::filesystem::temp_directory_path() / ("climate_test." + std::to_string(::getpid()))).string();
+    std::error_code none;
+    std::filesystem::remove(file, none);
+    {
+        Bench b(file);
+        b.key(KEY(SYNC)); b.key(KEY(TEMPERATURE), 19); b.key(KEY(MAX_COOLING)); b.pass(600);
+        b.begin();      // the process ends and another begins, with the car as it stands
+        CHECK(b.climate->panel().sync && b.climate->panel().mode == system_hvac_HvacMode_HvacMode_HVAC_MAX_COOLING && b.climate->panel().notice == NOTICE(NO_NOTICE));
+        b.key(KEY(MAX_COOLING)); b.pass(600); CHECK(b.climate->panel().driver.celsius == 19);
+        std::ofstream(file) << "temperature.driver what\n";
+        b.begin(); CHECK(!b.climate->panel().sync && b.climate->panel().driver.celsius == 19);      // a broken file: what the car reports
+        CHECK(!std::filesystem::exists(file + ".new"));
+    }
+    std::filesystem::remove(file, none);
+    climate::Climate nothing({}, "/no/such/folder/climate", true);
+    nothing.look(std::chrono::steady_clock::now());
+    CHECK(!nothing.panel().stand_in && nothing.panel().notice == NOTICE(NO_ANSWER) && nothing.state().zones_count == 0);
+    CHECK(nothing.set("driver", 20, {}) == Answer::NoSuch && nothing.hand({KEY(POWER), 0, {}}, {}) == Answer::Refused);
+}
+
+int main() {
+    nina();
+    screen();
+    store();
+    std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
+    return failures ? 1 : 0;
+}

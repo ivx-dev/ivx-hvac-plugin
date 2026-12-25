@@ -1,0 +1,31 @@
+module Hvac.View
+AirClock 1.0 AirClock.qml
+AirStream 1.0 AirStream.qml
+singleton Autumn 1.0 Autumn.qml
+CarState 1.0 CarState.qml
+Card 1.0 Card.qml
+CollapsedView 1.0 CollapsedView.qml
+DialFace 1.0 DialFace.qml
+ExpandedView 1.0 ExpandedView.qml
+FanBar 1.0 FanBar.qml
+FanDial 1.0 FanDial.qml
+FullView 1.0 FullView.qml
+Glyph 1.0 Glyph.qml
+Key 1.0 Key.qml
+KeyRow 1.0 KeyRow.qml
+LiveCar 1.0 LiveCar.qml
+Pane 1.0 Pane.qml
+Panel 1.0 Panel.qml
+PhotoScene 1.0 PhotoScene.qml
+singleton Presenter 1.0 Presenter.qml
+Roof 1.0 Roof.qml
+Scene 1.0 Scene.qml
+Seat 1.0 Seat.qml
+SideWindow 1.0 SideWindow.qml
+Sign 1.0 Sign.qml
+SimpleView 1.0 SimpleView.qml
+Stepper 1.0 Stepper.qml
+TemperatureDial 1.0 TemperatureDial.qml
+Track 1.0 Track.qml
+Wiper 1.0 Wiper.qml
+Zone 1.0 Zone.qml

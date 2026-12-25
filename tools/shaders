@@ -1,0 +1,8 @@
+#!/bin/sh
+# qml/air.*.qsb from shaders/, after a change there:  QSB=<qsb of Qt 6.12> tools/shaders [folder]
+set -eu
+cd "$(dirname "$0")/../plugins/hvac"
+to=${1:-qml}
+qsb=${QSB:-/bigdata/work/qt6-host/install/bin/qsb}
+"$qsb" -b --glsl "300 es,330" -o "$to/air.vert.qsb" shaders/air.vert
+"$qsb" --glsl "300 es,330" -o "$to/air.frag.qsb" shaders/air.frag

@@ -1,4 +1,4 @@
-// The climate with a vehicle (presenter/session.h): the rules R, V and B by example, then a car that obeys, refuses, is silent
+// The climate with a vehicle (plugins/hvac/core/session.h): the rules R, V and B by example, then a car that obeys, refuses, is silent
 // or goes away, with fingers and hands at random. The time is made here.
 #include "session.h"
 #include "sim.h"
@@ -17,7 +17,7 @@ static int failures = 0;
 
 struct Drive {
     Vehicle v;
-    vehicle::SimCar car{vehicle::climateRows()};
+    vehicle::SimCar car{climate::rows()};
     Session s;
     Session::Time now{1000s};
     int sends = 0;

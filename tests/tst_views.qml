@@ -1,11 +1,10 @@
 import QtQuick
 import QtTest
-import Climate
+import Hvac.View
 import ClimateHost
-import CabinScene
-import Cabin as CabinPlugin
+import CabinManagement.View as CabinPlugin
 
-// A finger on the views: what it does to the presenter's state, and what the view then shows.
+// A finger on the views: what it does to the plugin's state, and what the view then shows.
 Item {
     id: root
     width: 1280; height: 400
@@ -13,11 +12,15 @@ Item {
     Component { id: simple; SimpleView { width: 455; height: 338 } }
     Component { id: expanded; ExpandedView { height: 400 } }
     Component { id: car; CarState {} }
-    Component { id: seat; SeatState {} }
-    Component { id: seats; SeatView { height: 400 } }
-    Component { id: live; LiveCar {} }
-    Component { id: liveSeat; LiveSeat {} }
+    Component { id: seat; CabinPlugin.SeatState {} }
+    Component { id: seats; CabinPlugin.SeatView { height: 400 } }
+    Component { id: cabinNow; CabinPlugin.Cabin { model: Car.cabin } }
     Component { id: cabinCard; CabinPlugin.CollapsedView {} }
+    Component { id: card; Card { model: Car.climate; width: 445; height: 56 } }
+    Component { id: panel; Panel { model: Car.climate; closable: true; height: 326 } }
+    Component { id: pane; Pane { model: Car.climate; closable: true; foldable: true; height: 400 } }
+    Component { id: seatPanel; CabinPlugin.Panel { model: Car.cabin; closable: true; height: 326 } }
+    Component { id: seatPane; CabinPlugin.Pane { model: Car.cabin; closable: true; foldable: true; height: 400 } }
     Component { id: collapsed; CollapsedView {} }
     Component { id: left; Encoder { TemperatureDial {} } }
     Component { id: right; Encoder { FanDial {} } }
@@ -26,7 +29,9 @@ Item {
         name: "Views"
         when: windowShown
         function init() {
-            Car.reset(); Presenter.reset()
+            Car.climate.available = true
+            Presenter.model = Car.climate
+            Car.reset()
             Presenter.setTemperature(null, 22); Presenter.setFan(null, 3); Presenter.setAir(null, Presenter.Face)
         }
         function keys(item, test, found = []) {
@@ -45,6 +50,8 @@ Item {
             const rows = []
             for (const [name, view, from, to] of [["simple", simple, 439, 860], ["full", full, 860, 1280]])
                 for (const height of [326, 400]) rows.push({tag: name + " " + height, view: view, from: from, to: to, height: height})
+            // with the signs of the shell over it
+            rows.push({tag: "panel", view: panel, from: 439, to: 894, height: 326}, {tag: "pane", view: pane, from: 439, to: 1280, height: 400})
             return rows
         }
         function test_layout(data) {
@@ -52,14 +59,14 @@ Item {
             for (let w = data.from; w <= data.to; w += 5) {
                 view.width = w
                 waitForRendering(view)  // the rows are laid out before a frame
-                const boxes = all(view, i => i instanceof Key || i instanceof Track).map(i => ({i: i, r: i.mapToItem(view, Qt.rect(0, 0, i.width, i.height))}))
+                const boxes = all(view, i => (i instanceof Key || i instanceof Track || i instanceof Sign) && i.visible).map(i => ({i: i, r: i.mapToItem(view, Qt.rect(0, 0, i.width, i.height))}))
                 verify(boxes.length > 5)
                 for (const {i, r} of boxes)
-                    verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 0.5 && r.y + r.height <= data.height + 0.5, `${w}: ${i.glyph}${i.text} at ${r}`)
+                    verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 0.5 && r.y + r.height <= data.height + 0.5, `${w}: ${i.glyph ?? i.kind}${i.text} at ${r}`)
                 for (let a = 0; a < boxes.length; ++a) for (let b = a + 1; b < boxes.length; ++b) {
                     const p = boxes[a].r, q = boxes[b].r
                     verify(p.x + p.width <= q.x + 0.5 || q.x + q.width <= p.x + 0.5 || p.y + p.height <= q.y + 0.5 || q.y + q.height <= p.y + 0.5,
-                           `${w}: ${boxes[a].i.glyph}${boxes[a].i.text} on ${boxes[b].i.glyph}${boxes[b].i.text}`)
+                           `${w}: ${boxes[a].i.glyph}${boxes[a].i.text} ${p} on ${boxes[b].i.glyph ?? boxes[b].i.kind}${boxes[b].i.text} ${q}`)
                 }
                 if (data.view === full) {
                     const left = findChild(view, "left"), right = findChild(view, "right")
@@ -114,9 +121,9 @@ Item {
         function test_seats() {
             const driver = createTemporaryObject(seat, root), passenger = createTemporaryObject(seat, root)
             const view = createTemporaryObject(seats, root, {driver: driver, passenger: passenger, width: 1280})
-            const shown = () => all(view, i => i instanceof SeatFigure).filter(i => i.visible)
+            const shown = () => all(view, i => i instanceof CabinPlugin.SeatFigure).filter(i => i.visible)
             compare(shown().length, 2)
-            driver.cushionSides = 90; compare(all(view, i => i instanceof SeatFront).filter(i => i.moving === "cushionSides").length, 1)
+            driver.cushionSides = 90; compare(all(view, i => i instanceof CabinPlugin.SeatFront).filter(i => i.moving === "cushionSides").length, 1)
             view.width = 455; compare(shown().length, 1); compare(shown()[0].seat, driver)
             passenger.recline = 80; compare(shown()[0].seat, passenger); compare(shown()[0].moving, "recline")
             tryCompare(shown()[0], "moving", "", 2000)
@@ -172,7 +179,7 @@ Item {
             tap("front"); compare(p.left.air, p.Face); compare(p.left.fan, 3)
             tap("AUTO"); verify(p.automatic)
             mouseClick(fans[1]); verify(!p.automatic && p.power)
-            p.reset(); tap("power"); verify(!p.power)
+            init(); tap("power"); verify(!p.power)
             mouseClick(fans[1]); verify(p.power); compare(p.left.fan, 3)        // the first press only wakes it
             mouseClick(fans[1]); compare(p.left.fan, 4)
             tap("SYNC"); mouseClick(plus[1]); verify(!p.sync); compare(p.right.temperature, 22.5); compare(p.left.temperature, 22)
@@ -184,7 +191,7 @@ Item {
             mouseClick(plus); compare(p.left.temperatureIs, Presenter.OnItsWay); compare(p.left.temperature, 22.5)
             tryCompare(p.left, "temperatureIs", Presenter.Reported, 1000); compare(p.left.temperature, 22.5); compare(p.notice, "")
             Car.ways = Car.Refuses
-            mouseClick(plus); tryCompare(p.left, "temperature", 22.5, 1000); verify(p.notice.includes("temperature")); compare(notice(), 1)
+            mouseClick(plus); tryCompare(p.left, "temperature", 22.5, 1000); verify(p.notice === "The car refused: temperature"); compare(notice(), 1)
             tryCompare(p, "notice", "", 5000)
             Car.ways = Car.Silent
             mouseClick(keys(view, k => k.glyph === "front")[0])
@@ -205,22 +212,121 @@ Item {
             Car.ways = Car.Obeys; tryCompare(p, "powerIs", Presenter.Reported, 1000); compare(p.notice, ""); compare(p.left.temperature, 22)
         }
         function test_the_cabin_as_reported() {
-            const state = createTemporaryObject(live, root), driver = createTemporaryObject(liveSeat, root), passenger = createTemporaryObject(liveSeat, root)
-            verify(isNaN(state.leftWindow))
-            CabinReport.car = state; CabinReport.driver = driver; CabinReport.passenger = passenger
+            const now = createTemporaryObject(cabinNow, root), state = now.car, driver = now.driver, passenger = now.passenger
             compare(state.leftWindow, 0); compare(state.unknown.length, 0); fuzzyCompare(driver.slide, 50, 0.5); verify(isNaN(driver.cushion))
-            const card = createTemporaryObject(cabinCard, root, {car: state, driver: driver, passenger: passenger})
+            const card = createTemporaryObject(cabinCard, root, {car: state, driver: driver, passenger: passenger, body: Qt.binding(() => now.body)})
             compare(card.words, "All closed")
+            Car.set("trunk", 100, true); tryVerify(() => now.body.trunk); compare(card.words, "Trunk open"); Car.set("trunk", 0, true); tryCompare(card, "words", "All closed")
             Car.set("leftWindow", 60, true); tryCompare(state, "leftWindow", 60, 4000); compare(card.words, "Left window open")
             Car.set("driver.recline", 80, true); tryVerify(() => Math.abs(driver.recline - 80) < 1, 4000)
             Car.set("driver.heatingCooling", -50); tryCompare(driver, "ventilation", 50); compare(driver.heating, 0)
-            CabinReport.driverRight = true; tryCompare(state, "rightWindow", 60, 4000); compare(state.leftWindow, 0); CabinReport.driverRight = false
+            Car.set("ambient", "#3366ff"); tryVerify(() => Qt.colorEqual(state.ambient, "#3366ff"))
+            Car.set("driverRight", 1); tryCompare(state, "rightWindow", 60, 4000); tryCompare(state, "leftWindow", 0, 4000); Car.set("driverRight", 0)
             tryCompare(state, "leftWindow", 60, 4000)
             Car.set("leftWindow", NaN); tryVerify(() => isNaN(state.leftWindow)); compare(card.words, "Not known"); verify(state.unknown.includes("leftWindow"))
             Car.ways = Car.Away; tryVerify(() => state.unknown.includes("wiping") && isNaN(driver.slide))
             for (const w of [215, 300, 445, 894]) { card.width = w; for (const t of all(card, i => i.text !== undefined)) verify(t.x > 0 && t.x + t.width < w, w) }
             card.destroy(); wait(0)
-            CabinReport.car = null; CabinReport.driver = null; CabinReport.passenger = null
+        }
+        // windows, roof, doors, locks and seats by a finger
+        function tap(view, name) { const item = findChild(view, name); verify(item, name); waitForRendering(view); mouseClick(item) }
+        function test_the_cabin_is_moved() {
+            const view = createTemporaryObject(seatPane, root, {width: 1280}), now = createTemporaryObject(cabinNow, root), P = CabinPlugin.Cabin
+            function at(name) { const item = findChild(view, name); verify(item, name); return item }
+            function draw(slide, part) { const x = slide.thumb / 2 + part * slide.room; mousePress(slide, x, slide.line); mouseRelease(slide, x, slide.line) }
+            const window = at("window1")
+            draw(window, 0.4); compare(now.request(P.LeftWindow).phase, P.Moving); compare(now.request(P.LeftWindow).to, 40)
+            tryVerify(() => Math.abs(now.car.leftWindow - 40) < 1, 4000); tryVerify(() => now.request(P.LeftWindow).phase === 0)
+            draw(window, 0.01); tryCompare(now.car, "leftWindow", 0, 4000)
+            tap(view, "roof-100"); tap(view, "roof-100")     // the second time it is the stop
+            compare(now.request(P.Roof).phase, 0); tap(view, "roof0"); tryVerify(() => now.request(P.Roof).phase === 0 && now.car.sunroof === 0, 5000)
+            draw(at("place2"), 0.75); tryVerify(() => Math.abs(now.passenger.slide - 75) < 1, 6000); verify(Math.abs(now.driver.slide - 50) < 1)
+            tap(view, "page doors")
+            tap(view, "door4"); tryVerify(() => now.body.frontLeftDoor); tap(view, "door4"); tryVerify(() => now.body.frontLeftDoor === false)
+            tap(view, "door10"); tryVerify(() => now.body.trunkLocked && now.body.rearRightLocked)
+            tryVerify(() => now.request(P.Locks).phase === 0); tap(view, "door9"); wait(500); compare(now.body.trunk, false)      // it is locked
+            tap(view, "door10"); tryVerify(() => now.body.trunkLocked === false); tryVerify(() => now.request(P.Locks).phase === 0)
+            tap(view, "door9"); tryVerify(() => now.body.trunk); tap(view, "door8"); tryVerify(() => now.body.hood)
+            Car.ways = Car.Refuses; tap(view, "door5"); tryVerify(() => now.request(P.FrontRightDoor).phase === P.Refused); compare(now.body.frontRightDoor, false)
+            Car.ways = Car.Away; tryVerify(() => !now.can(P.Hood)); tap(view, "door8"); compare(now.request(P.Hood).phase, 0)
+        }
+        // as the shell does it: it asks what is in `content` for `dials`, and calls `dial`
+        function test_a_seat_by_the_dials() {
+            const view = createTemporaryObject(seatPanel, root, {width: 1280}), now = createTemporaryObject(cabinNow, root), page = view.content
+            verify(!page.dials); page.dial("left", 1); compare(now.request(CabinPlugin.Cabin.Slide, 1).phase, 0)     // the volume's
+            tap(view, "seat1"); verify(page.dials)
+            for (let i = 0; i < 6; ++i) page.dial("left", 1)
+            for (let i = 0; i < 1; ++i) page.dial("right", -1)
+            compare(now.request(CabinPlugin.Cabin.Slide, 1).to, 60); tryVerify(() => Math.abs(now.driver.slide - 60) < 1, 5000); verify(Math.abs(now.passenger.slide - 30) < 1)
+            page.dial("left", 0); verify(!page.dials)
+            tap(view, "seat2"); verify(page.dials); tap(view, "page doors"); verify(!page.dials)
+            // at its end it goes no further
+            tap(view, "page seats"); Car.set("driver.slide", 99, true); tryVerify(() => now.driver.slide > 98, 4000); tap(view, "seat1"); page.dial("left", 1); page.dial("left", 1); page.dial("left", 1)
+            tryVerify(() => now.driver.slide === 100 && now.request(CabinPlugin.Cabin.Slide, 1).phase === 0, 4000)
+            // a hand at the seat's own controls: it is shown
+            Car.set("driver.recline", 80); tryVerify(() => Math.abs(now.driver.recline - 80) < 1, 6000)
+        }
+        function test_cabin_layout_data() {
+            const rows = []
+            for (const page of ["seats", "doors"]) rows.push({tag: "panel " + page, view: seatPanel, to: 1100, height: 326, page: page}, {tag: "pane " + page, view: seatPane, to: 1280, height: 400, page: page})
+            return rows
+        }
+        function test_cabin_layout(data) {
+            const view = createTemporaryObject(data.view, root, {height: data.height, page: data.page})
+            for (let w = 439; w <= data.to; w += 7) {
+                view.width = w
+                waitForRendering(view)
+                const boxes = all(view, i => i.visible && (i instanceof CabinPlugin.Sign || i instanceof CabinPlugin.Slide || /^(page|roof|door)/.test(i.objectName))).map(i => ({i: i, r: i.mapToItem(view, Qt.rect(0, 0, i.width, i.height))}))
+                verify(boxes.length > 8)
+                for (const {i, r} of boxes) verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 0.5 && r.y + r.height <= data.height + 0.5, `${w}: ${i.objectName} at ${r}`)
+                for (let a = 0; a < boxes.length; ++a) for (let b = a + 1; b < boxes.length; ++b) {
+                    const p = boxes[a].r, q = boxes[b].r
+                    verify(p.x + p.width <= q.x + 0.5 || q.x + q.width <= p.x + 0.5 || p.y + p.height <= q.y + 0.5 || q.y + q.height <= p.y + 0.5, `${w}: ${boxes[a].i.objectName} ${p} on ${boxes[b].i.objectName} ${q}`)
+                }
+            }
+        }
+        // what the shell shows of each plugin (ivx-hmi system-ui/PresentationHost.cpp)
+        function test_presentations() {
+            let heard = []
+            for (const [view, signals] of [[card, ["expand"]], [panel, ["close"]], [pane, ["close", "fold"]], [seatPanel, ["close"]], [seatPane, ["close", "fold"]]]) {
+                const one = createTemporaryObject(view, root, {width: 640})
+                for (const name of signals) one[name].connect(() => heard.push(name))
+                if (one.expandable === false) { mouseClick(one); compare(heard.length, 0); one.expandable = true; mouseClick(one) }
+                for (const sign of all(one, i => i instanceof Sign || i instanceof CabinPlugin.Sign)) mouseClick(sign)
+                compare(heard.sort().join(), signals.join())
+                heard = []
+                one.destroy(); wait(0)
+            }
+        }
+        // the plugin's process is away: what was is shown as not known, and nothing can be asked
+        function test_a_process_that_is_away() {
+            const view = createTemporaryObject(expanded, root, {width: 1280}), p = Presenter
+            compare(findChild(view, "standIn").visible, true)
+            Car.climate.available = false
+            compare(p.powerIs, Presenter.NotKnown); compare(p.left.airIs, Presenter.NotKnown); compare(p.notice, "Not answering. This may be old.")
+            compare(all(view, i => i.text === "–").length, 2)
+            p.togglePower()
+            Car.climate.available = true
+            verify(p.power); compare(p.powerIs, Presenter.Reported); compare(p.notice, "")
+        }
+        // a process that takes its time: of a finger that draws only its last place waits, and everything else stays in its order
+        Component { id: slow; QtObject {
+            property bool available: true
+            property string link: "up"
+            property var state: ({})
+            property var asked: []
+            property var answers: []
+            function call(operation, one, answer) { asked.push(`${one.key} ${one.value} ${one.seat}`); answers.push(answer); return true }
+        } }
+        function test_requests_wait_in_their_order() {
+            const p = Presenter, model = createTemporaryObject(slow, root)
+            p.model = model
+            p.setTemperature(null, 20); p.setTemperature(null, 21); p.setTemperature(null, 22); p.setTemperature(p.right, 23); p.togglePower(); p.stepFan(p.left, 1); p.stepFan(p.left, 1)
+            compare(model.asked.join(), "1 20 0")
+            while (model.answers.length) model.answers.shift()(true, {})
+            compare(model.asked.join(), "1 20 0,1 22 0,1 23 2,7 0 0,4 1 1,4 1 1")
+            p.togglePower(); compare(model.asked.length, 7); model.answers.shift()(false, {}); p.toggleSync(); compare(model.asked.length, 8)    // no answer came: it goes on
+            p.model = Car.climate
         }
         function test_both_keep_their_difference() {
             const view = createTemporaryObject(simple, root)

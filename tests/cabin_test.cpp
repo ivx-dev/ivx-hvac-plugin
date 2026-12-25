@@ -1,0 +1,121 @@
+// The cabin as a service (plugins/cabin_management/core/service.h), with the simulated car: what is asked to move, and what is said of it.
+#include "cabin.h"
+#include "service.h"
+#include "sim.h"
+
+#include <cstdio>
+
+using namespace std::chrono_literals;
+using cabin::Service;
+using Answer = Service::Answer;
+using Ways = vehicle::SimCar::Ways;
+
+static int failures = 0;
+#define CHECK(what) do { if (!(what)) ++failures, std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #what); } while (0)
+#define PART(x) system_cabin_management_CabinPart_CabinPart_CABIN_##x
+#define WHO(x) system_cabin_management_CabinWho_CabinWho_CABIN_##x
+constexpr int Moving = 1, Refused = 2, NotDone = 3;
+
+static const std::string Door = "Vehicle.Cabin.Door.", Roof = "Vehicle.Cabin.Sunroof.", Seat = "Vehicle.Cabin.Seat.Row1.";
+
+struct Bench {
+    std::shared_ptr<vehicle::SimCar> car = std::make_shared<vehicle::SimCar>(vehicle::rowsOf(cabin::rows()));
+    Service::Time now = std::chrono::steady_clock::now();
+    Service cabin{[this](std::vector<vehicle::Row> rows) { return std::make_unique<vehicle::SimLink>(car, rows); }, false};
+
+    Bench() { pass(100); }
+    void pass(int ms) { for (; ms > 0; ms -= 100) now += 100ms, car->tick(now + 1h), cabin.look(now); }   // what is asked is stamped by the real clock
+    Answer move(system_cabin_management_CabinPart part, float to, system_cabin_management_CabinWho who = WHO(NOBODY)) { return cabin.move({part, who, to, false}, now); }
+    Answer stop(system_cabin_management_CabinPart part) { return cabin.move({part, WHO(NOBODY), 0, true}, now); }
+    float at(const std::string& path) { return car->at(*car->find(path))->value; }
+    void hand(const std::string& path, float value, bool at_once = true) { car->hand(path, value, at_once); }
+    system_cabin_management_CabinState is() const { return cabin.state(); }
+    system_cabin_management_CabinRequest request(system_cabin_management_CabinPart part) const {
+        const auto s = is();
+        for (size_t i = 0; i < s.requests_count; ++i) if (s.requests[i].part == part) return s.requests[i];
+        return {};
+    }
+};
+
+static void openings() {
+    Bench b;
+    const std::string left = Door + "Row1.DriverSide.Window.Position", right = Door + "Row1.PassengerSide.Window.Position";
+    CHECK(b.is().stand_in && !b.is().requests_count && b.is().can == 0x7feu && b.is().can_driver == 0x800u && b.is().can_passenger == 0x800u);
+    CHECK(b.move(PART(LEFT_WINDOW), 60) == Answer::Ok && b.request(PART(LEFT_WINDOW)).phase == Moving && b.request(PART(LEFT_WINDOW)).to == 60);
+    b.pass(1000); CHECK(b.request(PART(LEFT_WINDOW)).phase == Moving && b.is().car.left_window[0] > 5 && b.is().car.left_window[0] < 60);
+    b.pass(3000); CHECK(b.is().car.left_window[0] == 60 && !b.is().requests_count && b.at(right) == 0);
+    // turned round on its way, and stopped on its way
+    CHECK(b.move(PART(LEFT_WINDOW), 100) == Answer::Ok); b.pass(700); CHECK(b.move(PART(LEFT_WINDOW), 0) == Answer::Ok); b.pass(5000); CHECK(b.at(left) == 0 && !b.is().requests_count);
+    CHECK(b.move(PART(LEFT_WINDOW), 100) == Answer::Ok); b.pass(1500); CHECK(b.stop(PART(LEFT_WINDOW)) == Answer::Ok); b.pass(2000); CHECK(b.at(left) > 10 && b.at(left) < 70);
+    // the driver at the right: "left" is the car's left
+    b.hand("Vehicle.Cabin.DriverPosition", 2); b.pass(100); CHECK(b.move(PART(LEFT_WINDOW), 30) == Answer::Ok); b.pass(2000); CHECK(b.at(right) == 30);
+    CHECK(b.move(PART(FRONT_LEFT_DOOR), 100) == Answer::Ok); b.pass(600); CHECK(b.at(Door + "Row1.PassengerSide.IsOpen") == 1 && b.is().body.front_left_door[0] && !b.is().body.front_right_door[0]);
+
+    // the roof by its switch, which is let go at the end
+    CHECK(b.move(PART(ROOF), 100) == Answer::Ok); b.pass(600); CHECK(b.at(Roof + "Switch") == 4 && b.request(PART(ROOF)).phase == Moving);
+    b.pass(4000); CHECK(b.at(Roof + "Position") == 100 && b.at(Roof + "Switch") == 0 && !b.is().requests_count);
+    CHECK(b.move(PART(ROOF), -100) == Answer::Invalid && b.move(PART(ROOF), 50) == Answer::Invalid);
+    CHECK(b.move(PART(ROOF), 0) == Answer::Ok); b.pass(1000); CHECK(b.stop(PART(ROOF)) == Answer::Ok); b.pass(1000);
+    const float there = b.at(Roof + "Position"); b.pass(1000); CHECK(there > 20 && there < 95 && b.at(Roof + "Position") == there);
+    CHECK(b.move(PART(ROOF), 0) == Answer::Ok); b.pass(4000); CHECK(b.at(Roof + "Position") == 0);
+    CHECK(b.move(PART(ROOF), -100) == Answer::Ok); b.pass(4500); CHECK(b.at(Roof + "Position") == -100);
+    CHECK(b.move(PART(ROOF), 0) == Answer::Ok); b.pass(4500); CHECK(b.at(Roof + "Position") == 0 && b.at(Roof + "Switch") == 0);
+}
+
+static void doors() {
+    Bench b;
+    CHECK(b.move(PART(HOOD), 100) == Answer::Ok && b.move(PART(TRUNK), 100) == Answer::Ok && b.move(PART(REAR_RIGHT_DOOR), 100) == Answer::Ok); b.pass(600);
+    CHECK(b.is().body.hood[0] && b.is().body.trunk[0] && b.is().body.rear_right_door[0] && !b.is().body.rear_left_door[0] && !b.is().requests_count);
+    CHECK(b.at("Vehicle.Body.Trunk.Rear.IsOpen") == 1 && b.at(Door + "Row2.PassengerSide.IsOpen") == 1);
+    CHECK(b.move(PART(LOCKS), 100) == Answer::Ok && b.request(PART(LOCKS)).phase == Moving && b.is().requests_count == 1); b.pass(600);
+    const auto body = b.is().body;
+    CHECK(body.front_left_locked[0] && body.front_right_locked[0] && body.rear_left_locked[0] && body.rear_right_locked[0] && body.trunk_locked[0]);
+    // locked: it is not opened, and what is open is closed
+    CHECK(b.move(PART(FRONT_LEFT_DOOR), 100) == Answer::Refused && b.move(PART(TRUNK), 0) == Answer::Ok && b.move(PART(REAR_RIGHT_DOOR), 0) == Answer::Ok); b.pass(600);
+    CHECK(!b.is().body.trunk[0] && b.move(PART(TRUNK), 100) == Answer::Refused);
+    CHECK(b.move(PART(LOCKS), 0) == Answer::Ok); b.pass(600); CHECK(b.move(PART(TRUNK), 100) == Answer::Ok);
+    CHECK(b.move(PART(HOOD), 50) == Answer::Invalid && b.stop(PART(HOOD)) == Answer::Invalid);
+    b.car->unknown("Vehicle.Body.Hood.IsOpen", true); b.pass(100); CHECK(!b.is().body.hood_count && b.move(PART(HOOD), 0) == Answer::Refused && !(b.is().can & 1u << PART(HOOD)));
+}
+
+static void seats() {
+    Bench b;
+    CHECK(b.move(PART(SLIDE), 70, WHO(DRIVER)) == Answer::Ok && b.move(PART(SLIDE), 20, WHO(PASSENGER)) == Answer::Ok && b.is().requests_count == 2);
+    b.pass(6000);
+    CHECK(!b.is().requests_count && std::abs(b.is().driver.slide[0] - 70) < 1 && std::abs(b.is().passenger.slide[0] - 20) < 1 && b.at(Seat + "DriverSide.Position") == 78);
+    // a dial: a notch upon a notch, before the seat is there
+    for (int i = 1; i <= 5; ++i) { CHECK(b.move(PART(SLIDE), 70 + 2 * i, WHO(DRIVER)) == Answer::Ok); b.pass(100); }
+    b.pass(3000); CHECK(std::abs(b.is().driver.slide[0] - 80) < 1 && !b.is().requests_count);
+    CHECK(b.move(PART(SLIDE), 50) == Answer::Invalid && b.move(PART(ROOF), 0, WHO(DRIVER)) == Answer::Invalid);
+    // all else of a seat is reported, and nobody may ask for it
+    b.hand(Seat + "DriverSide.Backrest.Recline", 30); b.hand(Seat + "PassengerSide.Headrest.Height", 40); b.pass(100);
+    CHECK(b.is().driver.recline[0] == 50 && b.is().passenger.headrest[0] == 50);
+    int settable = 0;
+    for (const auto& one : cabin::rows()) if (one.row.settable) { ++settable; CHECK(one.of == vehicle::Of::Car || std::string_view(one.name) == "slide"); }
+    CHECK(settable == 2 + 1 + 4 + 5 + 2 + 2);
+}
+
+static void failing() {
+    Bench b;
+    const std::string left = Door + "Row1.DriverSide.Window.Position";
+    for (const float to : {-1.f, 101.f, NAN, INFINITY}) CHECK(b.move(PART(LEFT_WINDOW), to) == Answer::Invalid);
+    CHECK(b.move(PART(NO_PART), 0) == Answer::Invalid && b.move(system_cabin_management_CabinPart(77), 0) == Answer::Invalid);
+    b.car->ways(Ways::Refuses); CHECK(b.move(PART(LEFT_WINDOW), 50) == Answer::Ok); b.pass(200); CHECK(b.request(PART(LEFT_WINDOW)).phase == Refused);
+    b.pass(5000); CHECK(!b.is().requests_count);
+    b.car->ways(Ways::Silent); CHECK(b.move(PART(LEFT_WINDOW), 50) == Answer::Ok && b.move(PART(HOOD), 100) == Answer::Ok); b.pass(3300);
+    CHECK(b.request(PART(LEFT_WINDOW)).phase == NotDone && b.request(PART(HOOD)).phase == Moving); b.pass(7000); CHECK(b.request(PART(HOOD)).phase == NotDone); b.pass(4300); CHECK(!b.is().requests_count);
+    b.car->ways(Ways::Obeys);
+    // a hand on the car's own switch, the other way
+    b.hand(left, 50); b.pass(100); CHECK(b.move(PART(LEFT_WINDOW), 100) == Answer::Ok); b.pass(1000); b.hand(left, 0, false); b.pass(1500); CHECK(!b.is().requests_count); b.pass(2500); CHECK(b.at(left) == 0);
+    b.car->ways(Ways::Away); b.pass(100); CHECK(!b.is().can && !b.is().body.hood_count && b.move(PART(LEFT_WINDOW), 50) == Answer::Refused);
+    Service nothing({}, true); nothing.look(b.now); CHECK(!nothing.state().stand_in && !nothing.state().can && nothing.move({PART(HOOD), WHO(NOBODY), 100, false}, b.now) == Answer::Refused);
+}
+
+int main() {
+    openings();
+    doors();
+    seats();
+    failing();
+    std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
+    return failures ? 1 : 0;
+}

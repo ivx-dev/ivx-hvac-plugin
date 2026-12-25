@@ -1,7 +1,6 @@
 import QtQuick
-import Climate
-import CabinScene
-import Cabin as CabinPlugin
+import Hvac.View
+import CabinManagement.View as CabinPlugin
 
 // The host: the plugin's place on the car's screen, as wide as this window, and below it what to show. Draw the window's
 // side to see the layout change. The strip is not part of the view.
@@ -15,6 +14,7 @@ Window {
     property bool photo: true
     property string state: ""       // what the simulated car reports: "leftWindow=60 wiping=1 driver.recline=80"
     property int place: 400
+    property string page: "seats"     // of the Cabin plugin: seats or doors
     property int startFan: 3
     property int startDirections: 1
     property real startDegrees: 22
@@ -27,38 +27,46 @@ Window {
     color: "black"
     title: "Climate"
     Component.onCompleted: {
+        Presenter.model = Car.climate
         Presenter.setTemperature(null, startDegrees)
         Presenter.setFan(null, startFan)
         Presenter.setAir(null, startDirections)
         for (const one of state.split(" ").filter(s => s)) {
             const [name, value] = one.split("=")
-            if (name === "driverRight") CabinReport.driverRight = value === "1"
-            else Car.set(name, name === "ambient" ? value : Number(value), true)
+            Car.set(name, name === "ambient" ? value : Number(value), true)
         }
-        CabinReport.car = theCar; CabinReport.driver = driverSeat; CabinReport.passenger = passengerSeat
     }
+    // The car's dials as the emulator has them: F1 to F3 the left one, F5 to F7 the right one, for a view that asks for them.
+    component Notch: Shortcut { property string which; property int by; onActivated: if (loader.item?.dials) loader.item.dial(which, by) }
+    Notch { sequence: "F1"; which: "left"; by: -1 }
+    Notch { sequence: "F2"; which: "left" }
+    Notch { sequence: "F3"; which: "left"; by: 1 }
+    Notch { sequence: "F5"; which: "right"; by: -1 }
+    Notch { sequence: "F6"; which: "right" }
+    Notch { sequence: "F7"; which: "right"; by: 1 }
     Loader {
         id: loader
         width: root.width; height: root.view === "rotary" ? 400 : root.place
         sourceComponent: ({expanded: expanded, rotary: rotary, seats: seats})[root.view] ?? collapsed
     }
-    Component { id: expanded; ExpandedView { cabin: root.photo ? root.cabin : ""; car: theCar } }
-    Component { id: seats; CabinPlugin.ExpandedView { driver: driverSeat; passenger: passengerSeat } }
+    Component { id: expanded; ExpandedView { cabin: root.photo ? root.cabin : ""; car: seen } }
+    Component { id: seats; CabinPlugin.Panel { model: Car.cabin; page: root.page } }
     // What the car reports. The keys of the strip below are hands on the car's own switches, not controls of a view.
-    LiveCar { id: theCar }
-    LiveSeat { id: driverSeat }
-    LiveSeat { id: passengerSeat }
-    function stand(at) { ["slide", "height", "inclination", "depth", "cushionSides", "recline", "backSides", "lumbarHeight", "lumbar", "headrest"].forEach((part, i) => Car.set("driver." + part, at[i])) }
+    CabinPlugin.Cabin { id: cabinNow; model: Car.cabin }
+    readonly property var theCar: cabinNow.car
+    readonly property var driverSeat: cabinNow.driver
+    readonly property var passengerSeat: cabinNow.passenger
+    LiveCar { id: seen; report: Presenter.car }
     Component {
         id: collapsed
         Rectangle { // a place on Home: two cards to a row
             color: Autumn.deep
-            component Card: Rectangle { width: (parent.width - 10) / 2; height: 56; radius: 14; color: Autumn.ground; border.color: Autumn.line }
+            component Place: Item { width: (parent.width - 10) / 2; height: 56 }
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width; spacing: 10
-                Card { CollapsedView { anchors.fill: parent; onOpened: root.view = "expanded" } }
-                Card { CabinPlugin.CollapsedView { anchors.fill: parent; car: theCar; driver: driverSeat; passenger: passengerSeat; onOpened: root.view = "seats" } }
+                Place { Card { anchors.fill: parent; model: Car.climate; expandable: true; onExpand: root.view = "expanded" } }
+                Place { CabinPlugin.Card { anchors.fill: parent; model: Car.cabin; expandable: true; onExpand: root.view = "seats" } }
             }
         }
     }
@@ -105,9 +113,7 @@ Window {
                 ["lumbar up", () => driverSeat.lumbarHeight > 50, v => Car.set("driver.lumbarHeight", v ? 95 : 5)],
                 ["lumbar out", () => driverSeat.lumbar > 50, v => Car.set("driver.lumbar", v ? 95 : 5)],
                 ["headrest", () => driverSeat.headrest > 50, v => Car.set("driver.headrest", v ? 95 : 5)],
-                ["heat", () => driverSeat.heating > 0, v => Car.set("driver.heatingCooling", v ? 100 : 0)], ["air", () => driverSeat.ventilation > 0, v => Car.set("driver.heatingCooling", v ? -100 : 0)],
-                ["memory 1", () => driverSeat.memory === 1, v => { driverSeat.memory = v ? 1 : 0; if (v) root.stand([60, 45, 40, 50, 60, 30, 60, 55, 50, 40]) }],
-                ["easy entry", () => driverSeat.easyEntry, v => { driverSeat.easyEntry = v; root.stand(v ? [0, 0, 0, 0, 0, 30, 0, 50, 0, 40] : [50, 40, 30, 30, 40, 35, 40, 50, 30, 40]) }]
+                ["heat", () => driverSeat.heating > 0, v => Car.set("driver.heatingCooling", v ? 100 : 0)], ["air", () => driverSeat.ventilation > 0, v => Car.set("driver.heatingCooling", v ? -100 : 0)]
             ] : [
                 ["window L", () => theCar.leftWindow > 0, v => Car.set("leftWindow", v ? 70 : 0)], ["window R", () => theCar.rightWindow > 0, v => Car.set("rightWindow", v ? 100 : 0)],
                 ["roof", () => theCar.sunroof > 0, v => Car.set("sunroof", v ? 100 : 0)], ["roof tilt", () => theCar.sunroof < 0, v => Car.set("sunroof", v ? -100 : 0)],
@@ -115,7 +121,7 @@ Window {
                 ["mirror heat", () => theCar.mirrorHeating, v => Car.set("mirrorHeating", v)], ["light", () => theCar.ambientOn, v => Car.set("ambientOn", v)],
                 ["low beam", () => theCar.lowBeam, v => Car.set("lowBeam", v)], ["high beam", () => theCar.highBeam, v => Car.set("highBeam", v)],
                 ["< turn", () => theCar.leftIndicator, v => Car.set("leftIndicator", v)], ["turn >", () => theCar.rightIndicator, v => Car.set("rightIndicator", v)],
-                ["driver right", () => theCar.driverRight, v => CabinReport.driverRight = v], ["photo", () => root.photo, v => root.photo = v],
+                ["driver right", () => theCar.driverRight, v => Car.set("driverRight", v)], ["photo", () => root.photo, v => root.photo = v], ["plugin away", () => !Car.climate.available, v => Car.climate.available = !v],
                 // a hand on the car's own knobs
                 ["knob: warmer", () => false, () => Car.turn("Station.Row1.Driver.Temperature", Car.says("Station.Row1.Driver.Temperature") + 1)],
                 ["knob: fan off", () => false, () => { Car.turn("Station.Row1.Driver.FanSpeed", 0); Car.turn("Station.Row1.Passenger.FanSpeed", 0) }],

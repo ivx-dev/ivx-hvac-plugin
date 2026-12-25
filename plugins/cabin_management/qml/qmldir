@@ -1,0 +1,17 @@
+module CabinManagement.View
+Cabin 1.0 Cabin.qml
+CarState 1.0 CarState.qml
+Card 1.0 Card.qml
+CollapsedView 1.0 CollapsedView.qml
+Doors 1.0 Doors.qml
+LiveCar 1.0 LiveCar.qml
+LiveSeat 1.0 LiveSeat.qml
+Openings 1.0 Openings.qml
+Pane 1.0 Pane.qml
+Panel 1.0 Panel.qml
+SeatFigure 1.0 SeatFigure.qml
+SeatFront 1.0 SeatFront.qml
+SeatState 1.0 SeatState.qml
+SeatView 1.0 SeatView.qml
+Sign 1.0 Sign.qml
+Slide 1.0 Slide.qml

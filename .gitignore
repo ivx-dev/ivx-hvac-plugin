@@ -2,3 +2,4 @@
 # the test car's cabin: a photograph with its maker's emblem and the pieces cut from it (tools/cabin_pack.py); not
 # committed. Without it the view draws a plain cabin
 /assets/cars/test/
+__pycache__/

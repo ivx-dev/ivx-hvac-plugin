@@ -1,0 +1,16 @@
+load("@ivx_hmi//bazel:plugin.bzl", "plugin_folder")
+
+exports_files(["config/hvac.json", "plugin.yaml"] + glob(["nina/prompt.md"], allow_empty = True))
+
+# hvac.tar: the folder as it is installed. nina/ is ivx-hmi's (scripts/in-hmi).
+plugin_folder(
+    name = "hvac",
+    nina = glob(["nina/**"], allow_empty = True),
+    package = "hvac",
+    plugin = "hvac",
+    protos = [
+        "//proto/system/hvac:hvac.proto",
+        "@ivx_hmi//plugins/common:proto/system/ivx_plugin/ivx_plugin.proto",
+    ],
+    view = "//apps/HvacView/library:HvacView",
+)

@@ -1,0 +1,8 @@
+{
+  "package": "system.cabin_management",
+  "nodes": {},
+  "aliases": {
+    "process": "cabin_management_plugin",
+    "view": "cabin_management_view"
+  }
+}

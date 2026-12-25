@@ -1,0 +1,11 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+cc_library(
+    name = "core",
+    srcs = ["service.cpp"],
+    hdrs = ["service.h"],
+    copts = ["-std=c++20", "-Wall", "-Wextra"],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+    deps = ["//proto:platform_protos", "//shared:link"],
+)

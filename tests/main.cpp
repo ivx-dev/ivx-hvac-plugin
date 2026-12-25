@@ -3,11 +3,11 @@
 #include <QQmlEngine>
 #include <QtQuickTest/quicktest.h>
 
-// The presenters are connected to the simulated car itself.
+// The services are connected to the simulated car itself.
 class Setup : public QObject {
     Q_OBJECT
 public slots:
-    void qmlEngineAvailable(QQmlEngine* engine) { engine->singletonInstance<Car*>("ClimateHost", "Car")->drive(engine); }
+    void qmlEngineAvailable(QQmlEngine* engine) { engine->singletonInstance<Car*>("ClimateHost", "Car")->drive(); }
 };
 QUICK_TEST_MAIN_WITH_SETUP(views, Setup)
 #include "main.moc"

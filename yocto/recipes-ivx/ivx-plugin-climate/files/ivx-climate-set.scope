@@ -1,0 +1,12 @@
+# What Climate may ask for, made by tests/scopes.cpp of its signals.
+group:theia
+actuate:Vehicle.Cabin.HVAC.IsAirConditioningActive
+actuate:Vehicle.Cabin.HVAC.IsFrontDefrosterActive
+actuate:Vehicle.Cabin.HVAC.IsRearDefrosterActive
+actuate:Vehicle.Cabin.HVAC.IsRecirculationActive
+actuate:Vehicle.Cabin.HVAC.Station.Row1.Driver.AirDistribution
+actuate:Vehicle.Cabin.HVAC.Station.Row1.Driver.FanSpeed
+actuate:Vehicle.Cabin.HVAC.Station.Row1.Driver.Temperature
+actuate:Vehicle.Cabin.HVAC.Station.Row1.Passenger.AirDistribution
+actuate:Vehicle.Cabin.HVAC.Station.Row1.Passenger.FanSpeed
+actuate:Vehicle.Cabin.HVAC.Station.Row1.Passenger.Temperature

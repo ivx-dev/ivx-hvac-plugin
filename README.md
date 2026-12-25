@@ -1,20 +1,23 @@
-# The car's climate, and its cabin: views and presenters
+# The car's climate and its cabin: two plugins of IVX
+
+| | id | What |
+|---|---|---|
+| [`plugins/hvac`](plugins/hvac/README.md) | 3, `system.hvac` | Climate. It takes the place of ivx-hmi's simple one: same name, nodes, and messages for Nina |
+| [`plugins/cabin_management`](plugins/cabin_management/README.md) | 25, `system.cabin_management` | Cabin: how the seats stand and what is open; windows, roof, doors, trunk, hood and locks to be moved, a seat back and forward |
+
+Each is a plugin as ivx-hmi's `plugins/README.md` has it: a process with the state, which talks to the KUKSA Databroker, and a view in
+IVI Core that shows that state and hands on what a finger asks.
 
 | Folder | What |
 |---|---|
-| `view/` | the Qt view, one library: `CollapsedView` and `ExpandedView`, the two presentations every plugin has; expanded is `SimpleView` below 860 pixels and `FullView` from there on; `TemperatureDial` and `FanDial` (the screens of the two rotary encoders: `turn(by)`, `press()`). It draws and asks; it keeps no state |
-| `presenter/state.h` | the climate's state: settings, and layers over them (power, AC MAX, front defrost, SYNC, AUTO), by the specification `steps/state-spec.md` of the subject. Plain C++. `tests/state_test.cpp` walks it: `build/state_test`, or `build/state_test all` for every state |
-| `presenter/session.h` | that state with a vehicle: what is asked follows from the state; a report that nobody asked for is a hand in the car and counts as a finger; what is refused or not done in 3 s is taken back, or named while a mode holds it; the start and the store. Plain C++; `build/session_test` |
-| `presenter/presenter.h` | the same for the view: properties, and a function for each control. `*Is` says how a value stands: reported, on its way, not known. `notice`: what did not come about, in words |
-| `vehicle/` | `link.h`: what a presenter has of the vehicle. `signals.h`: every signal of both plugins (VSS 6.0), 48. `kuksa.h`: through the KUKSA Databroker. `sim.h`: a simulated car, and `kuksa_car.h`: it behind a real Databroker; both for the build machine only |
-| `cabin/` | the Cabin plugin's view: the card on Home (what stands open), and expanded the seats. It only shows, and knows nothing of Climate |
-| `scene/` | the cabin's picture, shared with the Cabin plugin, and the seats' view. It knows neither plugin, everything in it is drawn new, and it only shows: `CarState` and `SeatState` are what the vehicle reports, and `CabinReport` puts it there. `Scene`: windows, roof, wipers, mirrors, ambient light, beams, indicators. `SeatView`: a seat's ten movements, heating, ventilation, memory, easy entry |
-| `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`): `tools/cabin_pack.py PICTURE assets/cars/test`. Photograph and pieces are not in the repository; without them the view draws a plain cabin (`Scene`) |
-| `view/shaders/` | the air. One shader draws every stream, between two curves |
-| `view/qml/Autumn.qml` | every colour of the view, from Nina's own page |
-| `host/` | the application on the build machine |
-| `assets/cars/NAME/` | what belongs to one car model: `cabin.jpg`, 1280 wide. Not there: a plain cabin is drawn |
-| `tests/` | a finger on the views |
+| `shared/` | what both have of the vehicle: `link.h`, `kuksa.*` (through ivx-hmi's `vehicle/link`), `cabin.h` (every signal of the cabin, VSS 6.0), `Told.h` (a change is told once). Each plugin has it as a link |
+| `yocto/` | the layer for an image: a recipe for each plugin. The right to set something is a package of its own, `...-set`; without it everything is shown and nothing can be asked |
+| `host/` | the application on the build machine: both views as they are, their services in the same process, and a simulated car (`sim.h`), also behind a real Databroker (`kuksa_car.*`) |
+| `tests/` | see below. `tests/rig` are the tests that run in ivx-hmi's rig |
+| `scripts/in-hmi` | puts both plugins into a checkout of ivx-hmi, uncommitted, to build and test them as the system does |
+| `scripts/generate` | after a change of a `package.art`: what is made of it, with ivx-hmi's generator |
+| `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`). Photograph and pieces are not in the repository, and not in a package: an installed Climate draws a plain cabin |
+| `tools/shaders` | makes `plugins/hvac/qml/air.*.qsb` |
 
 The plugin's place on the car's screen (1280 by 400; tabs 62 high, Nina 370 wide; ivx-hmi `system-ui/LayoutManager.h`):
 
@@ -28,18 +31,34 @@ The plugin's place on the car's screen (1280 by 400; tabs 62 high, Nina 370 wide
 Over the middle the shell has a sign in each upper corner: 100 by 60 stay free. In the host the window's side is drawn, or a
 size chosen.
 
-    export IVX_HMI=...                       # a checkout of ivx-hmi; none: ../ivx-hmi. Its vehicle/link is compiled in
+The shell gives the car's two dials to an expanded view that asks for them. Cabin does when a finger touches a seat, until a press
+or 10 s of rest: a turn moves that seat, 2 of 100 a notch. In the host F1 F2 F3 and F5 F6 F7 are the dials, as in the emulator.
+
+    export IVX_HMI=...                       # a checkout of ivx-hmi, 6891270 or later; none: ../ivx-hmi
     export DATABROKER=...                    # the KUKSA Databroker 0.7.1, for one test and --databroker
     ./build.sh && ./build/hvac-host          # --help: which view, fan, temperature, a picture into a file
+    ./build/hvac-host --view seats           # Cabin
     ./build/hvac-host --databroker $DATABROKER       # the same car, but through a real Databroker
     ./build/hvac-host --kuksa HOST:PORT      # a Databroker that runs, without tokens or TLS; nothing simulated
     ctest --test-dir build --output-on-failure
-    ./shots.sh DIR                           # a picture of every view
 
-Needs Qt 6.12, and gRPC with Protobuf. Shaders need a real graphics context: on the platform `offscreen` the air is not drawn.
+    scripts/in-hmi CHECKOUT && cd CHECKOUT   # a clone of ivx-hmi for this alone
+    scripts/bazel test --lockfile_mode=off //tests/node-plugin:hvac_test //tests/node-plugin:hvac_own_test \
+        //tests/node-plugin:cabin_management_test //tests/node-plugin:cabin_management_own_test
+
+Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics context: on the platform `offscreen` the air is not drawn.
+
+| Test | What |
+|---|---|
+| `state`, `session` | the climate's state machine by its specification, and it with a vehicle that obeys, refuses, is silent or goes away. `build/state_test all` walks every state |
+| `climate`, `cabin` | both services with the simulated car |
+| `kuksa` | the same through a real Databroker |
+| `scopes` | the rights in `yocto/` are those of the signals in the code, no more |
+| `nina`, `shaders` | Nina's messages are ivx-hmi's; the committed shaders are those of `shaders/` |
+| `views` | a finger and the dials on every view; at every width nothing lies on anything |
 
 The catalogue has one word for where the air goes; the words for more than one (`MIDDLE_DOWN` and so on) are ours, and the
 vehicle must know them. The cushion's own angle, a seat's memory and its easy entry are not in VSS 6.0: not shown in a car.
 
-Not there yet: the vehicle's own bounds and travels (`signals.h` and `state.h` have stand-ins), a token and TLS (the link has
-both, the host does not use them), the vehicle's own automatic, and the plugins as the car installs them.
+Not there yet: the vehicle's own bounds and travels (`plugins/hvac/core/state.h` and `shared/cabin.h` have stand-ins), the vehicle's own
+automatic. A condition before a door, the hood or the roof moves is not built in: the vehicle has the last word.

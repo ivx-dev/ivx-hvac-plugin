@@ -1,0 +1,10 @@
+// Made by plugins/generate from system/cabin_management/package.art. NO_SIDE_EFFECTS: it only reads.
+syntax = "proto3";
+package system_cabin_management;
+
+import "system/cabin_management/cabin_management.proto";
+
+service CabinControl {
+    rpc Now(CabinNow) returns (CabinState) { option idempotency_level = NO_SIDE_EFFECTS; }
+    rpc Move(CabinMove) returns (CabinAnswer);
+}

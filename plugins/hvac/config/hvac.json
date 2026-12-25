@@ -1,0 +1,8 @@
+{
+  "package": "system.hvac",
+  "nodes": {},
+  "aliases": {
+    "process": "hvac_plugin",
+    "view": "hvac_view"
+  }
+}

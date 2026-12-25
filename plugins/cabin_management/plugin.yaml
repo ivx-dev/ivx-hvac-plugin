@@ -1,0 +1,14 @@
+name: cabin-management
+id: 25                     # ivx manifests/addresses.yaml
+version: 0.1.0
+category: management/devices
+description: the front seats, windows, roof, doors and locks, how they stand and to move them
+targets: [ivx]
+needs: [ivx-view/2]
+view:
+  title: Cabin
+  library: libCabinManagementView.so
+  qml: CabinManagement.View
+  icon: app
+  order: 36
+  presentations: [{id: full, kind: full}, {id: card, kind: card, compact: true}, {id: pane, kind: pane, folded: stays, head: false, edge: true}]

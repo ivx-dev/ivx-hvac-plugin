@@ -1,0 +1,26 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# This folder is part of each plugin (a link in it): what it has of the vehicle, and the cabin's signals.
+cc_library(
+    name = "link",
+    srcs = ["kuksa.cpp"],
+    hdrs = ["cabin.h", "cabin_message.h", "kuksa.h", "link.h"],
+    copts = ["-std=c++20", "-Wall", "-Wextra"],
+    includes = ["."],
+    deps = ["@ivx_hmi//vehicle/link", "@ivx_hmi//vehicle/link:requests"],
+)
+
+cc_library(
+    name = "process",
+    hdrs = ["Told.h"],
+    includes = ["."],
+    deps = ["@ivx_hmi//plugins/common:plugin"],
+)
+
+cc_library(
+    name = "view",
+    hdrs = ["cabin_map.h"],
+    includes = ["."],
+)

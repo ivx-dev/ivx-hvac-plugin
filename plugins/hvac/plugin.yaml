@@ -1,0 +1,16 @@
+name: hvac
+id: 3                      # ivx manifests/addresses.yaml
+version: 0.2.0
+category: management/devices
+description: the climate, each front seat its own, with what the car reports of the cabin
+targets: [ivx]
+needs: [ivx-view/2]
+system:
+  folders: [state]         # what a person has set: core/session.h
+view:
+  title: Climate
+  library: libHvacView.so
+  qml: Hvac.View
+  icon: thermometer
+  order: 35
+  presentations: [{id: full, kind: full}, {id: card, kind: card, compact: true}, {id: pane, kind: pane, folded: stays, head: false, edge: true}]

@@ -1,0 +1,15 @@
+#!/bin/sh
+# What Nina has of the climate is ivx-hmi's, word for word: its messages and operations in package.art, up to the screen's own part, and
+# no `nina/` committed here.   nina CHECKOUT-OF-IVX-HMI
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+[ -z "$(git -C "$here" ls-files plugins/hvac/nina)" ] || { echo "nina/ is ivx-hmi's" >&2; exit 1; }
+git -C "$1" show HEAD:plugins/hvac/proto/system/hvac/hvac.proto | awk '/^(message|enum) /{on=1} on{print} /^}/{on=0}' > "${TMPDIR:-/tmp}/nina.$$"
+trap 'rm -f "${TMPDIR:-/tmp}/nina.$$"' EXIT
+python3 - "${TMPDIR:-/tmp}/nina.$$" "$here/plugins/hvac/proto/system/hvac/hvac.proto" <<'P'
+import re, sys
+blocks = lambda path: dict(re.findall(r"^((?:message|enum) \w+) (\{.*?^\}|\{\s*\})", open(path).read(), re.S | re.M))
+theirs, ours = map(blocks, sys.argv[1:])
+wrong = [name for name, body in theirs.items() if ours.get(name) != body]
+sys.exit(f"changed for Nina: {', '.join(wrong)}" if wrong or not theirs else 0)
+P

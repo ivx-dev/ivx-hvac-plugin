@@ -1,5 +1,5 @@
 import QtQuick
-import Climate
+import Hvac.View
 
 // A key of the host's strip.
 Rectangle {

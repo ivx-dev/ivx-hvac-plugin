@@ -1,0 +1,9 @@
+/bazel-*
+MODULE.bazel.lock
+__pycache__/
+/.theia
+/setup_local.sh
+/test/try_plugin.py
+/system/ivx_plugin
+# ivx-hmi's until this plugin takes its place in an image (scripts/in-hmi)
+/nina/

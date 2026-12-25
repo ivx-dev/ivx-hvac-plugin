@@ -1,0 +1,125 @@
+// The cabin as the vehicle reports it, for the screen: how the two front seats stand, and what is
+// open. The windows, the roof, the doors, trunk and hood, their locks, and
+// the seats back and forward can be moved from here; the rest is only shown.
+// After a change here: scripts/generate (README.md).
+package system.cabin_management
+
+import system.ivx_plugin.*
+
+// What the vehicle reports of the cabin: only shown. A number or a switch that is not known is in no element.
+message CabinCar {
+    bool driver_right                               // else, and where the vehicle does not say, at the left
+    repeated float left_window [max_count:1]        // 0 closed, 100 open
+    repeated float right_window [max_count:1]
+    repeated float sunroof [max_count:1]            // -100 tilted, 0 closed, 100 open
+    repeated bool wiping [max_count:1]
+    repeated float wipes_per_minute [max_count:1]
+    repeated bool left_mirror_folded [max_count:1]
+    repeated bool right_mirror_folded [max_count:1]
+    repeated bool mirror_heating [max_count:1]
+    repeated bool ambient_on [max_count:1]
+    repeated float ambient_level [max_count:1]      // 0 to 1
+    string ambient [max_size:12]                    // its colour, "#rrggbb"; empty: not known
+    repeated bool low_beam [max_count:1]
+    repeated bool high_beam [max_count:1]
+    repeated bool left_indicator [max_count:1]
+    repeated bool right_indicator [max_count:1]
+}
+// How a front seat stands, each 0 to 100 of its travel. What this seat does not have, or the vehicle does not say, is in no element.
+message CabinSeat {
+    repeated float slide [max_count:1]              // back to front
+    repeated float height [max_count:1]
+    repeated float inclination [max_count:1]        // the whole seat, its front edge up
+    repeated float depth [max_count:1]              // the thigh support drawn out
+    repeated float cushion_sides [max_count:1]      // wide to narrow
+    repeated float recline [max_count:1]            // upright to lying
+    repeated float back_sides [max_count:1]
+    repeated float lumbar_height [max_count:1]
+    repeated float lumbar [max_count:1]             // how far it stands out
+    repeated float headrest [max_count:1]
+    repeated float heating_cooling [max_count:1]    // -100 the coolest, 100 the warmest
+}
+// Open or not, locked or not. What the vehicle does not say is in no element.
+message CabinBody {
+    repeated bool front_left_door [max_count:1]
+    repeated bool front_right_door [max_count:1]
+    repeated bool rear_left_door [max_count:1]
+    repeated bool rear_right_door [max_count:1]
+    repeated bool hood [max_count:1]
+    repeated bool trunk [max_count:1]
+    repeated bool front_left_locked [max_count:1]
+    repeated bool front_right_locked [max_count:1]
+    repeated bool rear_left_locked [max_count:1]
+    repeated bool rear_right_locked [max_count:1]
+    repeated bool trunk_locked [max_count:1]
+}
+// What can be moved. All else of a seat has its own controls, at the seat.
+enum CabinPart {
+    CABIN_NO_PART = 0
+    CABIN_LEFT_WINDOW = 1           // 0 closed to 100 open
+    CABIN_RIGHT_WINDOW = 2
+    CABIN_ROOF = 3                  // -100 tilted, 0 closed or 100 open
+    CABIN_FRONT_LEFT_DOOR = 4       // the doors, hood and trunk: 0 or 100
+    CABIN_FRONT_RIGHT_DOOR = 5
+    CABIN_REAR_LEFT_DOOR = 6
+    CABIN_REAR_RIGHT_DOOR = 7
+    CABIN_HOOD = 8
+    CABIN_TRUNK = 9
+    CABIN_LOCKS = 10                // of all doors and the trunk: 0 or 100
+    CABIN_SLIDE = 11                // a seat, back and forward: 0 to 100 of its travel, as in CabinSeat
+}
+enum CabinWho { CABIN_NOBODY = 0  CABIN_DRIVER = 1  CABIN_PASSENGER = 2 }      // whose seat
+enum CabinPhase {
+    CABIN_STILL = 0         // nothing is asked, or it is done
+    CABIN_MOVING = 1        // on its way
+    CABIN_REFUSED = 2       // for some seconds
+    CABIN_NOT_DONE = 3      // taken, and it stands still before its end; for some seconds
+}
+message CabinRequest { CabinPart part  CabinWho seat  CabinPhase phase  float to }
+message CabinState {
+    PluginStamp stamp
+    bool stand_in           // not read of a real vehicle: a test's, or the emulator's
+    CabinCar car
+    CabinSeat driver
+    CabinSeat passenger
+    CabinBody body
+    uint32 can              // which parts may be asked for: the bit of each CabinPart
+    uint32 can_driver
+    uint32 can_passenger
+    repeated CabinRequest requests [max_count:16]       // those that do not stand still
+}
+message CabinNow { }
+message CabinMove {
+    CabinPart part
+    CabinWho seat
+    float to
+    bool stop               // where it is now; `to` does not count
+}
+message CabinAnswer { PluginReason reason  CabinState state }
+
+interface clientServer CabinControl {
+    operation Now(in request: CabinNow) returns CabinState     // reads
+    operation Move(in request: CabinMove) returns CabinAnswer
+}
+interface senderReceiver CabinEvents {
+    data CabinState cabin_state
+}
+
+node atomic CabinManagementPlugin {
+    tipc type=0xd0495301 instance=25
+    requires_timers
+    reporting = true
+    ports {
+        server control provides CabinControl
+        sender events provides CabinEvents
+    }
+}
+
+node atomic CabinManagementView {
+    tipc type=0xd0495302 instance=25
+    reporting = true
+    ports {
+        client control requires CabinControl
+        receiver events requires CabinEvents
+    }
+}

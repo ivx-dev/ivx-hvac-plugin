@@ -1,0 +1,16 @@
+package system.cabin_management
+
+import system.ivx_plugin.*
+
+composition CabinManagementPlugin { prototype CabinManagementPlugin cabin_management_plugin }    // a process
+composition CabinManagementView   { prototype CabinManagementView   cabin_management_view }      // a library (gen-fc --library)
+
+// Who talks to whom: gives the handlers their peers' addresses (lib/*_netgraph.hh). Not built.
+composition CabinManagementWiring {
+    prototype CabinManagementPlugin process
+    prototype CabinManagementView   view
+    connect view.control to process.control
+}
+
+// What is deployed. The view is not: the process that loads it is another system's.
+cluster Applications { composition CabinManagementPlugin cabin_management }

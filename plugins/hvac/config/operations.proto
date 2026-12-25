@@ -1,0 +1,18 @@
+// Made by plugins/generate from system/hvac/package.art. NO_SIDE_EFFECTS: it only reads.
+syntax = "proto3";
+package system_hvac;
+
+import "system/hvac/hvac.proto";
+
+service HvacControl {
+    rpc Now(HvacNow) returns (HvacState) { option idempotency_level = NO_SIDE_EFFECTS; }
+    rpc Set(HvacSet) returns (HvacAnswer);
+    rpc Warmer(HvacWarmer) returns (HvacAnswer);
+    rpc Cooler(HvacCooler) returns (HvacAnswer);
+    rpc Fan(HvacFan) returns (HvacAnswer);
+}
+
+service HvacPanelControl {
+    rpc Panel(HvacPanelNow) returns (HvacPanel) { option idempotency_level = NO_SIDE_EFFECTS; }
+    rpc Hand(HvacHand) returns (HvacPanelAnswer);
+}

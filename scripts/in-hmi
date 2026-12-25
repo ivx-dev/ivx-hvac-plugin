@@ -1,0 +1,42 @@
+#!/bin/sh
+# Puts both plugins into a checkout of ivx-hmi, whose tests and generator they are built with: Climate in the place of the simple
+# one there. Nothing of it is committed there: this repository is private and that one is public.
+#   scripts/in-hmi CHECKOUT        then, there: scripts/bazel mod deps --lockfile_mode=update; scripts/bazel test //tests/node-plugin:hvac_test ...
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+hmi=$(cd "$1" && pwd -P)
+[ -f "$hmi/plugins/generate" ] || { echo "$hmi is no checkout of ivx-hmi" >&2; exit 2; }
+if [ ! -L "$hmi/plugins/hvac" ]; then      # what Nina reads of it stays ivx-hmi's until this plugin takes its place in an image
+    rm -r "$hmi/plugins/hvac"
+    git -C "$hmi" rm -rq --cached plugins/hvac
+fi
+rm -rf "$here/plugins/hvac/nina"
+git -C "$hmi" archive HEAD plugins/hvac/nina | tar -x -C "$here"
+for name in hvac cabin_management; do
+    ln -sfn "$here/plugins/$name" "$hmi/plugins/$name"
+    mkdir -p "$here/plugins/$name/system"
+    ln -sfn "$hmi/plugins/common/system/ivx_plugin" "$here/plugins/$name/system/ivx_plugin"     # for plugins/generate
+    grep -qx "plugins/$name" "$hmi/.bazelignore" || echo "plugins/$name" >> "$hmi/.bazelignore"
+    grep -q "module_name = \"$name\"" "$hmi/MODULE.bazel" || cat >> "$hmi/MODULE.bazel" <<M
+
+bazel_dep(name = "$name", version = "0.1.0")
+local_path_override(
+    module_name = "$name",
+    path = "plugins/$name",
+)
+M
+done
+grep -q 'node_plugin("cabin_management"' "$hmi/tests/node-plugin/BUILD.bazel" ||
+    printf '\nnode_plugin("cabin_management", "CabinManagement", databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
+cp "$here"/tests/rig/*.cpp "$hmi/tests/node-plugin/own/" 2>/dev/null || true
+# The rig's vehicle has the signals that its own plugins need: ours beside them.
+python3 - "$here/tests/rig/signals.json" "$hmi/vehicle/link/testdata/vss.json" <<'P'
+import json, sys
+def put(ours, theirs):
+    for name, one in ours.items():
+        if "children" in one and "children" in theirs.get(name, {}): put(one["children"], theirs[name]["children"])
+        else: theirs[name] = one
+ours, theirs = (json.load(open(path)) for path in sys.argv[1:])
+put(ours, theirs)
+json.dump(theirs, open(sys.argv[2], "w"), indent=1)
+P
