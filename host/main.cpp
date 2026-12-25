@@ -1,0 +1,51 @@
+// The host application: the view on the build machine, outside any image (--help).
+// --grab runs for --seconds, prints frames a second and processor load, saves the picture and ends.
+#include <QCommandLineParser>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
+#include <QTimer>
+#include <ctime>
+#include <cstdio>
+
+int main(int argc, char** argv) {
+    QGuiApplication app(argc, argv);
+    QCommandLineParser args;
+    args.addHelpOption();
+    args.addOptions({{"view", "simple, full or rotary", "name", "full"},
+                     {"car", "whose cabin: a folder of assets/cars", "name", "test"},
+                     {"fan", "fan step of both zones", "n", "3"},
+                     {"directions", "air directions: face 1 + floor 2 + screen 4", "n", "1"},
+                     {"degrees", "temperature of both zones", "n", "22"},
+                     {"pressed", "the encoders pressed once"},
+                     {"grab", "save a picture and end", "file"}, {"seconds", "how long --grab runs", "s", "4"}});
+    args.process(app);
+
+    QQmlApplicationEngine engine;
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    const QString cabin = QStringLiteral(CABINS "/%1/cabin.jpg").arg(args.value("car"));
+    engine.setInitialProperties({{"view", args.value("view")}, {"startFan", args.value("fan").toInt()},
+                                 {"startDirections", args.value("directions").toInt()},
+                                 {"startDegrees", args.value("degrees").toDouble()}, {"startPressed", args.isSet("pressed")},
+                                 {"cabin", QFile::exists(cabin) ? QUrl::fromLocalFile(cabin) : QUrl()}});
+    engine.loadFromModule("ClimateHost", "Main");
+    if (engine.rootObjects().isEmpty()) return 1;
+
+    if (args.isSet("grab")) {
+        auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+        static int frames = 0;
+        static QElapsedTimer clock;
+        static std::clock_t cpu;
+        QObject::connect(window, &QQuickWindow::afterAnimating, window, [] { ++frames; });
+        QTimer::singleShot(1000, window, [] { frames = 0; clock.start(); cpu = std::clock(); });
+        QTimer::singleShot(1000 + int(args.value("seconds").toDouble() * 1000), window, [&, window] {
+            const double s = clock.elapsed() / 1000.0;
+            std::printf("%.1f frames/s, %.1f %% of one core\n", frames / s, 100.0 * (std::clock() - cpu) / CLOCKS_PER_SEC / s);
+            const bool ok = window->grabWindow().save(args.value("grab"));
+            QCoreApplication::exit(ok ? 0 : 1);
+        });
+    }
+    return app.exec();
+}
