@@ -11,7 +11,7 @@ Window {
     id: root
     property string view: "expanded"      // collapsed, expanded, rotary, or the Cabin plugin's: seats
     property url cabin
-    property bool photo: false
+    property bool photo: true
     property string state: ""       // what the simulated car reports: "leftWindow=60 wiping=1 driver.recline=80"
     property int place: 400
     property int startFan: 3
@@ -132,7 +132,7 @@ Window {
                 ["mirror heat", () => theCar.mirrorHeating, v => theCar.mirrorHeating = v], ["light", () => theCar.ambientOn, v => theCar.ambientOn = v],
                 ["low beam", () => theCar.lowBeam, v => theCar.lowBeam = v], ["high beam", () => theCar.highBeam, v => theCar.highBeam = v],
                 ["< turn", () => theCar.leftIndicator, v => theCar.leftIndicator = v], ["turn >", () => theCar.rightIndicator, v => theCar.rightIndicator = v],
-                ["driver right", () => theCar.driverRight, v => theCar.driverRight = v], ["old photo", () => root.photo, v => root.photo = v]
+                ["driver right", () => theCar.driverRight, v => theCar.driverRight = v], ["photo", () => root.photo, v => root.photo = v]
             ]
             Repeater {
                 model: parent.things

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import CabinScene
 
 // The complex view: two zones, the cabin with what the car reports of it, eight streams of air, every mode. Made for two thirds of the screen to all of it. The cabin
@@ -8,9 +7,9 @@ Item {
     id: root
     readonly property Presenter p: Presenter
     property CarState car: CarState {}      // what the drawn cabin shows: windows, roof, wipers, mirrors, light
-    // A photograph of this car model's cabin, 1280 wide, in place of the drawn one; nothing in it moves.
+    // The folder of this car model's own cabin (tools/cabin_pack.py); none: a plain cabin is drawn.
     property url cabin
-    readonly property bool photographed: photo.status === Image.Ready
+    readonly property bool photographed: photo.ready
     readonly property var streams: photographed ? [ // the left zone's; the right one's are mirrored
         {bit: Presenter.Screen, from: [590, 138, 556, 110, 500, 74, 432, 34], to: [636, 136, 635, 104, 634, 70, 632, 26]},
         {bit: Presenter.Face, from: [576, 266, 562, 292, 526, 330, 462, 370], to: [634, 266, 634, 294, 630, 332, 622, 374]},
@@ -18,9 +17,10 @@ Item {
         {bit: Presenter.Floor, from: [404, 272, 396, 298, 374, 328, 338, 360], to: [540, 272, 540, 298, 546, 328, 556, 360]}]
         : [].concat(scene.screenAir.map(s => ({bit: Presenter.Screen, from: s.from, to: s.to})), scene.faceAir.map(s => ({bit: Presenter.Face, from: s.from, to: s.to})),
                     scene.floorAir.map(s => ({bit: Presenter.Floor, from: s.from, to: s.to})))
-    readonly property real reach: 368       // from its middle to the end of its outer air
+    readonly property real reach: 368       // from its middle to the end of its outer air: at least this is seen between the zones
+    readonly property real whole: photographed ? 500 : 368     // to the end of its door mirrors: seen where there is room
     readonly property real zone: Math.max(190, Math.min(236, 196 + (width - 910) * 0.108))
-    readonly property real size: Math.max(0.55, Math.min(1, (width / 2 - 12 - zone) / reach, height / middle.height))
+    readonly property real size: Math.max(0.55, Math.min(1, (width / 2 - 12 - zone) / reach, height / (photographed ? 481 : 400)))
     readonly property color ground: "#0d0a08"
     // Over the middle, at the screen's whole height, the shell has a round sign in each upper corner: 100 by 60 stay free.
     readonly property real corners: height >= 390 ? 62 : 8
@@ -28,27 +28,14 @@ Item {
     Rectangle { anchors.fill: parent; color: root.ground }
     Item { // the whole picture in its own proportion, in the middle both ways
         id: middle
-        width: root.photographed ? 1280 : 800; height: root.photographed ? 481 : 400
+        width: root.photographed ? 1280 : 800; height: root.photographed ? 481 + photo.above : 400     // its foot may go under the keys: it is dark there
         x: (root.width - width * scale) / 2
         y: Math.max(0, (root.height - (root.photographed ? 0 : 60) - height * scale) / 2)
         scale: root.size; transformOrigin: Item.TopLeft
-        Image {
-            id: photo
-            width: 1280; height: 481
-            source: root.cabin
-            visible: false
-        }
-        MultiEffect { // the photograph in her light: warm, and no blacker than her ground
-            anchors.fill: photo
-            visible: photo.status === Image.Ready
-            source: photo
-            colorization: 0.55; colorizationColor: "#e0906a"
-            brightness: 0.02
-        }
-        Rectangle { anchors.fill: photo; visible: photo.status === Image.Ready; color: "#3a2417"; opacity: 0.16 }
+        PhotoScene { id: photo; y: above; visible: ready; pack: root.cabin; car: root.car; ground: root.ground }
         Scene { id: scene; visible: !root.photographed; car: root.car; ground: root.ground }
         Item {
-            anchors.fill: parent
+            y: root.photographed ? photo.above : 0; width: parent.width; height: parent.height
             Repeater {
                 model: [root.p.left, root.p.right]
                 Item {
@@ -123,7 +110,7 @@ Item {
             onChosen: step => Presenter.setFan(panel.zone, step)
         }
     }
-    readonly property real away: reach * size + 2     // the same to both sides
+    readonly property real away: Math.max(reach * size + 2, Math.min(whole * size, width / 2 - 12 - zone))     // the same to both sides
     Side { objectName: "left"; x: root.width / 2 - root.away - width; zone: root.p.left }
     Side { objectName: "right"; x: root.width / 2 + root.away; zone: root.p.right; turned: true }
     KeyRow {

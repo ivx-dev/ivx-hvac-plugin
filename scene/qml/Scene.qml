@@ -125,40 +125,7 @@ Item {
             PathSvg { path: "M578 58 L682 172 L700 168 L614 60 Z" }
         }
     }
-    Item {
-        id: roof
-        visible: root.car.hasSunroof
-        readonly property bool known: !isNaN(root.car.sunroof)
-        readonly property real slid: known ? Math.max(0, root.car.sunroof) / 100 : 0
-        readonly property real tilted: known ? Math.max(0, -root.car.sunroof) / 100 : 0
-        // The opening narrows ahead. Its front edge is below, at y 40; the panel slides back, up and out of the picture.
-        function edge(y) { return 262 + (y - 4) * 0.62 }
-        readonly property real front: 40 - 36 * slid - 9 * tilted
-        anchors.fill: parent
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath { // the sky
-                strokeColor: !roof.known ? "#8c7d71" : roof.slid + roof.tilted > 0.01 ? "#d97757" : "#4d3d33"
-                strokeWidth: roof.slid + roof.tilted > 0.01 ? 2.2 : 1.4
-                strokeStyle: roof.known ? ShapePath.SolidLine : ShapePath.DashLine
-                fillGradient: LinearGradient { y1: 4; y2: 40
-                    GradientStop { position: 0; color: roof.known ? "#5a4038" : "transparent" } GradientStop { position: 1; color: roof.known ? "#94634b" : "transparent" } }
-                PathPolyline { path: [Qt.point(roof.edge(4), 4), Qt.point(800 - roof.edge(4), 4), Qt.point(800 - roof.edge(40), 40), Qt.point(roof.edge(40), 40), Qt.point(roof.edge(4), 4)] }
-            }
-            ShapePath { // the panel
-                strokeColor: roof.slid + roof.tilted > 0.01 ? "#ffd9a8" : "transparent"; strokeWidth: 1.6
-                fillGradient: LinearGradient { x1: 270; y1: 0; x2: 520; y2: 60
-                    GradientStop { position: 0; color: roof.known ? "#f0181210" : "transparent" }
-                    GradientStop { position: 0.45; color: roof.known ? "#e6241b17" : "transparent" }
-                    GradientStop { position: 0.5; color: roof.known ? "#d0503d33" : "transparent" }
-                    GradientStop { position: 0.6; color: roof.known ? "#e6241b17" : "transparent" }
-                    GradientStop { position: 1; color: roof.known ? "#f0181210" : "transparent" } }
-                PathPolyline { path: [Qt.point(roof.edge(4), 4), Qt.point(800 - roof.edge(4), 4),
-                    Qt.point(800 - roof.edge(roof.front) + 7 * roof.tilted, roof.front), Qt.point(roof.edge(roof.front) - 7 * roof.tilted, roof.front), Qt.point(roof.edge(4), 4)] }
-            }
-        }
-    }
+    Roof { x: 262; y: 4; width: 276; height: 36; visible: root.car.hasSunroof; open: root.car.sunroof }
     Rectangle { x: 397; y: 48; width: 6; height: 18; color: "#1a1310" }
     Rectangle { // the inner mirror
         x: 354; y: 62; width: 92; height: 25; radius: 10; border { width: 1.4; color: "#5b4638" }

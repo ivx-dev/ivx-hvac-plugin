@@ -97,6 +97,16 @@ Item {
             const at = wiper.angle; wait(200); compare(wiper.angle, at)     // nothing moves unseen
             view.destroy(); wait(0)
         }
+        function test_roof() {
+            const state = createTemporaryObject(car, root), view = createTemporaryObject(full, root, {car: state})
+            const roof = all(view, i => i instanceof Roof).filter(i => i.visible)[0]
+            verify(!roof.moved); compare(roof.frontEdge, roof.height)
+            state.sunroof = 50; verify(roof.frontEdge < roof.height && roof.rearEdge === 0)
+            state.sunroof = -100; compare(roof.frontEdge, roof.height); verify(roof.rearEdge > 0)     // tilted is not half open
+            state.sunroof = NaN; verify(!roof.known && !roof.moved)
+            state.hasSunroof = false; verify(!roof.visible)
+            view.destroy(); wait(0)
+        }
         function test_seats() {
             const driver = createTemporaryObject(seat, root), passenger = createTemporaryObject(seat, root)
             const view = createTemporaryObject(seats, root, {driver: driver, passenger: passenger, width: 1280})
