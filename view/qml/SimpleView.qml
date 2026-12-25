@@ -6,10 +6,10 @@ Item {
     readonly property Presenter p: Presenter
     Rectangle {
         anchors.centerIn: parent
-        width: 440; height: 330; radius: 24; clip: true
+        width: 440; height: 330; radius: 24; clip: true; border { width: 1; color: Autumn.line }
         gradient: Gradient {
-            GradientStop { position: 0; color: "#0a101d" }
-            GradientStop { position: 1; color: "#1a2440" }
+            GradientStop { position: 0; color: Autumn.raised }
+            GradientStop { position: 1; color: Autumn.ground }
         }
         AirClock { id: airClock; fan: root.p.left.fan; blowing: root.p.power }
         AirStream { // the air behind the controls, faint

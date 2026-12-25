@@ -9,7 +9,6 @@ ShaderEffect {
     property real mirror: 0       // not 0: mirrored in this width
     property bool on: true
     property real temperature: 22
-    property real middle: (Presenter.minTemperature + Presenter.maxTemperature) / 2
 
     readonly property real phase: clock.phase
     readonly property real strength: clock.strength
@@ -18,18 +17,13 @@ ShaderEffect {
     readonly property vector4d a23: points(from, 4)
     readonly property vector4d b01: points(to, 0)
     readonly property vector4d b23: points(to, 4)
-    // cold is blue, warm is red, and the middle of the range nearly white
-    readonly property real warmth: Math.max(-1, Math.min(1, (temperature - middle) / (Presenter.maxTemperature - middle)))
-    readonly property color tint: warmth < 0 ? mix("#7fc4d6", "#1583ff", -warmth) : mix("#7fc4d6", "#ff3a55", warmth)
-    readonly property color glow: warmth < 0 ? mix("#f2fbff", "#b5e2ff", -warmth) : mix("#f2fbff", "#ffd2c4", warmth)
+    readonly property real warmth: Math.max(0, Math.min(1, (temperature - Presenter.minTemperature) / (Presenter.maxTemperature - Presenter.minTemperature)))
+    readonly property color tint: Autumn.air(warmth)
+    readonly property color glow: Autumn.glow(warmth)
 
     function points(p, i) {
         const x = value => mirror ? mirror - value : value
         return Qt.vector4d(x(p[i]), p[i + 1], x(p[i + 2]), p[i + 3])
-    }
-    function mix(a, b, t) {
-        const p = Qt.color(a), q = Qt.color(b)
-        return Qt.rgba(p.r + (q.r - p.r) * t, p.g + (q.g - p.g) * t, p.b + (q.b - p.b) * t, 1)
     }
 
     anchors.fill: parent

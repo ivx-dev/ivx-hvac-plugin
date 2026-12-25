@@ -15,12 +15,12 @@ Item {
         width: parent.width; height: 6; radius: 3
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: "#1583ff" }
-            GradientStop { position: 0.5; color: "#b9d4ee" }
-            GradientStop { position: 1; color: "#ff3a55" }
+            GradientStop { position: 0; color: Autumn.glow(0) }
+            GradientStop { position: 0.5; color: Autumn.accent }
+            GradientStop { position: 1; color: Autumn.air(1) }
         }
     }
-    Rectangle { x: root.part * (root.width - width); anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; radius: 12; color: "white" }
+    Rectangle { x: root.part * (root.width - width); anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; radius: 12; color: Autumn.lit; border { width: 3; color: Autumn.air(root.part) } }
     MouseArea {
         anchors.fill: parent
         preventStealing: true

@@ -29,13 +29,13 @@ Window {
     Component {
         id: rotary
         Rectangle {
-            color: "#0a0b0d"
+            color: Autumn.deep
             Encoder { x: 160; y: 2; TemperatureDial { Component.onCompleted: if (root.startPressed) press() } }
             Encoder { x: 724; y: 2; FanDial { Component.onCompleted: if (root.startPressed) press() } }
         }
     }
     Rectangle {
-        y: 400; width: parent.width; height: 60; color: "#1b1b1b"
+        y: 400; width: parent.width; height: 60; color: "#1d1714"
         Row {
             anchors.centerIn: parent
             spacing: 8

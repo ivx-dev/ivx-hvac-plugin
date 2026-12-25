@@ -23,14 +23,14 @@ DialFace {
             required property int index
             readonly property real width7: 1 / Presenter.maxFan
             from: index * width7 + 0.008; part: width7 - 0.016
-            color: Presenter.power && index < root.zone.fan ? "#d9f4f4" : "#22314c"
+            color: Presenter.power && index < root.zone.fan ? Autumn.step(index / (Presenter.maxFan - 1)) : Autumn.rail
         }
     }
-    Glyph { anchors.centerIn: parent; visible: !root.directions; name: "fan"; size: 84; rotation: airClock.phase * 200 }
+    Glyph { anchors.centerIn: parent; visible: !root.directions; name: "fan"; size: 84; color: Autumn.lit; rotation: airClock.phase * 200 }
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 44 }
         visible: !root.directions
-        text: Presenter.power ? root.zone.fan : qsTr("off"); color: "white"; font.pixelSize: 30; font.weight: Font.Light
+        text: Presenter.power ? root.zone.fan : qsTr("off"); color: Autumn.text; font.pixelSize: 30; font.weight: Font.Light
     }
 
     Item { // the seat in its air
@@ -46,7 +46,7 @@ DialFace {
                 model: [{glyph: "screen", bit: Presenter.Screen}, {glyph: "face", bit: Presenter.Face}, {glyph: "floor", bit: Presenter.Floor}]
                 Glyph {
                     required property var modelData
-                    size: 28; name: modelData.glyph; opacity: root.zone.air & modelData.bit ? 1 : 0.28
+                    size: 28; color: Autumn.lit; name: modelData.glyph; opacity: root.zone.air & modelData.bit ? 1 : 0.28
                 }
             }
         }

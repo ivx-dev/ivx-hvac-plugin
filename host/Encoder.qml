@@ -10,8 +10,8 @@ Item {
     function turn(by) { angle += by * 12; face.turn(by) }
     Rectangle {
         anchors.fill: parent; radius: 198
-        border.width: 1; border.color: "#4a5059"
-        gradient: Gradient { GradientStop { position: 0; color: "#3a3f47" } GradientStop { position: 1; color: "#14161a" } }
+        border.width: 1; border.color: "#5b4a3f"
+        gradient: Gradient { GradientStop { position: 0; color: "#473a32" } GradientStop { position: 1; color: "#171210" } }
     }
     Repeater { // the ring's grip
         model: 60

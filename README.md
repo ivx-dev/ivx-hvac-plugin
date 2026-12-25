@@ -4,6 +4,7 @@
 |---|---|
 | `view/` | the Qt view, one library: `SimpleView` (the collapsed card), `FullView` (the expanded one), `TemperatureDial` and `FanDial` (the screens of the two rotary encoders: `turn(by)`, `press()`). It draws and asks; it keeps no state |
 | `view/shaders/` | the air. One shader draws every stream, between two curves |
+| `view/qml/Autumn.qml` | every colour of the view, from Nina's own page |
 | `presenter/` | the climate's state and its rules |
 | `host/` | the application on the build machine |
 | `assets/cars/NAME/` | what belongs to one car model: `cabin.jpg`, 1280 wide. Not there: a plain cabin is drawn |

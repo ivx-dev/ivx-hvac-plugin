@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 // The complex view, for the expanded card: two zones, eight streams of air, every mode.
 Item {
@@ -6,12 +7,21 @@ Item {
     readonly property Presenter p: Presenter
     // The cabin of this car model, 1280 wide; none: a plain one is drawn. The vents below are where this picture has them.
     property url cabin
-    Rectangle { anchors.fill: parent; color: "black" }
+    Rectangle { anchors.fill: parent; color: Autumn.ground }
     Image {
         id: photo
         y: -34; width: 1280; fillMode: Image.PreserveAspectFit
         source: root.cabin
+        visible: false
     }
+    MultiEffect { // the photograph in her light: warm, and no blacker than her ground
+        anchors.fill: photo
+        visible: photo.status === Image.Ready
+        source: photo
+        colorization: 0.55; colorizationColor: "#e0906a"
+        brightness: 0.02
+    }
+    Rectangle { anchors.fill: parent; visible: photo.status === Image.Ready; color: "#3a2417"; opacity: 0.16 }
     Cabin { visible: photo.status !== Image.Ready; x: 320; y: 12 }
     Repeater {
         model: [root.p.left, root.p.right]

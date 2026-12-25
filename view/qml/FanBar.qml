@@ -21,7 +21,7 @@ Item {
                 x: index * bar.width / root.steps; width: bar.width / root.steps - 3
                 anchors.verticalCenter: parent.verticalCenter
                 height: 3 + index * 7 / Math.max(1, root.steps - 1); radius: 1
-                color: root.on && index < root.value ? "white" : "#4b5362"
+                color: root.on && index < root.value ? Autumn.step(index / Math.max(1, root.steps - 1)) : Autumn.rail
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
         }

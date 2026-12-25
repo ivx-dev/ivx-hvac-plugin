@@ -11,16 +11,16 @@ DialFace {
     function turn(by) { Presenter.setTemperature(zones[which], zone.temperature + by * 0.5) }
     function press() { which = (which + 1) % 3 }
 
-    DialFace.Arc { part: 1; color: "#22314c" }
+    DialFace.Arc { part: 1; color: Autumn.rail }
     DialFace.Arc { part: root.part; warm: true }
     Text {
         anchors.centerIn: parent
         text: root.part <= 0 ? "LOW" : root.part >= 1 ? "HIGH" : root.zone.temperature.toFixed(1) + "°"
-        color: "white"; font.pixelSize: 74; font.weight: Font.Light
+        color: Autumn.text; font.pixelSize: 74; font.weight: Font.Light
     }
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 58 }
         text: [qsTr("driver"), qsTr("passenger"), qsTr("both")][root.which]
-        color: "#a9bad6"; font.pixelSize: 18
+        color: Autumn.second; font.pixelSize: 18
     }
 }

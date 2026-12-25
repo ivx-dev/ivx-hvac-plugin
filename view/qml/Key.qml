@@ -11,7 +11,7 @@ Item {
     property string text
     property string small         // a second, smaller line of the text
     signal pressed
-    readonly property color ink: active || !lined ? "white" : "#858d9b"
+    readonly property color ink: active || !lined ? Autumn.lit : Autumn.dim
     implicitWidth: 84
     implicitHeight: 64
     Item {
@@ -42,7 +42,7 @@ Item {
         visible: root.lined
         anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
         width: Math.min(62, root.width - 10); height: root.active ? 3 : 2; radius: 1.5
-        color: root.active ? "white" : "#454c5a"
+        color: root.active ? Autumn.accent : Autumn.line
     }
     MouseArea { id: touch; anchors.fill: parent; onClicked: root.pressed() }
 }
