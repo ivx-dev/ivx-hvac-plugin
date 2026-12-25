@@ -14,13 +14,15 @@ int main(int argc, char** argv) {
     QGuiApplication app(argc, argv);
     QCommandLineParser args;
     args.addHelpOption();
-    args.addOptions({{"view", "collapsed, expanded or rotary", "name", "expanded"},
+    args.addOptions({{"view", "collapsed, expanded, rotary or seats", "name", "expanded"},
                      {"car", "whose cabin: a folder of assets/cars", "name", "test"},
                      {"fan", "fan step of both zones", "n", "3"},
                      {"directions", "air directions: face 1 + floor 2 + screen 4", "n", "1"},
                      {"degrees", "temperature of both zones", "n", "22"},
                      {"width", "of the plugin's place: 455, 640, 910, 1280 in the pane, 439, 894 under the tabs", "px", "1280"},
                      {"height", "of it: 400 in the pane, 326 under the tabs", "px", "400"},
+                     {"state", "what the simulated car reports, as \"leftWindow=60 wiping=1 driver.recline=80\"", "list"},
+                     {"photo", "the photograph of --car in place of the drawn cabin"},
                      {"pressed", "the encoders pressed once"},
                      {"grab", "save a picture and end", "file"}, {"seconds", "how long --grab runs", "s", "4"}});
     args.process(app);
@@ -30,7 +32,7 @@ int main(int argc, char** argv) {
     const QString cabin = QStringLiteral(CABINS "/%1/cabin.jpg").arg(args.value("car"));
     engine.setInitialProperties({{"view", args.value("view")}, {"width", args.value("width").toInt()}, {"place", args.value("height").toInt()}, {"startFan", args.value("fan").toInt()},
                                  {"startDirections", args.value("directions").toInt()},
-                                 {"startDegrees", args.value("degrees").toDouble()}, {"startPressed", args.isSet("pressed")},
+                                 {"startDegrees", args.value("degrees").toDouble()}, {"state", args.value("state")}, {"photo", args.isSet("photo")}, {"startPressed", args.isSet("pressed")},
                                  {"cabin", QFile::exists(cabin) ? QUrl::fromLocalFile(cabin) : QUrl()}});
     engine.loadFromModule("ClimateHost", "Main");
     if (engine.rootObjects().isEmpty()) return 1;

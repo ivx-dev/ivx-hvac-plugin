@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Climate
 import ClimateHost
+import CabinScene
 
 // A finger on the views: what it does to the presenter's state, and what the view then shows.
 Item {
@@ -10,6 +11,9 @@ Item {
     Component { id: full; FullView { width: 1280; height: 400 } }
     Component { id: simple; SimpleView { width: 455; height: 338 } }
     Component { id: expanded; ExpandedView { height: 400 } }
+    Component { id: car; CarState {} }
+    Component { id: seat; SeatState {} }
+    Component { id: seats; SeatView { height: 400 } }
     Component { id: collapsed; CollapsedView {} }
     Component { id: left; Encoder { TemperatureDial {} } }
     Component { id: right; Encoder { FanDial {} } }
@@ -77,6 +81,32 @@ Item {
                 compare(view.full, full)
                 verify(is(full ? FullView : SimpleView) && !is(full ? SimpleView : FullView), width)
             }
+        }
+        // the glass stands where the car says; what it does not say is not drawn as closed
+        function test_scene_follows_the_car() {
+            const state = createTemporaryObject(car, root), view = createTemporaryObject(full, root, {car: state})
+            const [left, right] = all(view, i => i instanceof SideWindow)
+            compare(left.front, left.a); state.leftWindow = 50
+            compare(left.front.y, (left.a.y + left.b.y) / 2); compare(right.front, right.a)
+            state.leftWindow = 100; compare(left.front, left.b)
+            state.rightWindow = NaN; verify(!right.known && left.known); compare(right.part, 0)
+            const wiper = all(view, i => i instanceof Wiper)[0]
+            compare(wiper.angle, 0); state.wiping = true; tryVerify(() => wiper.angle > 0.5)
+            state.wiping = false; tryCompare(wiper, "angle", 0, 2000)
+            state.wiping = true; tryVerify(() => wiper.angle > 0.2); view.visible = false; wait(50)
+            const at = wiper.angle; wait(200); compare(wiper.angle, at)     // nothing moves unseen
+            view.destroy(); wait(0)
+        }
+        function test_seats() {
+            const driver = createTemporaryObject(seat, root), passenger = createTemporaryObject(seat, root)
+            const view = createTemporaryObject(seats, root, {driver: driver, passenger: passenger, width: 1280})
+            const shown = () => all(view, i => i instanceof SeatFigure).filter(i => i.visible)
+            compare(shown().length, 2)
+            driver.cushionSides = 90; compare(all(view, i => i instanceof SeatFront).filter(i => i.moving === "cushionSides").length, 1)
+            view.width = 455; compare(shown().length, 1); compare(shown()[0].seat, driver)
+            passenger.recline = 80; compare(shown()[0].seat, passenger); compare(shown()[0].moving, "recline")
+            tryCompare(shown()[0], "moving", "", 2000)
+            view.destroy(); wait(0)
         }
         function test_collapsed() {
             const view = createTemporaryObject(collapsed, root)

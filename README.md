@@ -3,6 +3,7 @@
 | Folder | What |
 |---|---|
 | `view/` | the Qt view, one library: `CollapsedView` and `ExpandedView`, the two presentations every plugin has; expanded is `SimpleView` below 860 pixels and `FullView` from there on; `TemperatureDial` and `FanDial` (the screens of the two rotary encoders: `turn(by)`, `press()`). It draws and asks; it keeps no state |
+| `scene/` | the cabin's picture, shared with the Cabin plugin, and the seats' view. It knows neither plugin, everything in it is drawn new, and it only shows: `CarState` and `SeatState` are what the vehicle reports. `Scene`: windows, roof, wipers, mirrors, ambient light, beams, indicators. `SeatView`: a seat's ten movements, heating, ventilation, memory, easy entry |
 | `view/shaders/` | the air. One shader draws every stream, between two curves |
 | `view/qml/Autumn.qml` | every colour of the view, from Nina's own page |
 | `presenter/` | the climate's state and its rules |
