@@ -21,4 +21,7 @@ target_link_libraries(hvac-host PRIVATE climateview climateviewplugin cabinscene
 enable_testing()
 qt_add_executable(tst_views tests/main.cpp)
 target_link_libraries(tst_views PRIVATE climateviewplugin cabinsceneplugin climatehostplugin Qt6::QuickTest)
+qt_add_executable(state_test tests/state_test.cpp presenter/state.cpp)
+target_include_directories(state_test PRIVATE presenter)
+add_test(NAME state COMMAND state_test)      # "state_test all" walks every state of a small vehicle, over a minute
 add_test(NAME views COMMAND tst_views -input ${CMAKE_CURRENT_SOURCE_DIR}/tests)

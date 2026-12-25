@@ -7,10 +7,11 @@ Item {
     property int steps: 7
     property bool on: true
     signal chosen(int step)
+    signal step(int by)
     implicitWidth: 236
     implicitHeight: 60
-    Key { id: less; anchors.left: parent.left; width: 44; height: parent.height; lined: false; glyph: "fan"; glyphSize: 21; onPressed: root.chosen(root.value - 1) }
-    Key { id: more; anchors.right: parent.right; width: 50; height: parent.height; lined: false; glyph: "fan"; glyphSize: 33; onPressed: root.chosen(root.value + 1) }
+    Key { id: less; anchors.left: parent.left; width: 44; height: parent.height; lined: false; glyph: "fan"; glyphSize: 21; onPressed: root.step(-1) }
+    Key { id: more; anchors.right: parent.right; width: 50; height: parent.height; lined: false; glyph: "fan"; glyphSize: 33; onPressed: root.step(1) }
     Item {
         id: bar
         anchors { left: less.right; right: more.left; leftMargin: 2; rightMargin: 4; top: parent.top; bottom: parent.bottom }
@@ -28,8 +29,12 @@ Item {
         MouseArea {
             anchors.fill: parent
             preventStealing: true
-            function send(x) { root.chosen(Math.max(1, Math.min(root.steps, Math.floor(x * root.steps / width) + 1))) }
-            onPressed: m => send(m.x)
+            function send(x) {
+                const step = Math.max(1, Math.min(root.steps, Math.floor(x * root.steps / width) + 1))
+                if (step !== last) root.chosen(last = step)
+            }
+            property int last
+            onPressed: m => { last = 0; send(m.x) }
             onPositionChanged: m => send(m.x)
         }
     }

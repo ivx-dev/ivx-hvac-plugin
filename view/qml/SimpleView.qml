@@ -34,7 +34,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: root.wide ? 58 : 46; width: Math.min(root.column, root.wide ? 320 : 270)
             value: root.p.left.temperature.toFixed(1) + "°"
-            onStep: by => root.p.setTemperature(null, root.p.left.temperature + by * 0.5)
+            onStep: by => root.p.stepTemperature(null, by)
         }
         Track {
             width: parent.width; from: root.p.minTemperature; to: root.p.maxTemperature; step: 0.5
@@ -51,6 +51,7 @@ Item {
         FanBar {
             width: parent.width; value: root.p.left.fan; steps: root.p.maxFan; on: root.p.power
             onChosen: step => root.p.setFan(null, step)
+            onStep: by => root.p.stepFan(null, by)
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

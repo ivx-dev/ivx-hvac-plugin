@@ -2,7 +2,7 @@
 qt_add_library(climateview STATIC)
 set_source_files_properties(qml/Autumn.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(climateview URI Climate VERSION 1.0 RESOURCE_PREFIX /qt/qml OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/Climate
-  SOURCES ../presenter/presenter.h
+  SOURCES ../presenter/presenter.h ../presenter/state.h ../presenter/state.cpp
   QML_FILES qml/CollapsedView.qml qml/ExpandedView.qml qml/SimpleView.qml qml/FullView.qml qml/TemperatureDial.qml qml/FanDial.qml qml/DialFace.qml
             qml/AirStream.qml qml/AirClock.qml qml/Seat.qml qml/Glyph.qml qml/Key.qml
             qml/Stepper.qml qml/Track.qml qml/FanBar.qml qml/KeyRow.qml qml/Autumn.qml qml/Icons.js)

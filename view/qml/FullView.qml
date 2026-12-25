@@ -102,12 +102,13 @@ Item {
         Stepper {
             width: parent.width
             value: panel.zone.temperature <= Presenter.minTemperature ? "LOW" : panel.zone.temperature >= Presenter.maxTemperature ? "HIGH" : panel.zone.temperature.toFixed(1) + "°"
-            onStep: by => Presenter.setTemperature(panel.zone, panel.zone.temperature + by * 0.5)
+            onStep: by => Presenter.stepTemperature(panel.zone, by)
         }
         FanBar {
             width: parent.width
             value: panel.zone.fan; steps: Presenter.maxFan; on: Presenter.power
             onChosen: step => Presenter.setFan(panel.zone, step)
+            onStep: by => Presenter.stepFan(panel.zone, by)
         }
     }
     readonly property real away: Math.max(reach * size + 2, Math.min(whole * size, width / 2 - 12 - zone))     // the same to both sides

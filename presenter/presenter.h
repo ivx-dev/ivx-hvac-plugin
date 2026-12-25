@@ -1,19 +1,21 @@
 #pragma once
-// The presenter: it alone keeps the climate's state. The view reads properties and calls the functions below, no more.
-// PROTOTYPE: a request takes effect at once. The plugin's presenter asks the vehicle (VSS, through vehicle/link) and
-// changes these values only when the vehicle reports them.
+// The presenter: it alone keeps the climate's state, by the rules of state.h. The view reads properties and calls the
+// functions below, no more.
+// STAND-IN: the vehicle does at once what it is asked, and its cabin gets warmer or cooler by a simple rule. The plugin's
+// presenter asks the real one (VSS, through vehicle/link) and shows what it reports.
+#include "state.h"
+
 #include <QObject>
+#include <QTimer>
 #include <QtQml/qqmlregistration.h>
-#include <algorithm>
 #include <cmath>
-#include <optional>
 
 class Zone : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("the presenter has the zones")
     Q_PROPERTY(double temperature MEMBER temperature NOTIFY changed)
-    Q_PROPERTY(int fan MEMBER fan NOTIFY changed)
+    Q_PROPERTY(int fan MEMBER fan NOTIFY changed)       // the step it has when it blows
     Q_PROPERTY(int air MEMBER air NOTIFY changed)
 public:
     using QObject::QObject;
@@ -28,118 +30,108 @@ class Presenter : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    // This vehicle's own bounds, not the view's: later from the vehicle's description.
-    Q_PROPERTY(double minTemperature MEMBER kMinTemperature CONSTANT)
-    Q_PROPERTY(double maxTemperature MEMBER kMaxTemperature CONSTANT)
-    Q_PROPERTY(int maxFan MEMBER kMaxFan CONSTANT)
+    Q_PROPERTY(double minTemperature READ minTemperature CONSTANT)
+    Q_PROPERTY(double maxTemperature READ maxTemperature CONSTANT)
+    Q_PROPERTY(int maxFan READ maxFan CONSTANT)
     Q_PROPERTY(Zone* left READ left CONSTANT)
     Q_PROPERTY(Zone* right READ right CONSTANT)
-    Q_PROPERTY(bool power MEMBER m_power NOTIFY changed)
-    Q_PROPERTY(bool automatic MEMBER m_auto NOTIFY changed)
-    Q_PROPERTY(bool sync MEMBER m_sync NOTIFY changed)
-    Q_PROPERTY(bool cooling MEMBER m_cooling NOTIFY changed)
-    Q_PROPERTY(bool maxCooling MEMBER m_maxCooling NOTIFY changed)
-    Q_PROPERTY(bool recirculation MEMBER m_recirculation NOTIFY changed)
-    Q_PROPERTY(bool maxDefrost MEMBER m_maxDefrost NOTIFY changed)
-    Q_PROPERTY(bool rearDefrost MEMBER m_rearDefrost NOTIFY changed)
+    Q_PROPERTY(bool power READ power NOTIFY changed)
+    Q_PROPERTY(bool automatic READ automatic NOTIFY changed)
+    Q_PROPERTY(bool sync READ sync NOTIFY changed)
+    Q_PROPERTY(bool cooling READ cooling NOTIFY changed)
+    Q_PROPERTY(bool maxCooling READ maxCooling NOTIFY changed)
+    Q_PROPERTY(bool recirculation READ recirculation NOTIFY changed)
+    Q_PROPERTY(bool maxDefrost READ maxDefrost NOTIFY changed)
+    Q_PROPERTY(bool rearDefrost READ rearDefrost NOTIFY changed)
 public:
-    enum Air { Face = 1, Floor = 2, Screen = 4 };
+    enum Air { Face = climate::Face, Floor = climate::Floor, Screen = climate::Screen };
     Q_ENUM(Air)
-    const double kMinTemperature = 16, kMaxTemperature = 28;
-    const int kMaxFan = 7;
+    using E = climate::Event;
 
-    explicit Presenter(QObject* parent = nullptr) : QObject(parent) {}
-    Zone* left() { return &m_left; }
-    Zone* right() { return &m_right; }
+    explicit Presenter(QObject* parent = nullptr) : QObject(parent), comfort_(vehicle_) {
+        reset();
+        connect(&second_, &QTimer::timeout, this, &Presenter::second);
+        second_.start(1000);
+    }
+    double minTemperature() const { return vehicle_.lowest; }
+    double maxTemperature() const { return vehicle_.highest; }
+    int maxFan() const { return vehicle_.fanSteps; }
+    Zone* left() { return &zones_[0]; }
+    Zone* right() { return &zones_[1]; }
+    bool power() const { return state_.power; }
+    // Under a maximum mode automatic rests; without power nothing of it is at work.
+    bool automatic() const { return state_.automatic == climate::AllF && state_.power && state_.mode == climate::Mode::None; }
+    bool sync() const { return state_.sync; }
+    bool cooling() const { return climate::effective(state_, comfort_.now()).cooling; }
+    bool recirculation() const { return climate::effective(state_, comfort_.now()).recirculation; }
+    bool maxCooling() const { return state_.mode == climate::Mode::MaxCooling; }
+    bool maxDefrost() const { return state_.mode == climate::Mode::MaxDefrost; }
+    bool rearDefrost() const { return state_.rear; }
 
-    Q_INVOKABLE void setTemperature(Zone* zone, double value) {
-        endMaximum();
-        each(zone, [&](Zone& z) {
-            z.temperature = std::clamp(std::round(value * 2) / 2, kMinTemperature, kMaxTemperature);
-        });
+    // The events. No zone: both.
+    Q_INVOKABLE void stepTemperature(Zone* zone, int by) { send({E::TemperatureBy, by, station(zone)}); }
+    Q_INVOKABLE void setTemperature(Zone* zone, double degrees) {
+        const int index = qRound((degrees - vehicle_.lowest) / vehicle_.degreeStep);
+        send({E::Temperature, std::clamp(index, 0, vehicle_.temperatures()), station(zone)});
     }
-    Q_INVOKABLE void setFan(Zone* zone, int value) {
-        if (!m_power) return;
-        endMaximum();
-        m_auto = false;  // open question for the owner: ends automatic for the zone or for the cabin? Here: the cabin
-        each(zone, [&](Zone& z) { z.fan = std::clamp(value, 1, kMaxFan); });
+    Q_INVOKABLE void stepFan(Zone* zone, int by) { send({E::FanBy, by, station(zone)}); }
+    Q_INVOKABLE void setFan(Zone* zone, int step) { send({E::Fan, step, station(zone)}); }
+    Q_INVOKABLE void toggleAir(Zone* zone, int direction) { send({E::ToggleAir, direction, station(zone)}); }
+    Q_INVOKABLE void setAir(Zone* zone, int directions) { send({E::SetAir, directions, station(zone)}); }
+    Q_INVOKABLE void togglePower() { send({E::Power}); }
+    Q_INVOKABLE void toggleAutomatic() { send({E::Auto}); }
+    Q_INVOKABLE void toggleSync() { send({E::Sync}); }
+    Q_INVOKABLE void toggleCooling() { send({E::Cooling}); }
+    Q_INVOKABLE void toggleRecirculation() { send({E::Recirculation}); }
+    Q_INVOKABLE void toggleRearDefrost() { send({E::Rear}); }
+    Q_INVOKABLE void toggleMaxCooling() { send({E::MaxCooling}); }
+    Q_INVOKABLE void toggleMaxDefrost() { send({E::MaxDefrost}); }
+    // For the host and the tests: as at the first start.
+    Q_INVOKABLE void reset() {
+        state_ = {};
+        state_.cooling = true;
+        cabin_ = 24;
+        show();
     }
-    Q_INVOKABLE void toggleAir(Zone* zone, int direction) {
-        if (!m_power || !zone) return;
-        const int air = zone->air ^ direction;
-        if (!air) return;  // the last direction stays: the air has to go somewhere
-        endMaximum();
-        m_auto = false;
-        each(zone, [&](Zone& z) { z.air = air; });
-    }
-    Q_INVOKABLE void setAir(Zone* zone, int directions) {
-        if (!m_power || !(directions & (Face | Floor | Screen))) return;
-        endMaximum();
-        m_auto = false;
-        each(zone, [&](Zone& z) { z.air = directions; });
-    }
-    Q_INVOKABLE void togglePower() { m_power = !m_power; emit changed(); }
-    Q_INVOKABLE void toggleAutomatic() {
-        endMaximum();
-        m_auto = !m_auto;
-        if (m_auto) each(nullptr, [](Zone& z) { z.fan = 3; z.air = Face | Floor | Screen; });
-        emit changed();
-    }
-    Q_INVOKABLE void toggleSync() {
-        m_sync = !m_sync;
-        if (m_sync) copy(m_left, m_right);
-        emit changed();
-    }
-    Q_INVOKABLE void toggleCooling() { endMaximum(); m_cooling = !m_cooling; emit changed(); }
-    Q_INVOKABLE void toggleRecirculation() { endMaximum(); m_recirculation = !m_recirculation; emit changed(); }
-    Q_INVOKABLE void toggleRearDefrost() { m_rearDefrost = !m_rearDefrost; emit changed(); }
-    // The two maximum modes keep what was set before and put it back (catalogue, section 6.1).
-    Q_INVOKABLE void toggleMaxCooling() { maximum(m_maxCooling, Face, kMinTemperature, true); }
-    Q_INVOKABLE void toggleMaxDefrost() { maximum(m_maxDefrost, Screen, std::nullopt, false); }
 
 signals:
     void changed();
+    void refused(int why);      // climate::Refused: nothing followed
 
 private:
-    struct Saved { double t[2]; int fan[2]; int air[2]; bool automatic, cooling, recirculation; };
-
-    static void copy(const Zone& from, Zone& to) {
-        to.temperature = from.temperature; to.fan = from.fan; to.air = from.air;
-        emit to.changed();
+    int station(Zone* zone) const { return zone == &zones_[0] ? 0 : zone == &zones_[1] ? 1 : E::Both; }
+    void send(const E& event) {
+        const bool rested = !(state_.automatic && state_.power && state_.mode == climate::Mode::None);
+        const auto outcome = climate::apply(vehicle_, state_, comfort_.now(), event);
+        if (state_.automatic && state_.power && state_.mode == climate::Mode::None && rested) comfort_.begin(state_, cabin_, seconds_);
+        if (outcome.refused != climate::Refused::No) emit refused(int(outcome.refused));
+        show();
     }
-    template <class F> void each(Zone* zone, F f) {
-        for (Zone* z : {&m_left, &m_right})
-            if (!zone || z == zone || m_sync) { f(*z); emit z->changed(); }
-        emit changed();
+    void second() {
+        ++seconds_;
+        const auto asked = climate::asked(state_, comfort_.now());
+        const double wanted = (vehicle_.degrees(asked.temperature[0]) + vehicle_.degrees(asked.temperature[1])) / 2;
+        cabin_ += (wanted - cabin_) * 0.002 * (asked.fan[0] + asked.fan[1]);
+        if (state_.automatic && std::fmod(seconds_, 5) == 0) {
+            comfort_.step(state_, cabin_, seconds_);
+            show();
+        }
     }
-    void maximum(bool& mode, int air, std::optional<double> temperature, bool recirculation) {
-        const bool on = !mode;
-        restore();
-        if (on) {
-            m_saved = Saved{{m_left.temperature, m_right.temperature}, {m_left.fan, m_right.fan},
-                            {m_left.air, m_right.air}, m_auto, m_cooling, m_recirculation};
-            mode = m_power = m_cooling = true;
-            m_auto = false;
-            m_recirculation = recirculation;
-            each(nullptr, [&](Zone& z) { z.fan = kMaxFan; z.air = air; if (temperature) z.temperature = *temperature; });
+    void show() {
+        const auto e = climate::effective(state_, comfort_.now());
+        for (int z = 0; z < climate::Stations; ++z) {
+            zones_[z].temperature = vehicle_.degrees(e.temperature[z]);
+            zones_[z].fan = e.fan[z];
+            zones_[z].air = e.air[z];
+            emit zones_[z].changed();
         }
         emit changed();
     }
-    void restore() {
-        if (m_saved) {
-            Zone* zones[] = {&m_left, &m_right};
-            for (int i = 0; i < 2; ++i) {
-                zones[i]->temperature = m_saved->t[i]; zones[i]->fan = m_saved->fan[i]; zones[i]->air = m_saved->air[i];
-                emit zones[i]->changed();
-            }
-            m_auto = m_saved->automatic; m_cooling = m_saved->cooling; m_recirculation = m_saved->recirculation;
-        }
-        endMaximum();
-    }
-    void endMaximum() { m_saved.reset(); m_maxCooling = m_maxDefrost = false; }  // a hand on a control keeps what is set
 
-    Zone m_left, m_right;
-    std::optional<Saved> m_saved;
-    bool m_power = true, m_auto = false, m_sync = false, m_cooling = true, m_maxCooling = false;
-    bool m_recirculation = false, m_maxDefrost = false, m_rearDefrost = false;
+    climate::Vehicle vehicle_;
+    climate::State state_;
+    climate::Comfort comfort_;
+    Zone zones_[climate::Stations];
+    QTimer second_;
+    double seconds_ = 0, cabin_ = 24;
 };

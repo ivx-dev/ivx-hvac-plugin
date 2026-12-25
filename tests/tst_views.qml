@@ -22,7 +22,7 @@ Item {
         name: "Views"
         when: windowShown
         function init() {
-            if (Presenter.sync) Presenter.toggleSync()
+            Presenter.reset()
             Presenter.setTemperature(null, 22); Presenter.setFan(null, 3); Presenter.setAir(null, Presenter.Face)
         }
         function keys(item, test, found = []) {
@@ -155,13 +155,29 @@ Item {
             verify(face.active && floor.active)
             mouseClick(floor); mouseClick(face); compare(Presenter.left.air, 1)  // the last one stays
         }
-        function test_maximum_puts_back() {
-            Presenter.setTemperature(Presenter.left, 24); Presenter.setFan(Presenter.right, 2)
-            Presenter.toggleMaxCooling()
-            compare(Presenter.left.temperature, Presenter.minTemperature); compare(Presenter.right.fan, Presenter.maxFan)
-            Presenter.toggleMaxDefrost(); compare(Presenter.left.air, Presenter.Screen); verify(!Presenter.maxCooling)
-            Presenter.toggleMaxDefrost()
-            compare(Presenter.left.temperature, 24); compare(Presenter.right.fan, 2); compare(Presenter.left.air, Presenter.Face)
+        // the rules themselves: tests/state_test.cpp. Here: that a finger on each control is the event it should be
+        function test_combinations() {
+            const view = createTemporaryObject(full, root), p = Presenter
+            const key = name => keys(view, k => k.glyph === name || k.text === name && !k.small || k.small === name)
+            const plus = key("plus"), fans = key("fan"), tap = (k, n = 0) => mouseClick(key(k)[n])
+            mouseClick(plus[1]); compare(p.right.temperature, 22.5)
+            tap("MAX"); compare(p.left.temperature, 16); compare(p.right.fan, 7); verify(p.recirculation)
+            mouseClick(plus[0]); verify(!p.maxCooling); compare(p.left.temperature, 22.5); compare(p.left.fan, 3)
+            tap("front"); verify(p.maxDefrost); compare(p.left.air, p.Screen)
+            tap("recirculation"); verify(!p.recirculation && p.maxDefrost)      // refused
+            tap("front"); compare(p.left.air, p.Face); compare(p.left.fan, 3)
+            tap("AUTO"); verify(p.automatic)
+            mouseClick(fans[1]); verify(!p.automatic && p.power)
+            p.reset(); tap("power"); verify(!p.power)
+            mouseClick(fans[1]); verify(p.power); compare(p.left.fan, 3)        // the first press only wakes it
+            mouseClick(fans[1]); compare(p.left.fan, 4)
+            tap("SYNC"); mouseClick(plus[1]); verify(!p.sync); compare(p.right.temperature, 22.5); compare(p.left.temperature, 22)
+        }
+        function test_both_keep_their_difference() {
+            const view = createTemporaryObject(simple, root)
+            Presenter.setTemperature(Presenter.right, 25)
+            mouseClick(keys(view, k => k.glyph === "plus")[0])
+            compare(Presenter.left.temperature, 22.5); compare(Presenter.right.temperature, 25.5)
         }
         function test_simple_slider() {
             const view = createTemporaryObject(simple, root)

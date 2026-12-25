@@ -8,7 +8,7 @@ DialFace {
     property int which: 0
     readonly property Zone zone: zones[which] ?? Presenter.left
     readonly property real part: (zone.temperature - Presenter.minTemperature) / (Presenter.maxTemperature - Presenter.minTemperature)
-    function turn(by) { Presenter.setTemperature(zones[which], zone.temperature + by * 0.5) }
+    function turn(by) { Presenter.stepTemperature(zones[which], by) }
     function press() { which = (which + 1) % 3 }
 
     DialFace.Arc { part: 1; color: Autumn.rail }

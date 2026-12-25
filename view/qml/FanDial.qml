@@ -8,7 +8,7 @@ DialFace {
     readonly property list<int> order: [1, 3, 2, 6, 4, 5, 7]  // of face 1, floor 2, screen 4: one turn round
     function turn(by) {
         if (directions) Presenter.setAir(null, order[(order.indexOf(zone.air) + by + order.length) % order.length])
-        else Presenter.setFan(null, zone.fan + by)
+        else Presenter.stepFan(null, by)
     }
     function press() { directions = !directions }
     AirClock { id: airClock; fan: root.zone.fan; blowing: Presenter.power }
