@@ -6,6 +6,7 @@ description: the front seats, windows, roof, doors and locks, how they stand and
 targets: [ivx]
 needs: [ivx-view/2]
 view:
+  look: own
   title: Cabin
   library: libCabinManagementView.so
   qml: CabinManagement.View

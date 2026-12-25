@@ -8,6 +8,7 @@ needs: [ivx-view/2]
 system:
   folders: [state]         # what a person has set: core/session.h
 view:
+  look: own
   title: Climate
   library: libHvacView.so
   qml: Hvac.View

@@ -8,6 +8,8 @@
 Each is a plugin as ivx-hmi's `plugins/README.md` has it: a process with the state, which talks to the KUKSA Databroker, and a view in
 IVI Core that shows that state and hands on what a finger asks.
 
+**To put both into an image: [HANDOFF.md](HANDOFF.md).**
+
 | Folder | What |
 |---|---|
 | `shared/` | what both have of the vehicle: `link.h`, `kuksa.*` (through ivx-hmi's `vehicle/link`), `cabin.h` (every signal of the cabin, VSS 6.0), `stand.*` (whether the car is parked, asked of State Management), `Told.h` (a change is told once). Each plugin has it as a link |
