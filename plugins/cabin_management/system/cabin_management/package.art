@@ -52,6 +52,8 @@ message CabinBody {
     repeated bool rear_left_locked [max_count:1]
     repeated bool rear_right_locked [max_count:1]
     repeated bool trunk_locked [max_count:1]
+    repeated float rear_left_window [max_count:1]   // 0 closed, 100 open; the front ones are in CabinCar
+    repeated float rear_right_window [max_count:1]
 }
 enum CabinTimer { CABIN_TIMER_NOT_KNOWN = 0  CABIN_NO_TIMER = 1  CABIN_CHARGING_STARTS = 2  CABIN_CHARGING_ENDS = 3 }
 // Charging, and the fuel's flap beside it: only shown, the owner's word. What the vehicle does not say is in no element.
@@ -82,6 +84,8 @@ enum CabinPart {
     CABIN_TRUNK = 9
     CABIN_LOCKS = 10                // of all doors and the trunk: 0 or 100
     CABIN_SLIDE = 11                // a seat, back and forward: 0 to 100 of its travel, as in CabinSeat
+    CABIN_REAR_LEFT_WINDOW = 12     // as the front ones
+    CABIN_REAR_RIGHT_WINDOW = 13
 }
 enum CabinWho { CABIN_NOBODY = 0  CABIN_DRIVER = 1  CABIN_PASSENGER = 2 }      // whose seat
 enum CabinPhase {

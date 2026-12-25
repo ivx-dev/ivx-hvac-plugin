@@ -11,7 +11,7 @@ inline QVariantMap bodyMap(const system_cabin_management_CabinBody& b) {
     ONE("frontLeftDoor", front_left_door); ONE("frontRightDoor", front_right_door); ONE("rearLeftDoor", rear_left_door); ONE("rearRightDoor", rear_right_door);
     ONE("hood", hood); ONE("trunk", trunk);
     ONE("frontLeftLocked", front_left_locked); ONE("frontRightLocked", front_right_locked); ONE("rearLeftLocked", rear_left_locked); ONE("rearRightLocked", rear_right_locked);
-    ONE("trunkLocked", trunk_locked);
+    ONE("trunkLocked", trunk_locked); ONE("rearLeftWindow", rear_left_window); ONE("rearRightWindow", rear_right_window);
 #undef ONE
     return m;
 }

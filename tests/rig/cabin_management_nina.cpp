@@ -14,7 +14,8 @@ int main(int argc, char** argv) {
     CHECK(rig.withNina());
     auto& cabin = rig.plugin("cabin-management");
     const QByteArray left = "Vehicle.Cabin.Door.Row1.DriverSide.Window.", right = "Vehicle.Cabin.Door.Row1.PassengerSide.Window.", roof = "Vehicle.Cabin.Sunroof.";
-    std::map<QByteArray, int> at{{left, 60}, {right, 0}, {roof, 0}};
+    const QByteArray rearLeft = "Vehicle.Cabin.Door.Row2.DriverSide.Window.", rearRight = "Vehicle.Cabin.Door.Row2.PassengerSide.Window.";
+    std::map<QByteArray, int> at{{left, 60}, {right, 0}, {roof, 0}, {rearLeft, 0}, {rearRight, 30}};
     QByteArray more;
     const auto car = [&] {
         QByteArray lines = more;
@@ -45,15 +46,19 @@ int main(int argc, char** argv) {
     CHECK(Rig::wait([&] { return shown("leftWindow") == 60; }));
 
     const auto all = now("are the windows closed");
+    CHECK(all.contains("rear left window") && all.contains("rear right window") && all.contains("\"open_percent\":[30]"));
     CHECK(all.contains("driver's window") && all.contains("passenger's window") && all.contains("\"roof\"") && all.contains("\"open_percent\":[60]") && all.contains("\"stand_in\":true"));
     std::puts("PASS CN-01 she reads how the windows and the roof stand");
 
     auto [good, said] = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "confirmed", "request", moves(left, "Switch ONE_SHOT_CLOSE", 0));
     CHECK(good && shown("leftWindow") == 0);
     for (const auto& line : carried()) CHECK(!line.startsWith(left + "Position"));
+    std::tie(good, said) = rig.ask("close the rear right window", "cabin_close", R"({"opening":"rear right window"})", "confirmed", "request", moves(rearRight, "Switch ONE_SHOT_CLOSE", 0));
+    CHECK(good && at[rearRight] == 0);
+    for (const auto& line : carried()) CHECK(!line.startsWith(rearRight + "Position"));
     std::puts("PASS CN-02 a window is closed by the car's one-shot switch only, also while the car's state is not known");
 
-    CHECK(Rig::wait([&] { return carried().contains(left + "Switch INACTIVE"); }));     // it is let go when it is shut
+    CHECK(Rig::wait([&] { return carried().contains(left + "Switch INACTIVE") && carried().contains(rearRight + "Switch INACTIVE"); }));     // it is let go when it is shut
     const auto asked = carried().size();
     std::tie(good, said) = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "refused");
     CHECK(good && said.contains("closed already"));

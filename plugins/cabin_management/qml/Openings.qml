@@ -1,12 +1,15 @@
 import QtQuick
 
 // The windows and the roof: where they stand, and where they are to go. A window goes where the finger leaves it; the roof has
-// three places, and the key of the one that it goes to stops it. What cannot be asked for is pale.
+// three places, and the key of the one that it goes to stops it. What cannot be asked for is pale. The rear windows are
+// only in the full view, the owner's word.
 Item {
     id: root
     property Cabin cabin
-    readonly property real side: (width - roof.width - 2 * gap) / 2
-    readonly property real gap: width < 600 ? 14 : 28
+    readonly property bool rear: width >= 760
+    readonly property real gap: width < 600 ? 14 : 24
+    readonly property real side: (width - roof.width - 2 * gap) / 2        // of the roof: a front window and a rear one
+    readonly property real each: rear ? (side - gap) / 2 : side
     function about(name, value, now) {
         if (now.phase === 2) return qsTr("%1: refused").arg(name)
         if (now.phase === 3) return qsTr("%1: it stopped").arg(name)
@@ -19,10 +22,12 @@ Item {
         property string name
         property int part
         property real value         // NaN: not known
+        property real seen: value   // it glides between two reports
+        Behavior on seen { enabled: !isNaN(window.value) && !isNaN(window.seen); SmoothedAnimation { velocity: 45 } }
         readonly property var now: root.cabin ? root.cabin.request(part) : ({phase: 0})
         readonly property bool can: root.cabin?.can(part) ?? false
         readonly property bool known: !isNaN(value)
-        width: root.side; height: root.height
+        width: root.each; height: root.height
         Words {
             width: parent.width; color: window.now.phase > 1 ? "#ffd9a8" : "#c9b8aa"
             text: root.about(window.name, window.value, window.now) + (window.now.phase > 1 || !window.known ? "" : window.value < 0.5 ? qsTr(" · closed") : ` · ${Math.round(window.value)} %`)
@@ -31,13 +36,17 @@ Item {
             objectName: "window" + window.part
             anchors { fill: parent; topMargin: 14 }
             line: height / 2 + 4; thick: 6; thumb: 20
-            value: window.value; to: window.now.phase === 1 ? window.now.to : NaN; can: window.can
+            value: window.seen; to: window.now.phase === 1 ? window.now.to : NaN; can: window.can
             onMoved: to => root.cabin.move(window.part, to)
         }
     }
     readonly property var car: cabin ? cabin.car : null
-    Window { name: root.width < 760 ? qsTr("Left") : qsTr("Left window"); part: Cabin.LeftWindow; value: root.car ? root.car.leftWindow : NaN }
-    Window { x: root.width - width; name: root.width < 760 ? qsTr("Right") : qsTr("Right window"); part: Cabin.RightWindow; value: root.car ? root.car.rightWindow : NaN }
+    readonly property var body: cabin ? cabin.body : ({})
+    readonly property real other: width - side
+    Window { name: root.rear ? qsTr("Front left") : qsTr("Left"); part: Cabin.LeftWindow; value: root.car ? root.car.leftWindow : NaN }
+    Window { visible: root.rear; x: root.side - width; name: qsTr("Rear left"); part: Cabin.RearLeftWindow; value: root.body.rearLeftWindow ?? NaN }
+    Window { x: root.other; name: root.rear ? qsTr("Front right") : qsTr("Right"); part: Cabin.RightWindow; value: root.car ? root.car.rightWindow : NaN }
+    Window { visible: root.rear; x: root.width - width; name: qsTr("Rear right"); part: Cabin.RearRightWindow; value: root.body.rearRightWindow ?? NaN }
     Item {
         id: roof
         readonly property var now: root.cabin ? root.cabin.request(Cabin.Roof) : ({phase: 0})

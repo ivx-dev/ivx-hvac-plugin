@@ -32,7 +32,8 @@ namespace {
 // a right; the locks are one part with five signals.
 struct Movable { Part left, right; const char* place; const char* by = nullptr; };
 constexpr Movable Seat{PART(SLIDE), PART(SLIDE), "slide"};
-constexpr Movable Sided[] = {{PART(LEFT_WINDOW), PART(RIGHT_WINDOW), "Window", "WindowSwitch"}, {PART(FRONT_LEFT_DOOR), PART(FRONT_RIGHT_DOOR), "FrontDoor", "FrontDoorSwitch"},
+constexpr Movable Sided[] = {{PART(LEFT_WINDOW), PART(RIGHT_WINDOW), "Window", "WindowSwitch"}, {PART(REAR_LEFT_WINDOW), PART(REAR_RIGHT_WINDOW), "RearWindow", "RearWindowSwitch"},
+    {PART(FRONT_LEFT_DOOR), PART(FRONT_RIGHT_DOOR), "FrontDoor", "FrontDoorSwitch"},
     {PART(REAR_LEFT_DOOR), PART(REAR_RIGHT_DOOR), "RearDoor", "RearDoorSwitch"}, {PART(LOCKS), PART(LOCKS), "FrontLocked"}, {PART(LOCKS), PART(LOCKS), "RearLocked"}};
 constexpr Movable Body[] = {{PART(ROOF), PART(ROOF), "sunroof", "sunroofSwitch"}, {PART(HOOD), PART(HOOD), "hood", "hoodSwitch"}, {PART(TRUNK), PART(TRUNK), "trunk", "trunkSwitch"}, {PART(LOCKS), PART(LOCKS), "trunkLocked"}};
 
@@ -44,6 +45,8 @@ std::vector<vehicle::Shown> rows() {
         const std::string_view name = one.name;
         one.row.settable = name == "Window" || name == Seat.place;
     }
+    all.push_back({Of::Car, Side::Driver, "RearWindow", {"Vehicle.Cabin.Door.Row2.DriverSide.Window.Position", Kind::Whole, 0, 100, true}});
+    all.push_back({Of::Car, Side::Passenger, "RearWindow", {"Vehicle.Cabin.Door.Row2.PassengerSide.Window.Position", Kind::Whole, 0, 100, true}});
     const auto add = [&](Of of, Side side, const char* name, std::string_view path, float at1 = 0.01f) { all.push_back({of, side, name, {path, Kind::Switch, 0, 1, true}, 0, at1}); };
     add(Of::Car, Side::Driver, "FrontDoor", "Vehicle.Cabin.Door.Row1.DriverSide.IsOpen");           // open is 100 of 100
     add(Of::Car, Side::Passenger, "FrontDoor", "Vehicle.Cabin.Door.Row1.PassengerSide.IsOpen");
@@ -79,6 +82,8 @@ std::vector<vehicle::Shown> rows() {
     const auto by = [&](Side side, const char* name, std::string_view path) { all.push_back({Of::Car, side, name, {path, Kind::Word, 0, 4, true, fewer}}); };
     by(Side::Driver, "WindowSwitch", "Vehicle.Cabin.Door.Row1.DriverSide.Window.Switch");
     by(Side::Passenger, "WindowSwitch", "Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch");
+    by(Side::Driver, "RearWindowSwitch", "Vehicle.Cabin.Door.Row2.DriverSide.Window.Switch");
+    by(Side::Passenger, "RearWindowSwitch", "Vehicle.Cabin.Door.Row2.PassengerSide.Window.Switch");
     by(Side::Driver, "FrontDoorSwitch", "Vehicle.Cabin.Door.Row1.DriverSide.Switch");
     by(Side::Passenger, "FrontDoorSwitch", "Vehicle.Cabin.Door.Row1.PassengerSide.Switch");
     by(Side::Driver, "RearDoorSwitch", "Vehicle.Cabin.Door.Row2.DriverSide.Switch");
@@ -104,7 +109,8 @@ struct Service::Impl {
         bool settling = false;              // the switch is let go; what is left of the way is opened when it stands
         int deed = DEED(NONE);              // Nina's last, and where it was to end
         float end = 0;
-        bool opening() const { return roof() || what->left == PART(LEFT_WINDOW); }
+        bool rear() const { return what->left == PART(REAR_LEFT_WINDOW); }
+        bool opening() const { return roof() || rear() || what->left == PART(LEFT_WINDOW); }
         bool roof() const { return what->left == PART(ROOF); }
     };
     const std::vector<vehicle::Shown> all = rows();
@@ -184,7 +190,10 @@ struct Service::Impl {
         w.shutting = false;
     }
     // --- for Nina
-    static const char* called(const Way& w) { return w.roof() ? "roof" : w.side == Side::Driver ? "driver's window" : "passenger's window"; }
+    const char* called(const Way& w) const {
+        if (w.rear()) return part(w) == w.what->left ? "rear left window" : "rear right window";       // as on the screen
+        return w.roof() ? "roof" : w.side == Side::Driver ? "driver's window" : "passenger's window";
+    }
     int reach(const Way& w, bool opens) const {
         const auto is = place(w.at);
         if (!link || !is) return REACH(REACH_NOT_KNOWN);
@@ -286,7 +295,7 @@ Service::Answer Service::deed(std::string_view opening, bool opens, Time now) {
     auto& s = *impl_;
     for (size_t i = 0; i < s.ways.size(); ++i) {
         auto& w = s.ways[i];
-        if (!w.opening() || opening != Impl::called(w)) continue;
+        if (!w.opening() || opening != s.called(w)) continue;
         const int reach = s.reach(w, opens);
         if (reach != REACH(FREE) && reach != REACH(AT_END)) return w.deed = DEED(REFUSED), Answer::Refused;
         w.deed = DEED(ASKED), w.end = opens ? 100 : 0;
@@ -303,7 +312,7 @@ system_cabin_management_CabinOpenings Service::openings() const {
     for (const auto& w : s.ways) {
         if (!w.opening()) continue;
         auto& one = m.openings[m.openings_count++];
-        std::string_view(Impl::called(w)).copy(one.name, sizeof one.name - 1);
+        std::string_view(s.called(w)).copy(one.name, sizeof one.name - 1);
         if (const auto is = s.place(w.at)) {
             const int percent = int(std::lround(*is));
             one.stands = percent < 0 ? STANDS(TILTED) : percent == 0 ? STANDS(CLOSED) : percent >= 100 ? STANDS(OPEN_WHOLLY) : STANDS(OPEN_PARTLY);
@@ -338,6 +347,12 @@ system_cabin_management_CabinState Service::state() const {
     body(b.front_left_locked, b.front_left_locked_count, "FrontLocked", left), body(b.front_right_locked, b.front_right_locked_count, "FrontLocked", right);
     body(b.rear_left_locked, b.rear_left_locked_count, "RearLocked", left), body(b.rear_right_locked, b.rear_right_locked_count, "RearLocked", right);
     body(b.hood, b.hood_count, "hood"), body(b.trunk, b.trunk_count, "trunk"), body(b.trunk_locked, b.trunk_locked_count, "trunkLocked");
+
+    const auto window = [&](float (&to)[1], pb_size_t& count, Side side) {
+        const auto is = s.place(*s.row(Of::Car, "RearWindow", side));
+        count = is ? 1 : 0, to[0] = is.value_or(0);
+    };
+    window(b.rear_left_window, b.rear_left_window_count, left), window(b.rear_right_window, b.rear_right_window_count, right);
 
     const auto of = [&](const char* name) -> const std::optional<vehicle::Reading>& { return s.report[*s.row(Of::Car, name)]; };
     const auto put = [](auto& to, pb_size_t& count, const std::optional<vehicle::Reading>& is) {

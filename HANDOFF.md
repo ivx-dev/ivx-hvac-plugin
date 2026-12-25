@@ -7,8 +7,8 @@ nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-p
 |---|---|---|
 | name, id, package | `hvac`, 3, `system.hvac` | `cabin-management`, 25, `system.cabin_management` |
 | recipe | `ivx-plugin-climate` | `ivx-plugin-cabin-management` |
-| right to set | `ivx-plugin-climate-set` (10 signals) | `ivx-plugin-cabin-management-set` (24 signals) |
-| reads | 28 signals | 70 signals |
+| right to set | `ivx-plugin-climate-set` (10 signals) | `ivx-plugin-cabin-management-set` (28 signals) |
+| reads | 28 signals | 74 signals |
 | takes the place of | `ivx-plugin-hvac` of ivx-hmi | nothing |
 | for Nina | ivx-hmi's messages and operations for `hvac`, unchanged | `cabin_now`, `cabin_open`, `cabin_close`: the windows and the roof, all the way, and nothing else |
 
@@ -62,7 +62,10 @@ that is not what the owner wants to see. An image with the picture stays on this
 **New with charging: Cabin reads twelve signals more** (`Vehicle.Powertrain.TractionBattery.StateOfCharge.{Displayed,Current}`, `.Charging.*`,
 and `Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen`; `tests/rig/signals.json` has them all). A car that does not say them shows "Not known".
 
-I do not know whether the guest's car has the seats, doors, trunk, hood, windows and roof. **That is the first thing to look at.**
+**New with the rear windows: Cabin reads and sets four signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.Window.{Position,Switch}`), so
+its two scope files are to be taken anew. The view has them from 860 px of width on; the narrow one leaves them out, by the owner's word.
+
+By its sources (meta-ivx-emu main, `flexgw-start.json`) the guest's car has the seats, doors, trunk, hood, all four windows and the roof; not tried in a guest.
 
 ## 4. What must hold
 
@@ -83,7 +86,7 @@ Whatever can trap a hand is shut by its one-shot switch only, never by writing a
 5. A seat: touch it over the middle, turn either dial (emulator F1 F3, F5 F7): 2 of 100 a notch. A press (F2, F6) or 10 s of rest lets go, and the
    left dial is the volume again. In the pane there are no dials, only touch.
 6. Cabin, Charging: level, limit, timer, cable, both flaps, as the car says them; nothing there can be set.
-7. Nina: "close my window", "open the roof", "close all the windows" (a call for each front one, each with its own end; the rear ones she can neither see nor move, and says so), "open the window halfway" (she does
+7. Nina: "close my window", "open the roof", "close all the windows" (a call for each of the four, each with its own end), "open the rear left window", "open the window halfway" (she does
    nothing and says that she can only open it all the way), "is the trunk open?" (she cannot see it). `barred` only while State Management is silent.
 8. Nina with the new Climate, claudia's list on s-94d243f6: "fan to 40" is answered with 43, as the car has it (seven steps); a temperature
    goes in halves; the passenger's fan can be set now; the rear is refused.

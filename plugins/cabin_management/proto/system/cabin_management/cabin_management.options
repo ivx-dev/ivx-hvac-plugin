@@ -44,6 +44,8 @@ system_cabin_management.CabinBody.front_right_locked   max_count:1
 system_cabin_management.CabinBody.rear_left_locked   max_count:1
 system_cabin_management.CabinBody.rear_right_locked   max_count:1
 system_cabin_management.CabinBody.trunk_locked   max_count:1
+system_cabin_management.CabinBody.rear_left_window   max_count:1
+system_cabin_management.CabinBody.rear_right_window   max_count:1
 system_cabin_management.CabinCharge.percent   max_count:1
 system_cabin_management.CabinCharge.charging   max_count:1
 system_cabin_management.CabinCharge.wanted   max_count:1

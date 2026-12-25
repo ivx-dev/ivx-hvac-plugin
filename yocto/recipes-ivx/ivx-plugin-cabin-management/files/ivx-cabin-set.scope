@@ -18,9 +18,13 @@ actuate:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch
 actuate:Vehicle.Cabin.Door.Row2.DriverSide.IsLocked
 actuate:Vehicle.Cabin.Door.Row2.DriverSide.IsOpen
 actuate:Vehicle.Cabin.Door.Row2.DriverSide.Switch
+actuate:Vehicle.Cabin.Door.Row2.DriverSide.Window.Position
+actuate:Vehicle.Cabin.Door.Row2.DriverSide.Window.Switch
 actuate:Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked
 actuate:Vehicle.Cabin.Door.Row2.PassengerSide.IsOpen
 actuate:Vehicle.Cabin.Door.Row2.PassengerSide.Switch
+actuate:Vehicle.Cabin.Door.Row2.PassengerSide.Window.Position
+actuate:Vehicle.Cabin.Door.Row2.PassengerSide.Window.Switch
 actuate:Vehicle.Cabin.Seat.Row1.DriverSide.Position
 actuate:Vehicle.Cabin.Seat.Row1.PassengerSide.Position
 actuate:Vehicle.Cabin.Sunroof.Switch

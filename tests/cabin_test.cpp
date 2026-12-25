@@ -42,7 +42,7 @@ struct Bench {
 static void openings() {
     Bench b;
     const std::string left = Door + "Row1.DriverSide.Window.Position", right = Door + "Row1.PassengerSide.Window.Position";
-    CHECK(b.is().stand_in && !b.is().requests_count && b.is().can == 0x7feu && b.is().can_driver == 0x800u && b.is().can_passenger == 0x800u);
+    CHECK(b.is().stand_in && !b.is().requests_count && b.is().can == 0x37feu && b.is().can_driver == 0x800u && b.is().can_passenger == 0x800u);
     CHECK(b.move(PART(LEFT_WINDOW), 60) == Answer::Ok && b.request(PART(LEFT_WINDOW)).phase == Moving && b.request(PART(LEFT_WINDOW)).to == 60);
     b.pass(1000); CHECK(b.request(PART(LEFT_WINDOW)).phase == Moving && b.is().car.left_window[0] > 5 && b.is().car.left_window[0] < 60);
     b.pass(3000); CHECK(b.is().car.left_window[0] == 60 && !b.is().requests_count && b.at(right) == 0);
@@ -52,6 +52,22 @@ static void openings() {
     // the driver at the right: "left" is the car's left
     b.hand("Vehicle.Cabin.DriverPosition", 2); b.pass(100); CHECK(b.move(PART(LEFT_WINDOW), 30) == Answer::Ok); b.pass(2000); CHECK(b.at(right) == 30);
     CHECK(b.move(PART(FRONT_LEFT_DOOR), 100) == Answer::Ok); b.pass(600); CHECK(b.at(Door + "Row1.PassengerSide.IsOpen") == 1 && b.is().body.front_left_door[0] && !b.is().body.front_right_door[0]);
+
+    // a rear window, by the same rules, and the front one stays
+    {
+        Bench c;
+        const std::string rear = Door + "Row2.DriverSide.Window.", other = Door + "Row2.PassengerSide.Window.";
+        CHECK(c.move(PART(REAR_LEFT_WINDOW), 60) == Answer::Ok); c.pass(4000);
+        CHECK(c.is().body.rear_left_window[0] == 60 && c.is().body.rear_right_window[0] == 0 && c.is().car.left_window[0] == 0 && !c.is().requests_count);
+        const auto before = c.car->log().size();
+        CHECK(c.move(PART(REAR_LEFT_WINDOW), 0) == Answer::Ok); c.pass(700); CHECK(c.at(rear + "Switch") == 3); c.pass(4000);
+        CHECK(c.at(rear + "Position") == 0 && c.at(rear + "Switch") == 0);
+        for (size_t i = before; i < c.car->log().size(); ++i) CHECK(c.car->log()[i].first != rear + "Position");        // shut by the switch alone
+        c.hand("Vehicle.Cabin.DriverPosition", 2); c.pass(100); CHECK(c.move(PART(REAR_LEFT_WINDOW), 30) == Answer::Ok); c.pass(2000); CHECK(c.at(other + "Position") == 30 && c.at(rear + "Position") == 0);
+        c.stand(DRIVES); CHECK(c.move(PART(REAR_LEFT_WINDOW), 50) == Answer::Ok); c.pass(2000); CHECK(c.at(other + "Position") == 50);
+        c.stand(NOT_KNOWN); CHECK(c.move(PART(REAR_LEFT_WINDOW), 90) == Answer::Refused && c.move(PART(REAR_LEFT_WINDOW), 0) == Answer::Ok); c.pass(4000); CHECK(c.at(other + "Position") == 0);
+        c.car->unknown(other + "Position", true); c.pass(5000); CHECK(!c.is().body.rear_left_window_count && c.is().body.rear_right_window_count && c.move(PART(REAR_LEFT_WINDOW), 90) == Answer::Refused);
+    }
 
     // the roof by its switch, which is let go at the end
     CHECK(b.move(PART(ROOF), 100) == Answer::Ok); b.pass(600); CHECK(b.at(Roof + "Switch") == 4 && b.request(PART(ROOF)).phase == Moving);
@@ -94,7 +110,7 @@ static void seats() {
     CHECK(b.is().driver.recline[0] == 50 && b.is().passenger.headrest[0] == 50);
     int settable = 0;
     for (const auto& one : cabin::rows()) if (one.row.settable) { ++settable; CHECK(one.of == vehicle::Of::Car || std::string_view(one.name) == "slide"); }
-    CHECK(settable == 2 * 2 + 1 + 2 * 4 + 5 + 2 * 2 + 2);
+    CHECK(settable == 2 * 4 + 1 + 2 * 4 + 5 + 2 * 2 + 2);
 }
 
 // What can trap a hand is shut by the car's one-shot switch alone: whatever is asked, no place is written that is lower than where it
@@ -171,7 +187,7 @@ static void nina() {
     const auto deed = [&](const Bench& b, const std::string& name) { return int(one(b, name).deed); };
     {
         Bench b;
-        CHECK(b.cabin.openings().openings_count == 3 && b.cabin.openings().stand_in);
+        CHECK(b.cabin.openings().openings_count == 5 && b.cabin.openings().stand_in);
         auto w = one(b, driver);
         CHECK(int(w.stands) == STANDS(CLOSED) && int(w.open_reach) == REACH(FREE) && int(w.close_reach) == REACH(AT_END) && w.open_percent[0] == 0 && deed(b, driver) == DEED(NONE));
         CHECK(b.cabin.open("trunk", b.now) == Answer::NoSuch && b.cabin.close("driver's door", b.now) == Answer::NoSuch && b.cabin.open("", b.now) == Answer::NoSuch);
@@ -195,6 +211,14 @@ static void nina() {
         // it is known where it stands, or nothing is asked
         b.car->unknown(left + "Position", true); b.pass(100); w = one(b, driver);
         CHECK(int(w.stands) == STANDS(STANDS_NOT_KNOWN) && int(w.open_reach) == REACH(REACH_NOT_KNOWN) && b.cabin.close(driver, b.now) == Answer::Refused && deed(b, driver) == DEED(REFUSED));
+    }
+    {   // the rear ones by the car's left and right, whoever sits there
+        Bench b;
+        const std::string mine = Door + "Row2.DriverSide.Window.Position", other = Door + "Row2.PassengerSide.Window.Position";
+        CHECK(b.cabin.open("rear left window", b.now) == Answer::Ok); b.pass(5000);
+        CHECK(deed(b, "rear left window") == DEED(CONFIRMED) && deed(b, "rear right window") == DEED(NONE) && deed(b, driver) == DEED(NONE) && b.at(mine) == 100 && b.at(other) == 0);
+        CHECK(b.cabin.close("rear left window", b.now) == Answer::Ok); b.pass(6000); CHECK(deed(b, "rear left window") == DEED(CONFIRMED) && b.at(mine) == 0);
+        b.hand("Vehicle.Cabin.DriverPosition", 2); b.pass(100); CHECK(b.cabin.open("rear left window", b.now) == Answer::Ok); b.pass(5000); CHECK(b.at(other) == 100 && b.at(mine) == 0);
     }
     {   // the car's state is not known: it is shut, and not opened
         Bench b;

@@ -27,9 +27,13 @@ read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch
 read:Vehicle.Cabin.Door.Row2.DriverSide.IsLocked
 read:Vehicle.Cabin.Door.Row2.DriverSide.IsOpen
 read:Vehicle.Cabin.Door.Row2.DriverSide.Switch
+read:Vehicle.Cabin.Door.Row2.DriverSide.Window.Position
+read:Vehicle.Cabin.Door.Row2.DriverSide.Window.Switch
 read:Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked
 read:Vehicle.Cabin.Door.Row2.PassengerSide.IsOpen
 read:Vehicle.Cabin.Door.Row2.PassengerSide.Switch
+read:Vehicle.Cabin.Door.Row2.PassengerSide.Window.Position
+read:Vehicle.Cabin.Door.Row2.PassengerSide.Window.Switch
 read:Vehicle.Cabin.DriverPosition
 read:Vehicle.Cabin.Light.AmbientLight.Row1.DriverSide.Color
 read:Vehicle.Cabin.Light.AmbientLight.Row1.DriverSide.Intensity

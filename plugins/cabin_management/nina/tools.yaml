@@ -8,7 +8,7 @@ tools:
     request: CabinOpeningsNow
     reply: CabinOpenings
     description: >-
-      How the two front windows and the roof stand now (of the rear windows nothing is known here): closed, open
+      How the four windows and the roof stand now: closed, open
       wholly or partly, or (the roof) tilted. What is not known is said so.
     deadline_ms: 1000
   - name: cabin_open

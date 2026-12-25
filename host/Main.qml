@@ -110,6 +110,7 @@ Window {
                 ["timer", () => charge.timer === 3, v => Car.set("chargeTimer", v ? 2 : 0)], ["fuel flap", () => !!charge.fuelFlap, v => Car.set("fuelFlap", v)],
                 ["not known", () => charge.percent === undefined, v => { for (const n of ["charge", "chargeReal", "charging", "chargeLimit", "chargeCable", "chargePort", "chargeTimer", "fuelFlap"]) Car.set(n, v ? NaN : n === "charge" ? 64 : n === "chargeReal" ? 62 : n === "chargeLimit" ? 80 : 0) }]
             ] : root.view === "seats" ? [
+                ["rear window L", () => (cabinNow.body.rearLeftWindow ?? 0) > 0, v => Car.set("leftRearWindow", v ? 70 : 0)], ["rear window R", () => (cabinNow.body.rearRightWindow ?? 0) > 0, v => Car.set("rightRearWindow", v ? 100 : 0)],
                 ["position", () => driverSeat.slide > 50, v => Car.set("driver.slide", v ? 95 : 5)],
                 ["height", () => driverSeat.height > 50, v => Car.set("driver.height", v ? 95 : 5)],
                 ["seat angle", () => driverSeat.inclination > 50, v => Car.set("driver.inclination", v ? 95 : 5)],

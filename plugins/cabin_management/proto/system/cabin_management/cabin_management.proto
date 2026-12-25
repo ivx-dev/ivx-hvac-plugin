@@ -26,6 +26,8 @@ enum CabinPart {
     CabinPart_CABIN_TRUNK = 9;
     CabinPart_CABIN_LOCKS = 10;
     CabinPart_CABIN_SLIDE = 11;
+    CabinPart_CABIN_REAR_LEFT_WINDOW = 12;
+    CabinPart_CABIN_REAR_RIGHT_WINDOW = 13;
 }
 
 enum CabinWho {
@@ -118,6 +120,8 @@ message CabinBody {
     repeated bool rear_left_locked = 9;
     repeated bool rear_right_locked = 10;
     repeated bool trunk_locked = 11;
+    repeated float rear_left_window = 12;
+    repeated float rear_right_window = 13;
 }
 
 message CabinCharge {

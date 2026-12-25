@@ -1,11 +1,11 @@
 # Cabin (plugin 25, `system.cabin_management`)
 
-How the two front seats stand and what is open, as the vehicle reports it, and a way to move it: the front windows, the roof, the
+How the two front seats stand and what is open, as the vehicle reports it, and a way to move it: the four windows (the rear ones only in the full view), the roof, the
 doors, trunk and hood, and their locks. A seat goes back and forward from here, along its line or with the car's dials once it is
 touched; the rest of it has controls at the seat and is only shown. So are wipers, mirrors, lamps and seat heating, and on a page of its own
 how the car charges, with its cable and the two flaps.
 
-Nina reads, opens and closes the front windows and the roof (`CabinOpeningControl`, `nina/`), all the way, when a person asks. Nothing else
+Nina reads, opens and closes the windows and the roof (`CabinOpeningControl`, `nina/`), all the way, when a person asks. Nothing else
 here is hers: no door, lock, seat or charging. Each of her deeds is settled by what the car reports, and a finger or a hand at the car's own
 switch overtakes it.
 

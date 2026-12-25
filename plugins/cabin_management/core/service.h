@@ -12,7 +12,7 @@ namespace vehicle { struct Shown; }     // cabin.h, which is C++20; the nodes ar
 
 namespace cabin {
 
-// What is read, and of it what may be asked for: the front windows, the roof (by its switch: its place is a sensor in VSS), the
+// What is read, and of it what may be asked for: the windows, the roof (by its switch: its place is a sensor in VSS), the
 // doors, trunk and hood, their locks, and the front seats back and forward.
 std::vector<vehicle::Shown> rows();
 

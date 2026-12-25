@@ -15,10 +15,10 @@ Item {
     clip: true
     readonly property var open: {
         const all = [], one = (is, words) => { if (is) all.push(words) }
-        const left = car.leftWindow > 0, right = car.rightWindow > 0
-        one(left && right, qsTr("Windows open"))
-        one(left && !right, qsTr("Left window open"))
-        one(right && !left, qsTr("Right window open"))
+        const windows = [[car.leftWindow, qsTr("Front left window open")], [car.rightWindow, qsTr("Front right window open")],
+            [body.rearLeftWindow, qsTr("Rear left window open")], [body.rearRightWindow, qsTr("Rear right window open")]].filter(is => is[0] > 0)
+        one(windows.length === 1, windows[0]?.[1])
+        one(windows.length > 1, windows.length === 4 ? qsTr("All windows open") : qsTr("%1 windows open").arg(windows.length))
         one(car.hasSunroof && car.sunroof > 0, qsTr("Roof open"))
         one(car.hasSunroof && car.sunroof < 0, qsTr("Roof tilted"))
         const doors = ["frontLeftDoor", "frontRightDoor", "rearLeftDoor", "rearRightDoor"].filter(name => body[name]).length
@@ -33,8 +33,9 @@ Item {
         return all
     }
     readonly property bool known: !isNaN(car.leftWindow) && !isNaN(car.rightWindow) && !(car.hasSunroof && isNaN(car.sunroof))
+    readonly property bool rearKnown: body.rearLeftWindow !== undefined && body.rearRightWindow !== undefined
     readonly property bool bodyKnown: ["frontLeftDoor", "frontRightDoor", "rearLeftDoor", "rearRightDoor", "trunk", "hood"].every(name => body[name] !== undefined)
-    readonly property string words: open.length ? open.join(" · ") : known ? bodyKnown ? qsTr("All closed") : qsTr("Windows and roof closed") : qsTr("Not known")
+    readonly property string words: open.length ? open.join(" · ") : known ? !rearKnown ? qsTr("Rear windows not known") : bodyKnown ? qsTr("All closed") : qsTr("Windows and roof closed") : qsTr("Not known")
     component Small: Item {
         id: small
         property alias seat: figure.seat
