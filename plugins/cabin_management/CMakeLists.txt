@@ -23,7 +23,9 @@ if(NOT IVX_CABIN_VEHICLE)
     message(WARNING "IVX_CABIN_VEHICLE is empty: the cabin will know nothing of the vehicle")
 endif()
 file(GLOB core core/*.cpp)
+set(sm system/services/sm/sm)       # State Management's messages, as ivx-hmi has them
+theia_nanopb(${IVX_HMI}/vehicle/proto ${sm} ${CMAKE_CURRENT_BINARY_DIR})
 ivx_plugin(cabin-management PACKAGE cabin_management NODE CabinManagement QML CabinManagement.View IMPORTS ivx_plugin
-           SOURCES ${core} shared/kuksa.cpp INCLUDES core shared ENV ${IVX_CABIN_VEHICLE})
+           SOURCES ${core} shared/kuksa.cpp shared/stand.cc ${CMAKE_CURRENT_BINARY_DIR}/${sm}.pb.c INCLUDES core shared ENV ${IVX_CABIN_VEHICLE})
 target_link_libraries(cabin_management PRIVATE vehicle_link)
 target_include_directories(CabinManagementView PRIVATE shared)

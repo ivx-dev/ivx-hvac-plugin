@@ -10,7 +10,7 @@ IVI Core that shows that state and hands on what a finger asks.
 
 | Folder | What |
 |---|---|
-| `shared/` | what both have of the vehicle: `link.h`, `kuksa.*` (through ivx-hmi's `vehicle/link`), `cabin.h` (every signal of the cabin, VSS 6.0), `Told.h` (a change is told once). Each plugin has it as a link |
+| `shared/` | what both have of the vehicle: `link.h`, `kuksa.*` (through ivx-hmi's `vehicle/link`), `cabin.h` (every signal of the cabin, VSS 6.0), `stand.*` (whether the car is parked, asked of State Management), `Told.h` (a change is told once). Each plugin has it as a link |
 | `yocto/` | the layer for an image: a recipe for each plugin. The right to set something is a package of its own, `...-set`; without it everything is shown and nothing can be asked |
 | `host/` | the application on the build machine: both views as they are, their services in the same process, and a simulated car (`sim.h`), also behind a real Databroker (`kuksa_car.*`) |
 | `tests/` | see below. `tests/rig` are the tests that run in ivx-hmi's rig |
@@ -44,7 +44,8 @@ or 10 s of rest: a turn moves that seat, 2 of 100 a notch. In the host F1 F2 F3 
 
     scripts/in-hmi CHECKOUT && cd CHECKOUT   # a clone of ivx-hmi for this alone
     scripts/bazel test --lockfile_mode=off //tests/node-plugin:hvac_test //tests/node-plugin:hvac_own_test \
-        //tests/node-plugin:cabin_management_test //tests/node-plugin:cabin_management_own_test
+        //tests/node-plugin:cabin_management_test //tests/node-plugin:cabin_management_own_test \
+        //vehicle:stand_test
 
 Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics context: on the platform `offscreen` the air is not drawn.
 
@@ -61,4 +62,4 @@ The catalogue has one word for where the air goes; the words for more than one (
 vehicle must know them. The cushion's own angle, a seat's memory and its easy entry are not in VSS 6.0: not shown in a car.
 
 Not there yet: the vehicle's own bounds and travels (`plugins/hvac/core/state.h` and `shared/cabin.h` have stand-ins), the vehicle's own
-automatic. A condition before a door, the hood or the roof moves is not built in: the vehicle has the last word.
+automatic.

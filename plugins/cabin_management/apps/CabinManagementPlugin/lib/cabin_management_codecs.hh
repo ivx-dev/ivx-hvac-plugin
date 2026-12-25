@@ -75,4 +75,9 @@ inline constexpr CabinPhase CABIN_STILL = system_cabin_management_CabinPhase_Cab
 inline constexpr CabinPhase CABIN_MOVING = system_cabin_management_CabinPhase_CabinPhase_CABIN_MOVING;
 inline constexpr CabinPhase CABIN_REFUSED = system_cabin_management_CabinPhase_CabinPhase_CABIN_REFUSED;
 inline constexpr CabinPhase CABIN_NOT_DONE = system_cabin_management_CabinPhase_CabinPhase_CABIN_NOT_DONE;
+using CabinMotion = system_cabin_management_CabinMotion;
+inline constexpr CabinMotion CABIN_MOTION_NOT_KNOWN = system_cabin_management_CabinMotion_CabinMotion_CABIN_MOTION_NOT_KNOWN;
+inline constexpr CabinMotion CABIN_PARKED = system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED;
+inline constexpr CabinMotion CABIN_READY = system_cabin_management_CabinMotion_CabinMotion_CABIN_READY;
+inline constexpr CabinMotion CABIN_DRIVES = system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES;
 }  // namespace system_cabin_management

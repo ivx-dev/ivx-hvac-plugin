@@ -21,7 +21,7 @@ inline QVariantMap map(const system_cabin_management_CabinState& s) {
         const auto& r = s.requests[i];
         requests[QString::number(r.seat) + QLatin1Char('.') + QString::number(r.part)] = QVariantMap{{"phase", int(r.phase)}, {"to", r.to}};
     }
-    return {{"standIn", s.stand_in}, {"car", vehicle::carMap(s.car)}, {"driver", vehicle::seatMap(s.driver)}, {"passenger", vehicle::seatMap(s.passenger)},
+    return {{"standIn", s.stand_in}, {"motion", int(s.motion)}, {"car", vehicle::carMap(s.car)}, {"driver", vehicle::seatMap(s.driver)}, {"passenger", vehicle::seatMap(s.passenger)},
             {"body", bodyMap(s.body)}, {"can", QVariantList{s.can, s.can_driver, s.can_passenger}}, {"requests", requests}};
 }
 inline system_cabin_management_CabinMove move(const QVariantMap& of) {

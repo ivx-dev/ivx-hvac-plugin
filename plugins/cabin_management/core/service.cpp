@@ -114,7 +114,14 @@ struct Service::Impl {
     }
     bool right() const { return place(*row(Of::Car, "driverRight")).value_or(0) > 0.9f; }     // cabin_message.h has it so
     Part part(const Way& w) const { return (w.side == Side::Passenger) != right() ? w.what->right : w.what->left; }
-    bool can(const Way& w) const { return link && report[w.at] && (!w.by || link->settable(*w.by)) && (w.roof() || link->settable(w.at)); }
+    system_cabin_management_CabinMotion motion = system_cabin_management_CabinMotion_CabinMotion_CABIN_MOTION_NOT_KNOWN;
+    // The owner, 25 December 2026: 'while the car is moving doors, trunk, locks can not change from ivx, only from physical actuators'.
+    // Not named there, and held to it until it is: the hood; a car that stands ready to drive; and one of which nothing is known. Its
+    // place is the one table of conditions (nina-narratives ontology/fields/car-conditions.yaml), as soon as a plugin can read that.
+    bool barred(const Way& w) const {
+        return w.what->left >= PART(FRONT_LEFT_DOOR) && w.what->left <= PART(LOCKS) && motion != system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED;
+    }
+    bool can(const Way& w) const { return !barred(w) && link && report[w.at] && (!w.by || link->settable(*w.by)) && (w.roof() || link->settable(w.at)); }
     bool two(const Way& w) const { return all[w.at].row.kind == Kind::Switch; }      // open or not
     bool locked(const Way& w) const { return w.lock && report[*w.lock] && report[*w.lock]->value != 0; }
 
@@ -159,7 +166,7 @@ struct Service::Impl {
         if (w.settling) {
             if (now - w.since < Settling || !is) return;
             w.settling = w.shutting = false;
-            if (!two(w) && w.to - *is <= 2) { w.phase = PHASE(STILL); return; }
+            if (barred(w) || (!two(w) && w.to - *is <= 2)) { w.phase = PHASE(STILL); return; }
             w.asked = w.since = now, w.nearest = std::abs(*is - w.to);
             return send(which, w.at, reported(w.at, w.to), ++w.number);         // this only opens
         }
@@ -190,6 +197,7 @@ Service::Service(const vehicle::Connect& connect, bool real) : impl_(new Impl(re
 }
 Service::~Service() = default;
 
+void Service::stand(system_cabin_management_CabinMotion now) { impl_->motion = now; }
 void Service::look(Time now) {
     if (!impl_->link) return;
     impl_->report = impl_->link->now();
@@ -219,6 +227,7 @@ system_cabin_management_CabinState Service::state() const {
     const vehicle::Cabin is(s.all, s.report);
     system_cabin_management_CabinState m{};
     m.stand_in = !s.real;
+    m.motion = s.motion;
     m.has_car = m.has_driver = m.has_passenger = m.has_body = true;
     is.put(m.car);
     is.putSeat(m.driver, Of::Driver);

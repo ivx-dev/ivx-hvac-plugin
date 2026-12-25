@@ -29,6 +29,19 @@ done
 grep -q 'node_plugin("cabin_management"' "$hmi/tests/node-plugin/BUILD.bazel" ||
     printf '\nnode_plugin("cabin_management", "CabinManagement", databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
 cp "$here"/tests/rig/*.cpp "$hmi/tests/node-plugin/own/" 2>/dev/null || true
+cp "$here/tests/rig/stand_test.cc" "$hmi/vehicle/"
+grep -q 'name = "stand_test"' "$hmi/vehicle/BUILD.bazel" || cat >> "$hmi/vehicle/BUILD.bazel" <<'B'
+
+cc_test(
+    name = "stand_test",
+    size = "medium",
+    srcs = ["stand_test.cc"],
+    args = ["$(rootpath @pero_theia//services/sm/main:sm)", "$(rootpath :vehicle-standin)"],
+    data = [":vehicle-standin", "@pero_theia//services/sm/main:sm"],
+    tags = ["block-network", "resources:tipc:1"],
+    deps = ["@cabin_management//shared:stand", "@pero_theia//platform/proto:platform_protos"],
+)
+B
 # The rig's vehicle has the signals that its own plugins need: ours beside them.
 python3 - "$here/tests/rig/signals.json" "$hmi/vehicle/link/testdata/vss.json" <<'P'
 import json, sys

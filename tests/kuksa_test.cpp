@@ -38,6 +38,7 @@ struct Bench {
         const auto connect = vehicle::kuksa({kuksa->address(), {}, {}, {}, kuksa->token()});
         climate = std::make_unique<climate::Climate>(connect, store, false);
         cabin = std::make_unique<cabin::Service>(connect, false);
+        cabin->stand(system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED);
     }
     void turn(const std::string& signal, float value) { car->hand(Hvac + signal, value); }
     float says(const std::string& signal) const { return car->at(*car->find(Hvac + signal))->value; }

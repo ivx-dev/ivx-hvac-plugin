@@ -121,7 +121,7 @@ Window {
                 ["mirror heat", () => theCar.mirrorHeating, v => Car.set("mirrorHeating", v)], ["light", () => theCar.ambientOn, v => Car.set("ambientOn", v)],
                 ["low beam", () => theCar.lowBeam, v => Car.set("lowBeam", v)], ["high beam", () => theCar.highBeam, v => Car.set("highBeam", v)],
                 ["< turn", () => theCar.leftIndicator, v => Car.set("leftIndicator", v)], ["turn >", () => theCar.rightIndicator, v => Car.set("rightIndicator", v)],
-                ["driver right", () => theCar.driverRight, v => Car.set("driverRight", v)], ["photo", () => root.photo, v => root.photo = v], ["plugin away", () => !Car.climate.available, v => Car.climate.available = !v],
+                ["driving", () => (Car.cabin.state.motion ?? 0) === 3, v => Car.stand(v ? 3 : 1)], ["driver right", () => theCar.driverRight, v => Car.set("driverRight", v)], ["photo", () => root.photo, v => root.photo = v], ["plugin away", () => !Car.climate.available, v => Car.climate.available = !v],
                 // a hand on the car's own knobs
                 ["knob: warmer", () => false, () => Car.turn("Station.Row1.Driver.Temperature", Car.says("Station.Row1.Driver.Temperature") + 1)],
                 ["knob: fan off", () => false, () => { Car.turn("Station.Row1.Driver.FanSpeed", 0); Car.turn("Station.Row1.Passenger.FanSpeed", 0) }],

@@ -26,6 +26,7 @@ cc_library(
         "//core",
         "//shared:link",
         "//shared:process",
+        "//shared:stand",
         "@ivx_hmi//plugins/common:plugin",
         "@pero_theia//platform/runtime:runtime",
     ],

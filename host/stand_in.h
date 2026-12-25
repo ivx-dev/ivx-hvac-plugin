@@ -60,6 +60,8 @@ public:
     // A hand on the climate's own controls, in the vehicle's numbers: "Station.Row1.Driver.Temperature"
     Q_INVOKABLE void turn(const QString& climate, double value) { car_->hand("Vehicle.Cabin.HVAC." + climate.toStdString(), float(value)); }
     Q_INVOKABLE double says(const QString& climate) const;
+    // What State Management says of the car, in Cabin.Motion: parked, until something else is said here.
+    Q_INVOKABLE void stand(int motion) { stands_ = motion; if (cabinService_) cabinService_->stand(system_cabin_management_CabinMotion(motion)); }
     Q_INVOKABLE void reset();       // the car as it was, and the climate as at its first start
 
     // The services, connected: to this car itself, or through `connect`.
@@ -74,5 +76,6 @@ private:
     std::unique_ptr<climate::Climate> climateService_;
     std::unique_ptr<cabin::Service> cabinService_;
     Model climate_, cabin_;
+    int stands_ = 1;
     QTimer timer_, look_;
 };

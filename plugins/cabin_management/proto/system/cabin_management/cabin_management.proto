@@ -34,6 +34,13 @@ enum CabinPhase {
     CabinPhase_CABIN_NOT_DONE = 3;
 }
 
+enum CabinMotion {
+    CabinMotion_CABIN_MOTION_NOT_KNOWN = 0;
+    CabinMotion_CABIN_PARKED = 1;
+    CabinMotion_CABIN_READY = 2;
+    CabinMotion_CABIN_DRIVES = 3;
+}
+
 message CabinCar {
     bool driver_right = 1;
     repeated float left_window = 2;
@@ -99,6 +106,7 @@ message CabinState {
     uint32 can_driver = 8;
     uint32 can_passenger = 9;
     repeated CabinRequest requests = 10;
+    CabinMotion motion = 11;
 }
 
 message CabinNow {

@@ -247,6 +247,8 @@ Item {
             tryVerify(() => now.request(P.Locks).phase === 0); tap(view, "door9"); wait(500); compare(now.body.trunk, false)      // it is locked
             tap(view, "door10"); tryVerify(() => now.body.trunkLocked === false); tryVerify(() => now.request(P.Locks).phase === 0)
             tap(view, "door9"); tryVerify(() => now.body.trunk); tap(view, "door8"); tryVerify(() => now.body.hood)
+            Car.stand(3); tryVerify(() => !now.can(P.Trunk)); verify(at("why").visible); tap(view, "door9"); tap(view, "door10"); wait(500); verify(now.body.trunk); compare(now.body.trunkLocked, false)
+            verify(now.can(P.LeftWindow)); Car.stand(1); tryVerify(() => now.can(P.Trunk)); verify(!at("why").visible)
             Car.ways = Car.Refuses; tap(view, "door5"); tryVerify(() => now.request(P.FrontRightDoor).phase === P.Refused); compare(now.body.frontRightDoor, false)
             Car.ways = Car.Away; tryVerify(() => !now.can(P.Hood)); tap(view, "door8"); compare(now.request(P.Hood).phase, 0)
         }

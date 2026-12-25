@@ -83,12 +83,19 @@ Item {
         Leaf { x: 112; near: true; open: root.body.frontLeftDoor }
         Leaf { x: 174; near: true; open: root.body.rearLeftDoor }
     }
+    Text { // why nothing can be asked
+        objectName: "why"
+        visible: !!root.cabin && root.cabin.here && root.cabin.motion !== Cabin.Parked
+        x: hood.x; y: hood.y + hood.height + 8; width: hood.width
+        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#ffd9a8"; font { family: "Montserrat"; pixelSize: 12 }
+        text: root.cabin?.motion === Cabin.Drives ? qsTr("Only shown while the car moves") : root.cabin?.motion === Cabin.Ready ? qsTr("Only shown until the car is parked") : qsTr("Only shown: not known whether the car is parked")
+    }
     readonly property real half: Math.min(190, (middle - 12) / 2)
     Key { x: root.width / 2 - width - 6; y: 0; width: root.half; name: qsTr("Front right"); part: Cabin.FrontRightDoor; open: root.body.frontRightDoor; shut: root.body.frontRightLocked ?? false }
     Key { x: root.width / 2 + 6; y: 0; width: root.half; name: qsTr("Rear right"); part: Cabin.RearRightDoor; open: root.body.rearRightDoor; shut: root.body.rearRightLocked ?? false }
     Key { x: root.width / 2 - width - 6; y: root.height - height; width: root.half; name: qsTr("Front left"); part: Cabin.FrontLeftDoor; open: root.body.frontLeftDoor; shut: root.body.frontLeftLocked ?? false }
     Key { x: root.width / 2 + 6; y: root.height - height; width: root.half; name: qsTr("Rear left"); part: Cabin.RearLeftDoor; open: root.body.rearLeftDoor; shut: root.body.rearLeftLocked ?? false }
-    Key { x: root.width / 2 - root.middle / 2 - 8 - width; anchors.verticalCenter: parent.verticalCenter; width: root.side; name: qsTr("Hood"); part: Cabin.Hood; open: root.body.hood }
+    Key { id: hood; x: root.width / 2 - root.middle / 2 - 8 - width; anchors.verticalCenter: parent.verticalCenter; width: root.side; name: qsTr("Hood"); part: Cabin.Hood; open: root.body.hood }
     Key { x: root.width / 2 + root.middle / 2 + 8; anchors.verticalCenter: parent.verticalCenter; width: root.side; name: qsTr("Trunk"); part: Cabin.Trunk; open: root.body.trunk; shut: root.body.trunkLocked ?? false }
     Key { // the locks: of what is partly locked, the first press locks the rest
         x: car.x + car.width / 2 + 26 * car.scale - width / 2; anchors.verticalCenter: parent.verticalCenter; width: 92

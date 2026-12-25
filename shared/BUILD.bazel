@@ -24,3 +24,13 @@ cc_library(
     hdrs = ["cabin_map.h"],
     includes = ["."],
 )
+
+# Whether the car is parked: Theia's State Management, asked by the plugin's process.
+cc_library(
+    name = "stand",
+    srcs = ["stand.cc"],
+    hdrs = ["stand.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra", "-Wno-unused-parameter"],
+    includes = ["."],
+    deps = ["@pero_theia//platform/proto:platform_protos", "@pero_theia//platform/runtime:runtime"],
+)

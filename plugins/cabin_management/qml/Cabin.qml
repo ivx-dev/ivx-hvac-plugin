@@ -10,6 +10,8 @@ QtObject {
     readonly property LiveCar car: LiveCar { report: root.now.car ?? ({}) }
     readonly property LiveSeat driver: LiveSeat { report: root.now.driver ?? ({}) }
     readonly property LiveSeat passenger: LiveSeat { report: root.now.passenger ?? ({}) }
+    enum Motion { MotionNotKnown, Parked, Ready, Drives }
+    readonly property int motion: now.motion ?? Cabin.MotionNotKnown     // doors, trunk, hood and locks: only while it is parked
     readonly property var body: now.body ?? ({})        // open or not, locked or not; what is not known has no entry
     enum Part { None, LeftWindow, RightWindow, Roof, FrontLeftDoor, FrontRightDoor, RearLeftDoor, RearRightDoor, Hood, Trunk, Locks,
                 Slide }      // CabinPart

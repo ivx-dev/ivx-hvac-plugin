@@ -5,7 +5,11 @@ doors, trunk and hood, and their locks. A seat goes back and forward from here, 
 touched; the rest of it has controls at the seat and is only shown. So are wipers, mirrors, lamps and seat heating.
 
 A window, a door, the trunk or the hood is shut by its one-shot switch and never by writing a place, because the car's protection
-against a trapped hand works on the switch; the roof goes by its switch both ways. A locked door or trunk is not opened. No other condition is built in: the vehicle and its tokens have the last word.
+against a trapped hand works on the switch; the roof goes by its switch both ways.
+
+While the car moves, doors, trunk and locks can be changed by the car's own controls only and are read-only here: the owner's rule. The
+hood is held to it as well, and so is a car that stands ready to drive, or of which it is not known. Theia's State Management says so
+(`shared/stand.h`); the speed is not read. Windows, roof and seats have no such condition. A locked door or trunk is not opened. The vehicle and its tokens have the last word.
 
 | Written by hand | What |
 |---|---|

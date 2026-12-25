@@ -25,6 +25,8 @@ int main(int argc, char** argv) {
 
     const auto move = [&](const char* what) { return core->ask(QString("call cabin-management move ") + what); };
     CHECK(move(R"({"part":8,"to":100})") == R"({"done":false})" && move(R"({"part":77,"to":1})") == R"({"done":false})" && move(R"({"part":9,"to":100})") == R"({"done":false})");
+    CHECK(core->see("cabin-management")["state"].toObject()["motion"].toInt(-1) == 0);      // no State Management runs here: not known, so no door
+    CHECK(move(R"({"part":7,"to":0})") == R"({"done":false})" && move(R"({"part":10,"to":0})") == R"({"done":false})");
     const auto said = move(R"({"part":1,"to":30})");        // nobody in this vehicle moves a window: no at once, or refused
     CHECK(said == R"({"done":false})" || Rig::wait([&] { return of("requests")["0.1"].toObject()["phase"] == 2; }, 5000));
     CHECK(of("car")["leftWindow"] == 0);

@@ -18,12 +18,14 @@ constexpr int Moving = 1, Refused = 2, NotDone = 3;
 
 static const std::string Door = "Vehicle.Cabin.Door.", Roof = "Vehicle.Cabin.Sunroof.", Seat = "Vehicle.Cabin.Seat.Row1.";
 
+enum { NOT_KNOWN, PARKED, READY, DRIVES };
 struct Bench {
     std::shared_ptr<vehicle::SimCar> car = std::make_shared<vehicle::SimCar>(vehicle::rowsOf(cabin::rows()));
     Service::Time now = std::chrono::steady_clock::now();
     Service cabin{[this](std::vector<vehicle::Row> rows) { return std::make_unique<vehicle::SimLink>(car, rows); }, false};
 
-    Bench() { pass(100); }
+    Bench() { stand(PARKED); pass(100); }
+    void stand(int motion) { cabin.stand(system_cabin_management_CabinMotion(motion)); }
     void pass(int ms) { for (; ms > 0; ms -= 100) now += 100ms, car->tick(now + 1h), cabin.look(now); }   // what is asked is stamped by the real clock
     Answer move(system_cabin_management_CabinPart part, float to, system_cabin_management_CabinWho who = WHO(NOBODY)) { return cabin.move({part, who, to, false}, now); }
     Answer stop(system_cabin_management_CabinPart part) { return cabin.move({part, WHO(NOBODY), 0, true}, now); }
@@ -126,6 +128,32 @@ static void shutting() {
     }
 }
 
+// The owner's rule: doors, trunk and locks only while the car does not move. The hood, and a car that is ready or not known: as if it did.
+static void driving() {
+    Bench b;
+    const uint32_t held = 0x7f0;
+    CHECK(int(b.is().motion) == PARKED && (b.is().can & held) == held);
+    CHECK(b.move(PART(TRUNK), 100) == Answer::Ok); b.pass(600);
+    const auto nothing = [&] {
+        const auto before = b.car->log().size();
+        for (int part = PART(FRONT_LEFT_DOOR); part <= PART(LOCKS); ++part) for (const float to : {0.f, 100.f}) if (b.move(system_cabin_management_CabinPart(part), to) != Answer::Refused) return false;
+        b.pass(300);
+        return b.car->log().size() == before && !(b.is().can & held);
+    };
+    b.stand(DRIVES); b.pass(100); CHECK(int(b.is().motion) == DRIVES && nothing() && b.is().body.trunk[0]);
+    // what the car's own controls do is shown, and windows, roof and seats go on
+    b.hand(Door + "Row1.DriverSide.IsLocked", 1); b.pass(100); CHECK(b.is().body.front_left_locked[0]);
+    CHECK(b.move(PART(LEFT_WINDOW), 50) == Answer::Ok && b.move(PART(ROOF), 100) == Answer::Ok && b.move(PART(SLIDE), 60, WHO(DRIVER)) == Answer::Ok); b.pass(5000); CHECK(!b.is().requests_count && b.is().car.left_window[0] == 50);
+    b.stand(READY); b.pass(100); CHECK(nothing());
+    b.stand(NOT_KNOWN); b.pass(100); CHECK(nothing());
+    b.stand(PARKED); b.pass(100); CHECK(b.move(PART(TRUNK), 0) == Answer::Ok); b.pass(1500); CHECK(!b.is().body.trunk[0]);
+    // it starts while a door that was being shut waits to be opened again: that is not sent any more
+    Bench c;
+    CHECK(c.move(PART(HOOD), 100) == Answer::Ok); c.pass(600); CHECK(c.move(PART(HOOD), 0) == Answer::Ok && c.move(PART(HOOD), 100) == Answer::Ok);
+    c.stand(DRIVES); const auto opened = [&] { int n = 0; for (const auto& [path, value] : c.car->log()) n += path == "Vehicle.Body.Hood.IsOpen"; return n; };
+    c.pass(3000); CHECK(opened() == 1 && !c.is().requests_count);
+}
+
 static void failing() {
     Bench b;
     const std::string left = Door + "Row1.DriverSide.Window.Position";
@@ -147,6 +175,7 @@ int main() {
     doors();
     seats();
     shutting();
+    driving();
     failing();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;

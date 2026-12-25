@@ -76,6 +76,8 @@ enum CabinPhase {
     CABIN_NOT_DONE = 3      // taken, and it stands still before its end; for some seconds
 }
 message CabinRequest { CabinPart part  CabinWho seat  CabinPhase phase  float to }
+// What State Management says of the car. The doors, trunk, hood and locks can be asked for while it is parked, and else only be seen.
+enum CabinMotion { CABIN_MOTION_NOT_KNOWN = 0  CABIN_PARKED = 1  CABIN_READY = 2  CABIN_DRIVES = 3 }
 message CabinState {
     PluginStamp stamp
     bool stand_in           // not read of a real vehicle: a test's, or the emulator's
@@ -87,6 +89,7 @@ message CabinState {
     uint32 can_driver
     uint32 can_passenger
     repeated CabinRequest requests [max_count:16]       // those that do not stand still
+    CabinMotion motion
 }
 message CabinNow { }
 message CabinMove {

@@ -15,8 +15,10 @@ namespace {
 namespace rt = ::theia::runtime;
 using cabin::Service;
 
+static_assert(int(vehicle::Stand::Parked) == system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED && int(vehicle::Stand::Driving) == system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES);
 auto now() { return std::chrono::steady_clock::now(); }
 void tell(CabinManagementPlugin& node, CabinManagementPluginState& s) {
+    s.cabin->stand(static_cast<system_cabin_management_CabinMotion>(s.stands.load()));      // in the same order
     if (s.told->changes(s.cabin->state())) node.broadcast_events_cabin_state(s.told->now());
 }
 
@@ -30,6 +32,7 @@ void CabinManagementPlugin::init(CabinManagementPluginState& s) {
     if (!vehicle) log().warn("no Databroker is named (IVX_VEHICLE_BROKER): nothing is known of the cabin");
     s.cabin = std::make_unique<cabin::Service>(vehicle, vehicle::isReal());
     s.core = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Core, ivx::plugin::Identity{tipc_instance(), "cabin-management", start, "0.1.0", ivx::plugin::Model});
+    s.watch = std::make_unique<vehicle::StandWatch>([&s](vehicle::Stand now) { s.stands = now; });
     rt::post_info(*this, "look");
 }
 
@@ -46,6 +49,7 @@ void CabinManagementPlugin::handle_info(const char* info, CabinManagementPluginS
 
 CabinState CabinManagementPlugin::handle_call(const CabinNow&, CabinManagementPluginState& s) { return s.told->now(); }
 CabinAnswer CabinManagementPlugin::handle_call(const CabinMove& m, CabinManagementPluginState& s) {
+    s.cabin->stand(static_cast<system_cabin_management_CabinMotion>(s.stands.load()));
     const auto done = s.cabin->move(m, now());
     tell(*this, s);
     CabinAnswer out{};

@@ -54,6 +54,7 @@ Car::Car(QObject* parent) : QObject(parent), car_(std::make_shared<vehicle::SimC
 
 void Car::reset() {
     setWays(Obeys);
+    stand(1);
     for (size_t i = 0; i < car_->size(); ++i) car_->unknown(car_->row(i).path, false), car_->hand(car_->row(i).path, 0.f, true);
     for (const char* who : {"Driver", "Passenger"}) {
         const QString station = QStringLiteral("Station.Row1.%1.").arg(who);
@@ -71,6 +72,7 @@ void Car::reset() {
 }
 
 void Car::set(const QString& name, const QVariant& value, bool at_once) {
+    if (name == "motion") return stand(value.toInt());
     using vehicle::Of, vehicle::Side;
     const auto parts = name.split('.');
     const auto of = parts.size() < 2 ? Of::Car : parts[0] == "driver" ? Of::Driver : Of::Passenger;
@@ -98,6 +100,7 @@ void Car::drive(vehicle::Connect connect, const std::string& store) {
     climateService_.reset();    // the one before writes to the same file
     climateService_ = std::make_unique<climate::Climate>(connect_, store, false);
     if (!cabinService_) cabinService_ = std::make_unique<cabin::Service>(connect_, false);
+    stand(stands_);
     climateService_->look(now());
     cabinService_->look(now());
     climate_.look();

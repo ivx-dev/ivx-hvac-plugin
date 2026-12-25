@@ -18,10 +18,11 @@ std::vector<vehicle::Shown> rows();
 class Service {
 public:
     using Time = std::chrono::steady_clock::time_point;
-    enum class Answer { Ok, Invalid, Refused };             // Refused: nobody lets us, it is locked, or not known where it stands
+    enum class Answer { Ok, Invalid, Refused };             // Refused: nobody lets us, it is locked, the car is not parked, or not known where it stands
     Service(const vehicle::Connect& connect, bool real);    // no `connect`: nothing is known
     ~Service();
     void look(Time now);
+    void stand(system_cabin_management_CabinMotion now);    // what State Management says; until then not known
     Answer move(const system_cabin_management_CabinMove& m, Time now);
     system_cabin_management_CabinState state() const;       // without a stamp
 
