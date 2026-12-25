@@ -88,6 +88,7 @@ class Comfort {
 public:
     explicit Comfort(const Vehicle& vehicle) : vehicle_(vehicle) {}
     const Automatic& now() const { return now_; }
+    void restore(const Automatic& was) { now_ = was; }
     void begin(const State&, double cabin, double now);     // at once, as AUTO is pressed
     void step(const State&, double cabin, double now);      // every 5 s
 private:

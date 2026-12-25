@@ -3,6 +3,7 @@ import QtTest
 import Climate
 import ClimateHost
 import CabinScene
+import Cabin as CabinPlugin
 
 // A finger on the views: what it does to the presenter's state, and what the view then shows.
 Item {
@@ -14,6 +15,9 @@ Item {
     Component { id: car; CarState {} }
     Component { id: seat; SeatState {} }
     Component { id: seats; SeatView { height: 400 } }
+    Component { id: live; LiveCar {} }
+    Component { id: liveSeat; LiveSeat {} }
+    Component { id: cabinCard; CabinPlugin.CollapsedView {} }
     Component { id: collapsed; CollapsedView {} }
     Component { id: left; Encoder { TemperatureDial {} } }
     Component { id: right; Encoder { FanDial {} } }
@@ -22,7 +26,7 @@ Item {
         name: "Views"
         when: windowShown
         function init() {
-            Presenter.reset()
+            Car.reset(); Presenter.reset()
             Presenter.setTemperature(null, 22); Presenter.setFan(null, 3); Presenter.setAir(null, Presenter.Face)
         }
         function keys(item, test, found = []) {
@@ -172,6 +176,51 @@ Item {
             mouseClick(fans[1]); verify(p.power); compare(p.left.fan, 3)        // the first press only wakes it
             mouseClick(fans[1]); compare(p.left.fan, 4)
             tap("SYNC"); mouseClick(plus[1]); verify(!p.sync); compare(p.right.temperature, 22.5); compare(p.left.temperature, 22)
+        }
+        // what is asked is on its way until the car reports it; what it refuses is taken back, and said
+        function test_asked_and_refused() {
+            const view = createTemporaryObject(expanded, root, {width: 1280}), p = Presenter
+            const plus = keys(view, k => k.glyph === "plus")[0], notice = () => all(view, i => i.text === p.notice && p.notice !== "").length
+            mouseClick(plus); compare(p.left.temperatureIs, Presenter.OnItsWay); compare(p.left.temperature, 22.5)
+            tryCompare(p.left, "temperatureIs", Presenter.Reported, 1000); compare(p.left.temperature, 22.5); compare(p.notice, "")
+            Car.ways = Car.Refuses
+            mouseClick(plus); tryCompare(p.left, "temperature", 22.5, 1000); verify(p.notice.includes("temperature")); compare(notice(), 1)
+            tryCompare(p, "notice", "", 5000)
+            Car.ways = Car.Silent
+            mouseClick(keys(view, k => k.glyph === "front")[0])
+            tryVerify(() => p.maxDefrost && p.notice.startsWith("Front defrost is not complete"), 8000)
+        }
+        function test_a_hand_in_the_car() {
+            const p = Presenter
+            p.toggleMaxCooling(); tryCompare(p.left, "temperatureIs", Presenter.Reported, 1000)
+            Car.turn("Station.Row1.Driver.Temperature", 20); tryCompare(p, "maxCooling", false, 1000)
+            compare(p.left.temperature, 20); compare(p.left.fan, 3)
+        }
+        function test_a_car_that_is_away() {
+            const view = createTemporaryObject(expanded, root, {width: 1280}), p = Presenter
+            Car.ways = Car.Away
+            tryCompare(p, "powerIs", Presenter.NotKnown, 1000); compare(p.notice, "The car does not answer")
+            compare(all(view, i => i.text === "–").length, 2)
+            p.togglePower(); verify(p.power)
+            Car.ways = Car.Obeys; tryCompare(p, "powerIs", Presenter.Reported, 1000); compare(p.notice, ""); compare(p.left.temperature, 22)
+        }
+        function test_the_cabin_as_reported() {
+            const state = createTemporaryObject(live, root), driver = createTemporaryObject(liveSeat, root), passenger = createTemporaryObject(liveSeat, root)
+            verify(isNaN(state.leftWindow))
+            CabinReport.car = state; CabinReport.driver = driver; CabinReport.passenger = passenger
+            compare(state.leftWindow, 0); compare(state.unknown.length, 0); fuzzyCompare(driver.slide, 50, 0.5); verify(isNaN(driver.cushion))
+            const card = createTemporaryObject(cabinCard, root, {car: state, driver: driver, passenger: passenger})
+            compare(card.words, "All closed")
+            Car.set("leftWindow", 60, true); tryCompare(state, "leftWindow", 60, 4000); compare(card.words, "Left window open")
+            Car.set("driver.recline", 80, true); tryVerify(() => Math.abs(driver.recline - 80) < 1, 4000)
+            Car.set("driver.heatingCooling", -50); tryCompare(driver, "ventilation", 50); compare(driver.heating, 0)
+            CabinReport.driverRight = true; tryCompare(state, "rightWindow", 60, 4000); compare(state.leftWindow, 0); CabinReport.driverRight = false
+            tryCompare(state, "leftWindow", 60, 4000)
+            Car.set("leftWindow", NaN); tryVerify(() => isNaN(state.leftWindow)); compare(card.words, "Not known"); verify(state.unknown.includes("leftWindow"))
+            Car.ways = Car.Away; tryVerify(() => state.unknown.includes("wiping") && isNaN(driver.slide))
+            for (const w of [215, 300, 445, 894]) { card.width = w; for (const t of all(card, i => i.text !== undefined)) verify(t.x > 0 && t.x + t.width < w, w) }
+            card.destroy(); wait(0)
+            CabinReport.car = null; CabinReport.driver = null; CabinReport.passenger = null
         }
         function test_both_keep_their_difference() {
             const view = createTemporaryObject(simple, root)

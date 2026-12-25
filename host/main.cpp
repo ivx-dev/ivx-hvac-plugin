@@ -1,11 +1,16 @@
 // The host application: the view on the build machine, outside any image (--help).
 // --grab runs for --seconds, prints frames a second and processor load, saves the picture and ends.
+#include "kuksa.h"
+#include "kuksa_car.h"
+#include "stand_in.h"
+
 #include <QCommandLineParser>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QTemporaryFile>
 #include <QTimer>
 #include <ctime>
 #include <cstdio>
@@ -22,11 +27,15 @@ int main(int argc, char** argv) {
                      {"width", "of the plugin's place: 455, 640, 910, 1280 in the pane, 439, 894 under the tabs", "px", "1280"},
                      {"height", "of it: 400 in the pane, 326 under the tabs", "px", "400"},
                      {"state", "what the simulated car reports, as \"leftWindow=60 wiping=1 driver.recline=80\"", "list"},
+                     {"databroker", "the simulated car stands behind this KUKSA Databroker, which is started", "program"},
+                     {"kuksa", "no simulated car: a Databroker that runs, without tokens or TLS", "host:port"},
+                     {"store", "the file that keeps the climate's state", "file"},
                      {"drawn", "the drawn cabin in place of the photograph of --car"},
                      {"pressed", "the encoders pressed once"},
                      {"grab", "save a picture and end", "file"}, {"seconds", "how long --grab runs", "s", "4"}});
     args.process(app);
 
+    std::unique_ptr<vehicle::KuksaCar> kuksa;     // ends after the presenters
     QQmlApplicationEngine engine;
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     const QString cabin = QStringLiteral(CABINS "/%1").arg(args.value("car"));
@@ -34,6 +43,16 @@ int main(int argc, char** argv) {
                                  {"startDirections", args.value("directions").toInt()},
                                  {"startDegrees", args.value("degrees").toDouble()}, {"state", args.value("state")}, {"photo", !args.isSet("drawn")}, {"startPressed", args.isSet("pressed")},
                                  {"cabin", QFile::exists(cabin + "/cabin.png") ? QUrl::fromLocalFile(cabin) : QUrl()}});
+    auto* car = engine.singletonInstance<Car*>("ClimateHost", "Car");
+    QTemporaryFile token;       // the Broker asks for nothing without one
+    vehicle::Connect connect;
+    if (args.isSet("databroker")) {
+        kuksa = std::make_unique<vehicle::KuksaCar>(car->car(), args.value("databroker").toStdString());
+        connect = vehicle::kuksa({kuksa->address(), {}, {}, {}, kuksa->token()});
+    } else if (args.isSet("kuksa") && token.open() && token.write("none") && token.flush()) {
+        connect = vehicle::kuksa({args.value("kuksa").toStdString(), {}, {}, {}, token.fileName().toStdString()});
+    }
+    car->drive(&engine, connect, args.value("store"));
     engine.loadFromModule("ClimateHost", "Main");
     if (engine.rootObjects().isEmpty()) return 1;
 

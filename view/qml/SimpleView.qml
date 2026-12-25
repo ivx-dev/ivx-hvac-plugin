@@ -16,7 +16,7 @@ Item {
             GradientStop { position: 1; color: Autumn.ground }
         }
     }
-    AirClock { id: airClock; fan: root.p.left.fan; blowing: root.p.power }
+    AirClock { id: airClock; fan: root.p.left.fan; blowing: root.p.left.on }
     AirStream { // behind the number, faint, across the whole width
         clock: airClock; temperature: root.p.left.temperature
         readonly property real w: root.width
@@ -34,6 +34,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             size: root.wide ? 58 : 46; width: Math.min(root.column, root.wide ? 320 : 270)
             value: root.p.left.temperature.toFixed(1) + "°"
+            how: root.p.left.temperatureIs
             onStep: by => root.p.stepTemperature(null, by)
         }
         Track {
@@ -49,16 +50,16 @@ Item {
         width: root.column
         spacing: temperature_.spacing
         FanBar {
-            width: parent.width; value: root.p.left.fan; steps: root.p.maxFan; on: root.p.power
+            width: parent.width; value: root.p.left.fan; steps: root.p.maxFan; on: root.p.left.on; how: root.p.left.fanIs
             onChosen: step => root.p.setFan(null, step)
             onStep: by => root.p.stepFan(null, by)
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: (root.column - 3 * 84) / 3
-            Key { glyph: "power"; glyphSize: 32; active: root.p.power; onPressed: root.p.togglePower() }
-            Key { glyph: "front"; active: root.p.maxDefrost; onPressed: root.p.toggleMaxDefrost() }
-            Key { glyph: "rear"; active: root.p.rearDefrost; onPressed: root.p.toggleRearDefrost() }
+            Key { glyph: "power"; glyphSize: 32; active: root.p.power; how: root.p.powerIs; onPressed: root.p.togglePower() }
+            Key { glyph: "front"; active: root.p.maxDefrost; how: root.p.powerIs; onPressed: root.p.toggleMaxDefrost() }
+            Key { glyph: "rear"; active: root.p.rearDefrost; how: root.p.rearIs; onPressed: root.p.toggleRearDefrost() }
         }
     }
 }

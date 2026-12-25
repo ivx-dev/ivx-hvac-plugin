@@ -44,7 +44,7 @@ Item {
                     required property Zone modelData
                     readonly property Zone zone: modelData
                     anchors.fill: parent
-                    AirClock { id: airClock; fan: side.zone.fan; blowing: root.p.power }
+                    AirClock { id: airClock; fan: side.zone.fan; blowing: side.zone.on }
                     Repeater {
                         model: root.streams
                         AirStream {
@@ -94,7 +94,7 @@ Item {
                 Key {
                     required property var modelData
                     width: root.zone / 3; glyph: modelData.glyph; flipped: panel.turned
-                    active: (panel.zone.air & modelData.bit) !== 0
+                    active: (panel.zone.air & modelData.bit) !== 0; how: panel.zone.airIs
                     onPressed: Presenter.toggleAir(panel.zone, modelData.bit)
                 }
             }
@@ -102,11 +102,12 @@ Item {
         Stepper {
             width: parent.width
             value: panel.zone.temperature <= Presenter.minTemperature ? "LOW" : panel.zone.temperature >= Presenter.maxTemperature ? "HIGH" : panel.zone.temperature.toFixed(1) + "°"
+            how: panel.zone.temperatureIs
             onStep: by => Presenter.stepTemperature(panel.zone, by)
         }
         FanBar {
             width: parent.width
-            value: panel.zone.fan; steps: Presenter.maxFan; on: Presenter.power
+            value: panel.zone.fan; steps: Presenter.maxFan; on: panel.zone.on; how: panel.zone.fanIs
             onChosen: step => Presenter.setFan(panel.zone, step)
             onStep: by => Presenter.stepFan(panel.zone, by)
         }
@@ -118,13 +119,13 @@ Item {
         objectName: "modes"
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 12 }
         ground: root.ground
-        Key { glyph: "power"; glyphSize: 32; active: root.p.power; onPressed: root.p.togglePower() }
-        Key { text: "AC"; active: root.p.cooling; onPressed: root.p.toggleCooling() }
-        Key { text: "AC"; small: "MAX"; active: root.p.maxCooling; onPressed: root.p.toggleMaxCooling() }
-        Key { glyph: "front"; active: root.p.maxDefrost; onPressed: root.p.toggleMaxDefrost() }
-        Key { glyph: "rear"; active: root.p.rearDefrost; onPressed: root.p.toggleRearDefrost() }
-        Key { glyph: "recirculation"; glyphSize: 44; active: root.p.recirculation; onPressed: root.p.toggleRecirculation() }
-        Key { text: "AUTO"; active: root.p.automatic; onPressed: root.p.toggleAutomatic() }
-        Key { text: "SYNC"; active: root.p.sync; onPressed: root.p.toggleSync() }
+        Key { glyph: "power"; glyphSize: 32; active: root.p.power; how: root.p.powerIs; onPressed: root.p.togglePower() }
+        Key { text: "AC"; active: root.p.cooling; how: root.p.coolingIs; onPressed: root.p.toggleCooling() }
+        Key { text: "AC"; small: "MAX"; active: root.p.maxCooling; how: root.p.powerIs; onPressed: root.p.toggleMaxCooling() }
+        Key { glyph: "front"; active: root.p.maxDefrost; how: root.p.powerIs; onPressed: root.p.toggleMaxDefrost() }
+        Key { glyph: "rear"; active: root.p.rearDefrost; how: root.p.rearIs; onPressed: root.p.toggleRearDefrost() }
+        Key { glyph: "recirculation"; glyphSize: 44; active: root.p.recirculation; how: root.p.recirculationIs; onPressed: root.p.toggleRecirculation() }
+        Key { text: "AUTO"; active: root.p.automatic; how: root.p.powerIs; onPressed: root.p.toggleAutomatic() }
+        Key { text: "SYNC"; active: root.p.sync; how: root.p.powerIs; onPressed: root.p.toggleSync() }
     }
 }

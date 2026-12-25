@@ -6,6 +6,7 @@ Item {
     property int value
     property int steps: 7
     property bool on: true
+    property int how: 0
     signal chosen(int step)
     signal step(int by)
     implicitWidth: 236
@@ -14,6 +15,8 @@ Item {
     Key { id: more; anchors.right: parent.right; width: 50; height: parent.height; lined: false; glyph: "fan"; glyphSize: 33; onPressed: root.step(1) }
     Item {
         id: bar
+        opacity: [1, 0.55, 0.3][root.how]
+        Behavior on opacity { NumberAnimation { duration: 180 } }
         anchors { left: less.right; right: more.left; leftMargin: 2; rightMargin: 4; top: parent.top; bottom: parent.bottom }
         Repeater {
             model: root.steps
@@ -22,7 +25,7 @@ Item {
                 x: index * bar.width / root.steps; width: bar.width / root.steps - 3
                 anchors.verticalCenter: parent.verticalCenter
                 height: 3 + index * 7 / Math.max(1, root.steps - 1); radius: 1
-                color: root.on && index < root.value ? Autumn.step(index / Math.max(1, root.steps - 1)) : Autumn.rail
+                color: root.on && root.how !== 2 && index < root.value ? Autumn.step(index / Math.max(1, root.steps - 1)) : Autumn.rail
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
         }

@@ -16,7 +16,7 @@ Item {
             required property Zone modelData
             anchors.fill: parent
             readonly property real middle: root.width / 2
-            AirClock { id: airClock; fan: side.modelData.fan; blowing: Presenter.power }
+            AirClock { id: airClock; fan: side.modelData.fan; blowing: side.modelData.on }
             AirStream { // from the middle to its number, where there is room for it
                 on: side.middle > 150
                 readonly property real far: Math.max(20, side.middle - 90)
@@ -27,7 +27,7 @@ Item {
             Text {
                 x: side.index ? parent.width - width - root.margin : root.margin
                 anchors.verticalCenter: parent.verticalCenter
-                text: side.modelData.temperature.toFixed(1) + "°"
+                text: side.modelData.temperatureIs === Presenter.NotKnown ? "–" : side.modelData.temperature.toFixed(1) + "°"
                 color: Presenter.power ? Autumn.text : Autumn.dim
                 font { family: "Montserrat"; pixelSize: root.width < 300 ? 26 : 30; weight: Font.Medium }
             }

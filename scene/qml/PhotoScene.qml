@@ -67,6 +67,7 @@ Item {
         Item { // the wipers, behind all that stands before the glass
             id: wipers
             property real angle: 0
+            opacity: root.car.unknown.includes("wiping") ? 0.35 : 1
             anchors.fill: parent
             SequentialAnimation on angle {
                 running: root.visible && root.ready && root.car.wiping
@@ -100,6 +101,7 @@ Item {
             property real open
             property bool folded
             property bool heating
+            property bool mirrorKnown: true
             readonly property bool known: !isNaN(open)
             readonly property real part: known ? Math.max(0, Math.min(1, open / 100)) : 0
             width: 1284; height: 481
@@ -126,6 +128,7 @@ Item {
                 id: mirror
                 source: root.piece("mirror")
                 x: 1031; y: 156 - height; width: 86; height: width * 134 / 288
+                opacity: side.mirrorKnown ? 1 : 0.35
                 Piece { // seen through the photograph's grey, so stronger than it is meant
                     anchors.fill: parent; source: root.piece("heat")
                     opacity: side.heating ? 1 : 0
@@ -134,8 +137,8 @@ Item {
                 transform: Scale { origin.x: 4; xScale: side.folded ? 0.42 : 1; Behavior on xScale { NumberAnimation { duration: 1100; easing.type: Easing.InOutQuad } } }
             }
         }
-        Side { open: root.car.rightWindow; folded: root.car.rightMirrorFolded; heating: root.car.mirrorHeating }
-        Side { open: root.car.leftWindow; folded: root.car.leftMirrorFolded; heating: root.car.mirrorHeating; transform: Scale { origin.x: 642; xScale: -1 } }
+        Side { open: root.car.rightWindow; folded: root.car.rightMirrorFolded; mirrorKnown: !root.car.unknown.includes("rightMirrorFolded"); heating: root.car.mirrorHeating }
+        Side { open: root.car.leftWindow; folded: root.car.leftMirrorFolded; mirrorKnown: !root.car.unknown.includes("leftMirrorFolded"); heating: root.car.mirrorHeating; transform: Scale { origin.x: 642; xScale: -1 } }
     }
     MultiEffect { // all of it in her light: warm, and no blacker than her ground
         anchors.fill: parent
@@ -150,7 +153,7 @@ Item {
     // --- light has its own colour
     Item {
         id: ambient
-        property real lit: root.car.ambientOn ? 0.25 + 0.75 * root.car.ambientLevel : 0
+        property real lit: root.car.ambientOn ? 0.25 + 0.75 * (root.car.ambientLevel || 0) : 0
         Behavior on lit { NumberAnimation { duration: 600 } }
         anchors.fill: parent
         visible: lit > 0

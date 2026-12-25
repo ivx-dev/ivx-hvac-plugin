@@ -13,8 +13,9 @@ QtObject {
     property real lumbarHeight: 50
     property real lumbar: 30            // how far it stands out
     property real headrest: NaN
-    property real heating: 0
-    property real ventilation: 0
+    property real heatingCooling: 0     // -100 the coolest, 100 the warmest
+    property real heating: Math.max(0, heatingCooling) || 0
+    property real ventilation: Math.max(0, -heatingCooling) || 0
     property int memory: 0              // the place that is recalled or saved now; 0: none
     property bool saving: false
     property bool easyEntry: false      // it makes room for getting in or out
