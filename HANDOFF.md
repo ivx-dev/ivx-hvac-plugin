@@ -71,17 +71,18 @@ Whatever can trap a hand is shut by its one-shot switch only, never by writing a
 
 ## 5. Try it in the guest
 
-1. Both cards are on Home, and both views open in the pane, under the tabs and over the middle. Nothing but the photographed cabin.
+1. Both cards are on Home, and both views open in the pane, under the tabs and over the middle. Over the middle, Climate shows the photographed cabin and not the drawn one.
 2. Climate: temperature, fan and air of both sides, AC, AC MAX, front and rear defrost, recirculation, AUTO, SYNC. A value changed at the car's
    side is shown within a second. Restart the process: what was set is there again.
 3. Cabin, parked: windows, roof (tilt, close, open, stop), each door, trunk, hood, lock and unlock.
 4. Cabin, driving: door, trunk, hood and lock keys are grey, with the reason; opened at the car's side they are still shown. Windows, roof and
-   seats go on. Then ready but not parked, and State Management stopped: as in 3 and 4 above.
+   seats go on. Then ready but not parked, and State Management stopped: as the table in section 3 says.
 5. A seat: touch it over the middle, turn either dial (emulator F1 F3, F5 F7): 2 of 100 a notch. A press (F2, F6) or 10 s of rest lets go, and the
    left dial is the volume again. In the pane there are no dials, only touch.
 6. Nina with the new Climate, claudia's list on s-94d243f6: "fan to 40" is answered with 43, as the car has it (seven steps); a temperature
    goes in halves; the passenger's fan can be set now; the rear is refused.
-7. Memory: neither plugin asks for more than the default bound of 64 MB. In the rig that was enough; not measured in a guest.
+7. Memory: the image bounds each process at 64 MB, since neither asks for more. Measured in the rig, in tests of up to half a minute: at most
+   13 MB for Climate and 24 MB for Cabin. The rig's own bound is 1 GB, so the image's bound itself is not tried.
 
 ## 6. Tested, and not
 
