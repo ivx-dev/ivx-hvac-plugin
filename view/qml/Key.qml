@@ -1,42 +1,48 @@
 import QtQuick
 
-// A key: white when what it stands for is on.
-Rectangle {
+// A key without a box: grey, and white when what it stands for is on; a line under it says the same.
+Item {
     id: root
     property bool active: false
-    property bool bare: false
-    property string text
+    property bool lined: true     // a key that is no switch (minus, plus) has no line and is always white
     property string glyph
     property bool flipped: false
-    property real glyphSize: 28
-    // neighbours that are on too: the corners between them go
-    property bool joinedAbove: false
-    property bool joinedBelow: false
+    property real glyphSize: 38
+    property string text
+    property string small         // a second, smaller line of the text
     signal pressed
-    implicitWidth: 92
-    implicitHeight: 54
-    radius: 14
-    topLeftRadius: joinedAbove ? 0 : radius
-    topRightRadius: joinedAbove ? 0 : radius
-    bottomLeftRadius: joinedBelow ? 0 : radius
-    bottomRightRadius: joinedBelow ? 0 : radius
-    color: active ? "white" : bare ? "transparent" : "#26ffffff"
-    border.width: touch.pressed ? 2 : 0
-    border.color: "#80ffffff"
-    Behavior on color { ColorAnimation { duration: 140 } }
-    Glyph {
-        anchors.centerIn: parent
-        visible: root.glyph !== ""
-        name: root.glyph; size: root.glyphSize; flipped: root.flipped
-        color: root.active ? "#0b1017" : "white"
+    readonly property color ink: active || !lined ? "white" : "#858d9b"
+    implicitWidth: 84
+    implicitHeight: 64
+    Item {
+        anchors { fill: parent; bottomMargin: root.lined ? 8 : 0 }
+        scale: touch.pressed ? 0.9 : 1
+        Behavior on scale { NumberAnimation { duration: 80 } }
+        Glyph {
+            anchors.centerIn: parent
+            visible: root.glyph !== ""
+            name: root.glyph; size: root.glyphSize; flipped: root.flipped; color: root.ink
+        }
+        Column {
+            anchors.centerIn: parent
+            spacing: -3
+            visible: root.text !== ""
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.text; color: root.ink; font { family: "Montserrat"; pixelSize: 21; weight: Font.DemiBold }
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: root.small !== ""
+                text: root.small; color: root.ink; font { family: "Montserrat"; pixelSize: 13; weight: Font.DemiBold }
+            }
+        }
     }
-    Text {
-        anchors.centerIn: parent
-        text: root.text
-        color: root.active ? "#0b1017" : "white"
-        font.pixelSize: 17
-        font.letterSpacing: 0.5
-        horizontalAlignment: Text.AlignHCenter
+    Rectangle {
+        visible: root.lined
+        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+        width: Math.min(62, root.width - 10); height: root.active ? 3 : 2; radius: 1.5
+        color: root.active ? "white" : "#454c5a"
     }
     MouseArea { id: touch; anchors.fill: parent; onClicked: root.pressed() }
 }

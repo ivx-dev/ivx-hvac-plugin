@@ -43,7 +43,7 @@ Window {
                 model: ["simple", "full", "rotary"]
                 Key {
                     required property string modelData
-                    width: 120; height: 40; text: modelData; active: modelData === root.view
+                    width: 120; height: 50; text: modelData; active: modelData === root.view
                     onPressed: root.view = modelData
                 }
             }

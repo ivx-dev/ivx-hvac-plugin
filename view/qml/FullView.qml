@@ -37,28 +37,22 @@ Item {
             }
         }
     }
-    component Side: Row {
+    component Side: Column {
         id: panel
         required property Zone zone
         property bool turned: false
-        layoutDirection: turned ? Qt.RightToLeft : Qt.LeftToRight
-        spacing: 14
-        Rectangle {
-            width: 76; height: 168; radius: 16; color: "#26ffffff"
-            Column {
-                Repeater {
-                    id: keys
-                    model: [{glyph: "screen", bit: Presenter.Screen}, {glyph: "face", bit: Presenter.Face}, {glyph: "floor", bit: Presenter.Floor}]
-                    Key {
-                        id: key
-                        required property var modelData
-                        required property int index
-                        function lit(i) { return active && keys.count === 3 && keys.itemAt(i)?.active === true }
-                        joinedAbove: lit(index - 1); joinedBelow: lit(index + 1)
-                        width: 76; height: 56; bare: true; glyph: modelData.glyph; glyphSize: 32; flipped: panel.turned
-                        active: (panel.zone.air & modelData.bit) !== 0
-                        onPressed: Presenter.toggleAir(panel.zone, modelData.bit)
-                    }
+        width: 236
+        spacing: 8
+        Row {
+            id: keys
+            anchors.horizontalCenter: parent.horizontalCenter
+            Repeater {
+                model: [{glyph: "screen", bit: Presenter.Screen}, {glyph: "face", bit: Presenter.Face}, {glyph: "floor", bit: Presenter.Floor}]
+                Key {
+                    required property var modelData
+                    width: 78; glyph: modelData.glyph; flipped: panel.turned
+                    active: (panel.zone.air & modelData.bit) !== 0
+                    onPressed: Presenter.toggleAir(panel.zone, modelData.bit)
                 }
             }
         }
@@ -66,23 +60,23 @@ Item {
             value: panel.zone.temperature <= Presenter.minTemperature ? "LOW" : panel.zone.temperature >= Presenter.maxTemperature ? "HIGH" : panel.zone.temperature.toFixed(1) + "°"
             onStep: by => Presenter.setTemperature(panel.zone, panel.zone.temperature + by * 0.5)
         }
-        Stepper {
-            glyph: "fan"; value: panel.zone.fan; note: Presenter.automatic ? "AUTO" : ""
-            onStep: by => Presenter.setFan(panel.zone, panel.zone.fan + by)
+        FanBar {
+            value: panel.zone.fan; steps: Presenter.maxFan; on: Presenter.power
+            onChosen: step => Presenter.setFan(panel.zone, step)
         }
     }
-    Side { x: 24; y: 96; zone: root.p.left }
-    Side { anchors { right: parent.right; rightMargin: 24 } y: 96; zone: root.p.right; turned: true }
-    Key { x: 1204; y: 18; width: 52; height: 52; glyph: "power"; active: root.p.power; onPressed: root.p.togglePower() }
+    Side { x: 24; y: 78; zone: root.p.left }
+    Side { x: 1020; y: 78; zone: root.p.right; turned: true }
     Row {
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 18 }
-        spacing: 22
-        Key { width: 170; height: 56; text: "AUTO"; active: root.p.automatic; onPressed: root.p.toggleAutomatic() }
-        Key { width: 118; height: 56; text: "SYNC"; active: root.p.sync; onPressed: root.p.toggleSync() }
-        Key { width: 118; height: 56; text: "A/C"; active: root.p.cooling; onPressed: root.p.toggleCooling() }
-        Key { width: 118; height: 56; glyph: "acmax"; glyphSize: 32; active: root.p.maxCooling; onPressed: root.p.toggleMaxCooling() }
-        Key { width: 118; height: 56; glyph: "recirculation"; glyphSize: 42; active: root.p.recirculation; onPressed: root.p.toggleRecirculation() }
-        Key { width: 118; height: 56; glyph: "front"; glyphSize: 36; active: root.p.maxDefrost; onPressed: root.p.toggleMaxDefrost() }
-        Key { width: 118; height: 56; glyph: "rear"; glyphSize: 32; active: root.p.rearDefrost; onPressed: root.p.toggleRearDefrost() }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
+        spacing: 52
+        Key { glyph: "power"; glyphSize: 32; active: root.p.power; onPressed: root.p.togglePower() }
+        Key { text: "AC"; active: root.p.cooling; onPressed: root.p.toggleCooling() }
+        Key { text: "AC"; small: "MAX"; active: root.p.maxCooling; onPressed: root.p.toggleMaxCooling() }
+        Key { glyph: "front"; active: root.p.maxDefrost; onPressed: root.p.toggleMaxDefrost() }
+        Key { glyph: "rear"; active: root.p.rearDefrost; onPressed: root.p.toggleRearDefrost() }
+        Key { glyph: "recirculation"; glyphSize: 44; active: root.p.recirculation; onPressed: root.p.toggleRecirculation() }
+        Key { text: "AUTO"; active: root.p.automatic; onPressed: root.p.toggleAutomatic() }
+        Key { text: "SYNC"; active: root.p.sync; onPressed: root.p.toggleSync() }
     }
 }

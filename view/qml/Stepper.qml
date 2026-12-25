@@ -1,26 +1,14 @@
 import QtQuick
 
-// A value between two arrows.
-Column {
+// minus, a value, plus: in one line
+Item {
     id: root
     property string value
-    property string note
-    property string glyph
+    property real size: 36
     signal step(int by)
-    Key { width: 76; height: 56; bare: true; glyph: "up"; onPressed: root.step(1) }
-    Item {
-        width: 76; height: 56
-        Row {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: root.note ? -7 : 0
-            spacing: 7
-            Glyph { visible: root.glyph !== ""; name: root.glyph; size: 22; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: root.value; color: "white"; font.pixelSize: 25 }
-        }
-        Text {
-            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-            text: root.note; color: "#b3ffffff"; font.pixelSize: 12
-        }
-    }
-    Key { width: 76; height: 56; bare: true; glyph: "down"; onPressed: root.step(-1) }
+    implicitWidth: 236
+    implicitHeight: 64
+    Key { anchors.left: parent.left; width: 60; height: parent.height; lined: false; glyph: "minus"; glyphSize: 28; onPressed: root.step(-1) }
+    Text { anchors.centerIn: parent; text: root.value; color: "white"; font { family: "Montserrat"; pixelSize: root.size; weight: Font.Medium } }
+    Key { anchors.right: parent.right; width: 60; height: parent.height; lined: false; glyph: "plus"; glyphSize: 28; onPressed: root.step(1) }
 }

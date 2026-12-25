@@ -1,0 +1,36 @@
+import QtQuick
+
+// The fan: a bar of steps that grow, between a small fan (less) and a large one (more). A tap on the bar sets the step.
+Item {
+    id: root
+    property int value
+    property int steps: 7
+    property bool on: true
+    signal chosen(int step)
+    implicitWidth: 236
+    implicitHeight: 60
+    Key { id: less; anchors.left: parent.left; width: 44; height: parent.height; lined: false; glyph: "fan"; glyphSize: 21; onPressed: root.chosen(root.value - 1) }
+    Key { id: more; anchors.right: parent.right; width: 50; height: parent.height; lined: false; glyph: "fan"; glyphSize: 33; onPressed: root.chosen(root.value + 1) }
+    Item {
+        id: bar
+        anchors { left: less.right; right: more.left; leftMargin: 2; rightMargin: 4; top: parent.top; bottom: parent.bottom }
+        Repeater {
+            model: root.steps
+            Rectangle {
+                required property int index
+                x: index * bar.width / root.steps; width: bar.width / root.steps - 3
+                anchors.verticalCenter: parent.verticalCenter
+                height: 3 + index * 7 / Math.max(1, root.steps - 1); radius: 1
+                color: root.on && index < root.value ? "white" : "#4b5362"
+                Behavior on color { ColorAnimation { duration: 120 } }
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            preventStealing: true
+            function send(x) { root.chosen(Math.max(1, Math.min(root.steps, Math.floor(x * root.steps / width) + 1))) }
+            onPressed: m => send(m.x)
+            onPositionChanged: m => send(m.x)
+        }
+    }
+}

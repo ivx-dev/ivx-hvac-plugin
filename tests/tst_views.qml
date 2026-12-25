@@ -28,15 +28,15 @@ Item {
         }
         function test_mode_keys() {
             const view = createTemporaryObject(full, root)
-            for (const [name, state] of [["recirculation", "recirculation"], ["rear", "rearDefrost"], ["front", "maxDefrost"], ["acmax", "maxCooling"]]) {
-                const key = keys(view, k => k.glyph === name)[0]
+            for (const [name, state] of [["recirculation", "recirculation"], ["rear", "rearDefrost"], ["front", "maxDefrost"], ["MAX", "maxCooling"]]) {
+                const key = keys(view, k => k.glyph === name || k.small === name)[0]
                 mouseClick(key); verify(Presenter[state], name); verify(key.active)
                 mouseClick(key); verify(!Presenter[state], name); verify(!key.active)
             }
         }
         function test_one_side_only_and_sync() {
             const view = createTemporaryObject(full, root)
-            const up = keys(view, k => k.glyph === "up")
+            const up = keys(view, k => k.glyph === "plus")
             mouseClick(up[0])
             compare(Presenter.left.temperature, 22.5); compare(Presenter.right.temperature, 22)
             mouseClick(keys(view, k => k.text === "SYNC")[0])
@@ -47,7 +47,7 @@ Item {
             const view = createTemporaryObject(full, root)
             const face = keys(view, k => k.glyph === "face")[0], floor = keys(view, k => k.glyph === "floor")[0]
             mouseClick(floor); compare(Presenter.left.air, 3); compare(Presenter.right.air, 1)
-            verify(face.joinedBelow && floor.joinedAbove)
+            verify(face.active && floor.active)
             mouseClick(floor); mouseClick(face); compare(Presenter.left.air, 1)  // the last one stays
         }
         function test_maximum_puts_back() {
@@ -60,8 +60,14 @@ Item {
         }
         function test_simple_slider() {
             const view = createTemporaryObject(simple, root)
-            mousePress(view, 640, 155); mouseMove(view, 900, 155); mouseRelease(view, 900, 155)
+            mousePress(view, 640, 159); mouseMove(view, 900, 159); mouseRelease(view, 900, 159)
             compare(Presenter.left.temperature, Presenter.maxTemperature); compare(Presenter.right.temperature, Presenter.maxTemperature)
+        }
+        function test_fan_bar() {
+            const view = createTemporaryObject(full, root)
+            const fans = keys(view, k => k.glyph === "fan")
+            mouseClick(fans[1]); compare(Presenter.left.fan, 4); compare(Presenter.right.fan, 3)
+            mouseClick(fans[0]); mouseClick(fans[0]); compare(Presenter.left.fan, 2)
         }
         function test_encoders() {
             const t = createTemporaryObject(left, root)
