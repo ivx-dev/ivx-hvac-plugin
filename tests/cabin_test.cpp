@@ -92,7 +92,38 @@ static void seats() {
     CHECK(b.is().driver.recline[0] == 50 && b.is().passenger.headrest[0] == 50);
     int settable = 0;
     for (const auto& one : cabin::rows()) if (one.row.settable) { ++settable; CHECK(one.of == vehicle::Of::Car || std::string_view(one.name) == "slide"); }
-    CHECK(settable == 2 + 1 + 4 + 5 + 2 + 2);
+    CHECK(settable == 2 * 2 + 1 + 2 * 4 + 5 + 2 * 2 + 2);
+}
+
+// What can trap a hand is shut by the car's one-shot switch alone: whatever is asked, no place is written that is lower than where it
+// stands, and no "not open".
+static void shutting() {
+    Bench b;
+    const std::string window = Door + "Row1.DriverSide.Window.";
+    b.hand(window + "Position", 80); b.pass(100);
+    CHECK(b.move(PART(LEFT_WINDOW), 0) == Answer::Ok); b.pass(700); CHECK(b.at(window + "Switch") == 3); b.pass(4000);
+    CHECK(b.at(window + "Position") == 0 && b.at(window + "Switch") == 0 && !b.is().requests_count);
+    // a part of the way: the switch, let go in time, and what was too far is opened again
+    b.hand(window + "Position", 90); b.pass(100); CHECK(b.move(PART(LEFT_WINDOW), 40) == Answer::Ok); b.pass(6000);
+    CHECK(std::abs(b.at(window + "Position") - 40) <= 2 && b.at(window + "Switch") == 0 && !b.is().requests_count);
+    // turned round while it is being shut: it stands first
+    CHECK(b.move(PART(LEFT_WINDOW), 0) == Answer::Ok); b.pass(600); CHECK(b.move(PART(LEFT_WINDOW), 90) == Answer::Ok); b.pass(6000); CHECK(b.at(window + "Position") == 90);
+    for (const auto part : {PART(FRONT_LEFT_DOOR), PART(REAR_RIGHT_DOOR), PART(HOOD), PART(TRUNK)}) {
+        CHECK(b.move(part, 100) == Answer::Ok); b.pass(700); CHECK(b.move(part, 0) == Answer::Ok); b.pass(1500); CHECK(!b.is().requests_count);
+    }
+    CHECK(!b.is().body.hood[0] && !b.is().body.trunk[0] && !b.is().body.front_left_door[0] && b.at("Vehicle.Body.Hood.Switch") == 0);
+    std::srand(1);
+    float place = 0;
+    size_t seen = b.car->log().size();
+    for (const auto& [path, value] : b.car->log()) CHECK(!(path.ends_with("IsOpen") && value == 0));
+    for (int i = 0; i < 4000; ++i) {
+        place = b.at(window + "Position");
+        if (std::rand() % 8 == 0) b.move(PART(LEFT_WINDOW), float(std::rand() % 101));
+        if (std::rand() % 40 == 0) b.stop(PART(LEFT_WINDOW));
+        b.pass(100);
+        const auto log = b.car->log();
+        for (; seen < log.size(); ++seen) if (log[seen].first == window + "Position") CHECK(log[seen].second >= place - 4);      // the window moves up to 3 between two looks
+    }
 }
 
 static void failing() {
@@ -115,6 +146,7 @@ int main() {
     openings();
     doors();
     seats();
+    shutting();
     failing();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;

@@ -1,18 +1,26 @@
 # What Cabin may ask for, made by tests/scopes.cpp of its signals.
 group:theia
 actuate:Vehicle.Body.Hood.IsOpen
+actuate:Vehicle.Body.Hood.Switch
 actuate:Vehicle.Body.Trunk.Rear.IsLocked
 actuate:Vehicle.Body.Trunk.Rear.IsOpen
+actuate:Vehicle.Body.Trunk.Rear.Switch
 actuate:Vehicle.Cabin.Door.Row1.DriverSide.IsLocked
 actuate:Vehicle.Cabin.Door.Row1.DriverSide.IsOpen
+actuate:Vehicle.Cabin.Door.Row1.DriverSide.Switch
 actuate:Vehicle.Cabin.Door.Row1.DriverSide.Window.Position
+actuate:Vehicle.Cabin.Door.Row1.DriverSide.Window.Switch
 actuate:Vehicle.Cabin.Door.Row1.PassengerSide.IsLocked
 actuate:Vehicle.Cabin.Door.Row1.PassengerSide.IsOpen
+actuate:Vehicle.Cabin.Door.Row1.PassengerSide.Switch
 actuate:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Position
+actuate:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch
 actuate:Vehicle.Cabin.Door.Row2.DriverSide.IsLocked
 actuate:Vehicle.Cabin.Door.Row2.DriverSide.IsOpen
+actuate:Vehicle.Cabin.Door.Row2.DriverSide.Switch
 actuate:Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked
 actuate:Vehicle.Cabin.Door.Row2.PassengerSide.IsOpen
+actuate:Vehicle.Cabin.Door.Row2.PassengerSide.Switch
 actuate:Vehicle.Cabin.Seat.Row1.DriverSide.Position
 actuate:Vehicle.Cabin.Seat.Row1.PassengerSide.Position
 actuate:Vehicle.Cabin.Sunroof.Switch

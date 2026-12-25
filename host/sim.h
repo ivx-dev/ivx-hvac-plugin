@@ -52,6 +52,7 @@ public:
     Sent ask(size_t i, float value, Time now) {
         const std::lock_guard lock(mutex_);
         if (ways_ == Ways::Refuses || ways_ == Ways::Away || !all_[i].row.settable) return Sent::Refused;
+        log_.push_back({std::string(all_[i].row.path), value});
         if (ways_ == Ways::Obeys) all_[i].asked.push_back({value, now + takes_});
         return Sent::Taken;
     }
@@ -62,6 +63,7 @@ public:
         if (s.row.kind != Kind::List) return Reading{s.row.kind == Kind::Float ? s.value : std::round(s.value)};
         return s.text.empty() ? std::nullopt : std::optional(Reading{1, {s.text}});
     }
+    std::vector<std::pair<std::string, float>> log() const { const std::lock_guard lock(mutex_); return log_; }      // all that was taken
     // What was asked is done, what moves goes on, and the air inside follows what blows.
     void tick(Time now) {
         const std::lock_guard lock(mutex_);
@@ -71,7 +73,7 @@ public:
             for (; !s.asked.empty() && s.asked.front().second <= now; s.asked.erase(s.asked.begin())) {
                 s.target = std::clamp(s.asked.front().first, s.row.low, s.row.high);
                 if (s.rate == 0) s.value = s.target;
-                if (s.row.path == Roof + "Switch") roof(int(s.value));
+                if (s.row.path.ends_with(".Switch")) moved(s.row.path, int(s.value));
             }
             if (s.rate > 0) s.value += std::clamp(s.target - s.value, -s.rate * seconds, s.rate * seconds);
         }
@@ -85,11 +87,13 @@ public:
     }
 
 private:
-    void roof(int asked) {      // the words of Sunroof.Switch
-        const auto i = find(Roof + "Position");
-        if (!i) return;
-        auto& s = all_[*i];
-        s.target = asked == 0 ? s.value : asked == 2 || asked == 4 ? 100 : asked == 5 ? -100 : 0;
+    void moved(std::string_view by, int asked) {     // the words of Window.Switch and the like, and Sunroof's two more
+        const std::string of(by.substr(0, by.size() - 6));
+        const auto place = find(of + "Position"), open = find(of + "IsOpen");
+        if (!place && !open) return;
+        auto& s = all_[place ? *place : *open];
+        s.target = asked == 0 ? s.value : asked == 2 || asked == 4 ? s.row.high : asked == 5 ? s.row.low : 0;
+        if (s.rate == 0) s.value = s.target;
     }
     struct Signal {
         Row row;
@@ -98,11 +102,12 @@ private:
         bool unknown = false;
         std::vector<std::pair<float, Time>> asked{};
     };
-    static inline const std::string Hvac = "Vehicle.Cabin.HVAC.", Roof = "Vehicle.Cabin.Sunroof.";
+    static inline const std::string Hvac = "Vehicle.Cabin.HVAC.";
     static constexpr std::pair<std::string_view, float> Rates[] = {
         {"Window.Position", 30}, {"Sunroof.Position", 35}, {"Side.Position", 70}, {"Side.Height", 18}, {"Tilt", 4}, {"Seating.Length", 16},
         {"SupportLeft", 28}, {"SideBolsterSupport", 28}, {"Recline", 16}, {"LumbarHeight", 14}, {"LumbarSupport", 28}, {"Headrest.Height", 22}};
     std::vector<Signal> all_;
+    std::vector<std::pair<std::string, float>> log_;
     mutable std::mutex mutex_;
     Ways ways_ = Ways::Obeys;
     std::chrono::milliseconds takes_;

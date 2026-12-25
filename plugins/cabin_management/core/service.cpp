@@ -11,6 +11,7 @@ using Phase = system_cabin_management_CabinPhase;
 
 constexpr auto Said = 4s;           // that it was not done is said for so long
 constexpr auto Turning = 1500ms;    // after a request it may still go where it went before
+constexpr auto Settling = 500ms;    // the switch is let go: it stands when it has not moved for so long
 
 #define PHASE(x) system_cabin_management_CabinPhase_CabinPhase_CABIN_##x
 #define PART(x) system_cabin_management_CabinPart_CabinPart_CABIN_##x
@@ -18,13 +19,16 @@ enum Word { Inactive, Close, Open, OneShotClose, OneShotOpen, TiltUp, TiltDown }
 
 namespace {
 
+// Whatever can trap a hand is shut by the car's own one-shot switch and by nothing else, because the car's protection works on that:
+// never by writing a place or "not open", a part of the way neither. It is opened by its place; the roof by its switch as well.
+//
 // What can be moved, by the names of the signals. For the driver's side and the other one there are two of a part with a left and
 // a right; the locks are one part with five signals.
 struct Movable { Part left, right; const char* place; const char* by = nullptr; };
 constexpr Movable Seat{PART(SLIDE), PART(SLIDE), "slide"};
-constexpr Movable Sided[] = {{PART(LEFT_WINDOW), PART(RIGHT_WINDOW), "Window"}, {PART(FRONT_LEFT_DOOR), PART(FRONT_RIGHT_DOOR), "FrontDoor"},
-    {PART(REAR_LEFT_DOOR), PART(REAR_RIGHT_DOOR), "RearDoor"}, {PART(LOCKS), PART(LOCKS), "FrontLocked"}, {PART(LOCKS), PART(LOCKS), "RearLocked"}};
-constexpr Movable Body[] = {{PART(ROOF), PART(ROOF), "sunroof", "sunroofSwitch"}, {PART(HOOD), PART(HOOD), "hood"}, {PART(TRUNK), PART(TRUNK), "trunk"}, {PART(LOCKS), PART(LOCKS), "trunkLocked"}};
+constexpr Movable Sided[] = {{PART(LEFT_WINDOW), PART(RIGHT_WINDOW), "Window", "WindowSwitch"}, {PART(FRONT_LEFT_DOOR), PART(FRONT_RIGHT_DOOR), "FrontDoor", "FrontDoorSwitch"},
+    {PART(REAR_LEFT_DOOR), PART(REAR_RIGHT_DOOR), "RearDoor", "RearDoorSwitch"}, {PART(LOCKS), PART(LOCKS), "FrontLocked"}, {PART(LOCKS), PART(LOCKS), "RearLocked"}};
+constexpr Movable Body[] = {{PART(ROOF), PART(ROOF), "sunroof", "sunroofSwitch"}, {PART(HOOD), PART(HOOD), "hood", "hoodSwitch"}, {PART(TRUNK), PART(TRUNK), "trunk", "trunkSwitch"}, {PART(LOCKS), PART(LOCKS), "trunkLocked"}};
 
 }  // namespace
 
@@ -48,6 +52,16 @@ std::vector<vehicle::Shown> rows() {
     add(Of::Car, Side::None, "hood", "Vehicle.Body.Hood.IsOpen");
     static const std::vector<std::string_view> words{"INACTIVE", "CLOSE", "OPEN", "ONE_SHOT_CLOSE", "ONE_SHOT_OPEN", "TILT_UP", "TILT_DOWN"};
     all.push_back({Of::Car, Side::None, "sunroofSwitch", {"Vehicle.Cabin.Sunroof.Switch", Kind::Word, 0, 6, true, words}});
+    static const std::vector<std::string_view> fewer(words.begin(), words.begin() + 5);
+    const auto by = [&](Side side, const char* name, std::string_view path) { all.push_back({Of::Car, side, name, {path, Kind::Word, 0, 4, true, fewer}}); };
+    by(Side::Driver, "WindowSwitch", "Vehicle.Cabin.Door.Row1.DriverSide.Window.Switch");
+    by(Side::Passenger, "WindowSwitch", "Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch");
+    by(Side::Driver, "FrontDoorSwitch", "Vehicle.Cabin.Door.Row1.DriverSide.Switch");
+    by(Side::Passenger, "FrontDoorSwitch", "Vehicle.Cabin.Door.Row1.PassengerSide.Switch");
+    by(Side::Driver, "RearDoorSwitch", "Vehicle.Cabin.Door.Row2.DriverSide.Switch");
+    by(Side::Passenger, "RearDoorSwitch", "Vehicle.Cabin.Door.Row2.PassengerSide.Switch");
+    by(Side::None, "trunkSwitch", "Vehicle.Body.Trunk.Rear.Switch");
+    by(Side::None, "hoodSwitch", "Vehicle.Body.Hood.Switch");
     return all;
 }
 
@@ -57,14 +71,15 @@ struct Service::Impl {
         Of of;
         Side side;
         size_t at;                          // the row of its place
-        std::optional<size_t> other{};      // another that is asked in its place: the roof's switch
+        std::optional<size_t> by{};         // and of its switch
         std::optional<size_t> lock{};
         Phase phase = PHASE(STILL);
         float to = 0, last = 0, nearest = 0;
         Time asked{}, since{};              // `since`: it last moved, or it failed
         uint32_t number = 0;
+        bool shutting = false;              // by the switch
+        bool settling = false;              // the switch is let go; what is left of the way is opened when it stands
         bool roof() const { return what->left == PART(ROOF); }
-        size_t by() const { return other.value_or(at); }
     };
     const std::vector<vehicle::Shown> all = rows();
     const bool real;
@@ -75,7 +90,7 @@ struct Service::Impl {
     explicit Impl(bool is) : real(is) {
         const auto add = [this](const Movable& m, Of of, Side side) {
             Way w{&m, of, side, *row(of, m.place, side)};
-            if (m.by) w.other = row(of, m.by, side);
+            if (m.by) w.by = row(of, m.by, side);
             const std::string_view name = m.place;
             if (name == "FrontDoor") w.lock = row(of, "FrontLocked", side);
             if (name == "RearDoor") w.lock = row(of, "RearLocked", side);
@@ -99,7 +114,8 @@ struct Service::Impl {
     }
     bool right() const { return place(*row(Of::Car, "driverRight")).value_or(0) > 0.9f; }     // cabin_message.h has it so
     Part part(const Way& w) const { return (w.side == Side::Passenger) != right() ? w.what->right : w.what->left; }
-    bool can(const Way& w) const { return link && report[w.at] && link->settable(w.by()); }
+    bool can(const Way& w) const { return link && report[w.at] && (!w.by || link->settable(*w.by)) && (w.roof() || link->settable(w.at)); }
+    bool two(const Way& w) const { return all[w.at].row.kind == Kind::Switch; }      // open or not
     bool locked(const Way& w) const { return w.lock && report[*w.lock] && report[*w.lock]->value != 0; }
 
     void send(size_t which, size_t row, float value, uint32_t number) {
@@ -108,32 +124,51 @@ struct Service::Impl {
             if (sent == vehicle::Sent::Refused && number == w.number && w.phase == PHASE(MOVING)) w.phase = PHASE(REFUSED);
         });
     }
+    void letGo(size_t which) { send(which, *ways[which].by, Inactive, ++ways[which].number); }
     void go(size_t which, float to, Time now) {
         auto& w = ways[which];
         const float is = *place(w.at);
-        const auto number = ++w.number;
         if (w.phase != PHASE(MOVING) && std::abs(is - to) < 0.5f) { w.phase = PHASE(STILL); return; }        // it is there
+        const bool shut = w.by && !w.roof() && to < is;
+        const bool turned = w.shutting && w.phase == PHASE(MOVING) && !shut;       // it was being shut, and is to open: first it stands
         w.phase = PHASE(MOVING), w.to = to, w.last = is, w.nearest = std::abs(is - to), w.asked = w.since = now;
-        if (w.roof()) return send(which, *w.other, to > 0 ? OneShotOpen : to < 0 ? TiltUp : is < 0 ? TiltDown : OneShotClose, number);
-        send(which, w.at, reported(w.at, to), number);
+        w.shutting = shut, w.settling = turned;
+        if (turned) return letGo(which);
+        const auto number = ++w.number;
+        if (w.roof()) send(which, *w.by, to > 0 ? OneShotOpen : to < 0 ? TiltUp : is < 0 ? TiltDown : OneShotClose, number);
+        else if (shut) send(which, *w.by, OneShotClose, number);
+        else send(which, w.at, reported(w.at, to), number);
     }
     void stop(size_t which) {
         auto& w = ways[which];
-        w.phase = PHASE(STILL);
-        if (w.roof()) send(which, *w.other, Inactive, ++w.number);
+        w.phase = PHASE(STILL), w.settling = false;
+        if (w.roof() || w.by) letGo(which);
         else send(which, w.at, report[w.at]->value, ++w.number);
+        w.shutting = false;
     }
     void follow(size_t which, Time now) {
         auto& w = ways[which];
         if (w.phase == PHASE(REFUSED) || w.phase == PHASE(NOT_DONE)) {
+            w.shutting = w.settling = false;
             if (now - w.since > Said) w.phase = PHASE(STILL);
             return;
         }
         if (w.phase != PHASE(MOVING)) return;
         const auto is = place(w.at);
         if (is && *is != w.last) w.last = *is, w.since = now;
+        if (w.settling) {
+            if (now - w.since < Settling || !is) return;
+            w.settling = w.shutting = false;
+            if (!two(w) && w.to - *is <= 2) { w.phase = PHASE(STILL); return; }
+            w.asked = w.since = now, w.nearest = std::abs(*is - w.to);
+            return send(which, w.at, reported(w.at, w.to), ++w.number);         // this only opens
+        }
+        if (w.shutting && w.to > 0 && is && *is <= w.to + 1) {
+            w.settling = true, w.since = now;
+            return letGo(which);
+        }
         // It stands still for so long before its end: it was not done. A door says only that it is open or not, so it gets more.
-        const auto patience = all[w.at].row.kind == Kind::Switch ? 10s : 3s;
+        const auto patience = two(w) ? 10s : 3s;
         const float far = is ? std::abs(*is - w.to) : 999;
         if (far <= 1) {
             w.phase = PHASE(STILL);
@@ -141,11 +176,12 @@ struct Service::Impl {
             w.phase = PHASE(NOT_DONE), w.since = now;
         } else {
             if (now - w.asked < Turning) w.nearest = far;
-            else if (is && far > w.nearest + 3) w.phase = PHASE(STILL);         // a hand on the car's own switch: it counts
+            else if (is && far > w.nearest + 3) w.phase = PHASE(STILL), w.shutting = false;      // a hand on the car's own switch: it counts
             else w.nearest = std::min(w.nearest, far);
             return;
         }
-        if (w.roof()) send(which, *w.other, Inactive, ++w.number);                // the switch is let go
+        if (w.roof() || w.shutting) letGo(which);
+        w.shutting = false;
     }
 };
 
@@ -167,7 +203,7 @@ Service::Answer Service::move(const system_cabin_management_CabinMove& m, Time n
     for (size_t i = 0; i < s.ways.size(); ++i) if (s.ways[i].of == of && s.part(s.ways[i]) == m.part) found.push_back(i);
     if (found.empty()) return Answer::Invalid;
     const auto& one = s.ways[found[0]];
-    const bool two = s.all[one.at].row.kind == Kind::Switch;        // open or not
+    const bool two = s.two(one);
     const float to = std::round(m.to);
     if (m.stop ? two : one.roof() ? to != -100 && to != 0 && to != 100 : two ? to != 0 && to != 100 : !(to >= 0 && to <= 100)) return Answer::Invalid;
     std::erase_if(found, [&](size_t i) { return !s.can(s.ways[i]); });

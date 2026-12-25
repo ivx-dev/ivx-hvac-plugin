@@ -1,6 +1,7 @@
 # What Cabin reads, made by tests/scopes.cpp of its signals.
 group:theia
 read:Vehicle.Body.Hood.IsOpen
+read:Vehicle.Body.Hood.Switch
 read:Vehicle.Body.Lights.Beam.High.IsOn
 read:Vehicle.Body.Lights.Beam.Low.IsOn
 read:Vehicle.Body.Lights.DirectionIndicator.Left.IsSignaling
@@ -10,18 +11,25 @@ read:Vehicle.Body.Mirrors.DriverSide.IsHeatingOn
 read:Vehicle.Body.Mirrors.PassengerSide.IsFolded
 read:Vehicle.Body.Trunk.Rear.IsLocked
 read:Vehicle.Body.Trunk.Rear.IsOpen
+read:Vehicle.Body.Trunk.Rear.Switch
 read:Vehicle.Body.Windshield.Front.Wiping.System.Frequency
 read:Vehicle.Body.Windshield.Front.Wiping.System.IsWiping
 read:Vehicle.Cabin.Door.Row1.DriverSide.IsLocked
 read:Vehicle.Cabin.Door.Row1.DriverSide.IsOpen
+read:Vehicle.Cabin.Door.Row1.DriverSide.Switch
 read:Vehicle.Cabin.Door.Row1.DriverSide.Window.Position
+read:Vehicle.Cabin.Door.Row1.DriverSide.Window.Switch
 read:Vehicle.Cabin.Door.Row1.PassengerSide.IsLocked
 read:Vehicle.Cabin.Door.Row1.PassengerSide.IsOpen
+read:Vehicle.Cabin.Door.Row1.PassengerSide.Switch
 read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Position
+read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch
 read:Vehicle.Cabin.Door.Row2.DriverSide.IsLocked
 read:Vehicle.Cabin.Door.Row2.DriverSide.IsOpen
+read:Vehicle.Cabin.Door.Row2.DriverSide.Switch
 read:Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked
 read:Vehicle.Cabin.Door.Row2.PassengerSide.IsOpen
+read:Vehicle.Cabin.Door.Row2.PassengerSide.Switch
 read:Vehicle.Cabin.DriverPosition
 read:Vehicle.Cabin.Light.AmbientLight.Row1.DriverSide.Color
 read:Vehicle.Cabin.Light.AmbientLight.Row1.DriverSide.Intensity
