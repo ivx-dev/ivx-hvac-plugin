@@ -67,8 +67,8 @@ I do not know whether the guest's car has the seats, doors, trunk, hood, windows
 ## 4. What must hold
 
 By the owner, 25 December 2026: "while the car is moving doors, trunk, locks can not change from ivx, only from physical actuators."
-The rule is in ivx-hmi's `vehicle/link/Conditions.h`; Cabin tells the library how the car is and shows the same rule. The hood, and a
-car that stands but is not parked, are held to it by ivx-controller, not by the owner's word. A seat has no condition.
+The rule is in ivx-hmi's `vehicle/link/Conditions.h`; Cabin tells the library how the car is and shows the same rule. A car that stands but
+is not parked counts as moving, for all of it (the owner to ivx-controller, the same day). A seat has no condition.
 
 Whatever can trap a hand is shut by its one-shot switch only, never by writing a position or "not open"; `tests/cabin_test.cpp` holds that.
 
@@ -112,7 +112,6 @@ climate tests. Not seen again.
 | build the two recipes, look at the guest's car (3), run 5 | theia, claudia |
 | a fault in a recipe or a plugin | hvac, on s-94d243f6 (Climate) or s-51b22004 (Cabin) |
 | Both views choose between simple and full by their width (full from 860), as the owner decided; the base offers `model.room` for it. The choice is in `ExpandedView.qml` of Climate and `SeatView.qml` of Cabin | hvac |
-| lock and unlock while standing but not parked: ivx-controller has asked | the owner |
 | Nina in Cabin: the count of her words on an image; the window of the seat that asks (now the driver's) | claudia; revisor |
 | ivx-hmi's `own/hvac_nina.cpp` for this Climate's view | hvac |
 | "Stand-in: not this car's air" lies over the roof while the car is a simulated one; it goes with `IVX_VEHICLE_KIND=vehicle` | the owner, whether it may move |
