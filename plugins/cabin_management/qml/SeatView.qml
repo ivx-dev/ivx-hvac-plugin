@@ -1,6 +1,6 @@
 import QtQuick
 
-// The Cabin plugin's view: how each front seat stands and which part moves now; or, on the other page, the doors. Under both the
+// The Cabin plugin's view: how each front seat stands and which part moves now; or, on the other pages, the doors, or how it charges. Under all the
 // windows and the roof. Of a seat only its place is set from here, back and forward: along its line, or with the car's dials, which
 // the seat has from when it is touched until a press or a rest. Below two thirds of the
 // screen it is one seat, the driver's or the one that moved last; from there on both.
@@ -12,7 +12,8 @@ Item {
     property bool standIn: false
     property Cabin cabin: null      // whose windows and roof; none: the seats alone
     readonly property real strip: cabin ? 56 : 0
-    property string page: "seats"   // or doors
+    property string page: "seats"   // or doors, or charging
+    readonly property bool seats: page === "seats"
     readonly property bool doors: page === "doors"
     property bool footed: false     // signs are over the two lower corners
     readonly property bool both: width >= 860
@@ -22,7 +23,7 @@ Item {
         ["recline", qsTr("Backrest")], ["backSides", qsTr("Backrest sides")],
         ["lumbarHeight", qsTr("Lumbar height")], ["lumbar", qsTr("Lumbar depth")], ["headrest", qsTr("Headrest")]]
     property int chosen: 0          // whose seat has the dials: Cabin's number of it
-    readonly property bool dials: chosen > 0 && !doors && visible && (cabin?.can(Cabin.Slide, chosen) ?? false)
+    readonly property bool dials: chosen > 0 && seats && visible && (cabin?.can(Cabin.Slide, chosen) ?? false)
     function choose(who) { chosen = who; dialsRest.restart() }
     function dial(by) {             // a notch, or 0: a press
         if (!dials || by === 0) { chosen = 0; return }
@@ -140,14 +141,14 @@ Item {
     Seat {
         x: root.both && root.driverRight ? root.width / 2 : 0
         width: root.both ? root.width / 2 : root.width
-        visible: !root.doors && (root.both || !root.passengerLast)
+        visible: root.seats && (root.both || !root.passengerLast)
         seat: root.driver; name: qsTr("Driver"); who: 1; onMoved: root.passengerLast = false
         turned: !root.driverRight
     }
     Seat {
         x: root.both && !root.driverRight ? root.width / 2 : 0
         width: root.both ? root.width / 2 : root.width
-        visible: !root.doors && (root.both || root.passengerLast)
+        visible: root.seats && (root.both || root.passengerLast)
         seat: root.passenger; name: qsTr("Passenger"); who: 2; onMoved: root.passengerLast = true
         turned: root.driverRight
     }
@@ -156,21 +157,26 @@ Item {
         cabin: root.cabin
         anchors { fill: parent; topMargin: 42; bottomMargin: root.strip + 6; leftMargin: 10; rightMargin: 10 }
     }
+    Charging {
+        visible: root.page === "charging"
+        charge: root.cabin?.charge ?? ({})
+        anchors { fill: parent; topMargin: 42; bottomMargin: root.strip + 6; leftMargin: 16; rightMargin: 16 }
+    }
     Row { // the pages; where there is one seat only, each has its own
         id: pages
         visible: root.cabin
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 5 }
         spacing: 4
         Repeater {
-            model: root.both ? [["seats", qsTr("Seats")], ["doors", qsTr("Doors")]] : [["driver", qsTr("Driver")], ["passenger", qsTr("Passenger")], ["doors", qsTr("Doors")]]
+            model: root.both ? [["seats", qsTr("Seats")], ["doors", qsTr("Doors")], ["charging", qsTr("Charging")]] : [["driver", qsTr("Driver")], ["passenger", qsTr("Passenger")], ["doors", qsTr("Doors")], ["charging", qsTr("Charging")]]
             Rectangle {
                 id: page
                 required property var modelData
-                readonly property bool on: modelData[0] === "doors" ? root.doors : !root.doors && (root.both || root.passengerLast === (modelData[0] === "passenger"))
+                readonly property bool on: modelData[0] === "doors" || modelData[0] === "charging" ? root.page === modelData[0] : root.seats && (root.both || root.passengerLast === (modelData[0] === "passenger"))
                 objectName: "page " + modelData[0]
                 width: root.both ? 96 : 84; height: 30; radius: 15; color: on ? "#5a3a2c" : "#2b211c"; border.color: on ? "#d97757" : "#4d3d33"
                 Text { anchors.centerIn: parent; text: page.modelData[1]; color: page.on ? "#fff4e8" : "#c9b8aa"; font { family: "Montserrat"; pixelSize: 13; weight: Font.Medium } }
-                MouseArea { anchors { fill: parent; margins: -5 } onClicked: { root.page = page.modelData[0] === "doors" ? "doors" : "seats"; if (!root.both && !root.doors) root.passengerLast = page.modelData[0] === "passenger" } }
+                MouseArea { anchors { fill: parent; margins: -5 } onClicked: { const to = page.modelData[0]; root.page = to === "doors" || to === "charging" ? to : "seats"; if (!root.both && root.seats) root.passengerLast = page.modelData[0] === "passenger" } }
             }
         }
     }
@@ -182,7 +188,7 @@ Item {
     }
     Text { // whose cabin it is
         objectName: "standIn"
-        visible: root.standIn && !root.doors
+        visible: root.standIn && root.seats
         x: root.both ? (parent.width - width) / 2 : 24
         anchors { top: pages.bottom; topMargin: root.both ? 2 : 8 }
         text: qsTr("Stand-in: not this car"); color: "#c9b8aa"; font { family: "Montserrat"; pixelSize: 12 }

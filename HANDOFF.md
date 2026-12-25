@@ -8,16 +8,16 @@ nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-p
 | name, id, package | `hvac`, 3, `system.hvac` | `cabin-management`, 25, `system.cabin_management` |
 | recipe | `ivx-plugin-climate` | `ivx-plugin-cabin-management` |
 | right to set | `ivx-plugin-climate-set` (10 signals) | `ivx-plugin-cabin-management-set` (24 signals) |
-| reads | 28 signals | 58 signals |
+| reads | 28 signals | 70 signals |
 | takes the place of | `ivx-plugin-hvac` of ivx-hmi | nothing |
-| for Nina | ivx-hmi's messages and operations for `hvac`, unchanged | nothing yet |
+| for Nina | ivx-hmi's messages and operations for `hvac`, unchanged | `cabin_now`, `cabin_open`, `cabin_close`: the windows and the roof, all the way, and nothing else |
 
 **State:** the code is on `main`, tested on the build machine and in ivx-hmi's rig. **Bitbake has built neither with this commit as far as I
 know, and neither has run in a guest.** ivx-image began a build with an earlier commit and had "nothing against them" at ivx-hmi 9309b65.
 
 ## 1. Put them into the image
 
-Needed: ivx-hmi `9309b65` or later, meta-ivx `740966e` or later (class `ivx-plugin`), and access to the private repository.
+Needed: ivx-hmi `48d541e` or later (tested there; the flaps have no condition of their own any more), meta-ivx `740966e` or later (class `ivx-plugin`), and access to the private repository.
 
 1. Add the layer `yocto/` of this repository to `BBLAYERS`. It is `ivx-climate`, for the series `wrynose`; it needs `core`, `ivx`, `qt6-layer`.
 2. In the local configuration (use this repository's `main`; `SRCREV_hmi` must be the image's own commit of ivx-hmi, or the package
@@ -59,6 +59,9 @@ that is not what the owner wants to see. An image with the picture stays on this
 | Theia's State Management, and something that tells it whether the car is parked | no door, trunk, hood or lock can be asked for, and no window or roof opened |
 | OpenGL (ES) for the air and the picture | both are shaders; on the software renderer they are missing |
 
+**New with charging: Cabin reads twelve signals more** (`Vehicle.Powertrain.TractionBattery.StateOfCharge.{Displayed,Current}`, `.Charging.*`,
+and `Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen`; `tests/rig/signals.json` has them all). A car that does not say them shows "Not known".
+
 I do not know whether the guest's car has the seats, doors, trunk, hood, windows and roof. **That is the first thing to look at.**
 
 ## 4. What must hold
@@ -79,20 +82,25 @@ Whatever can trap a hand is shut by its one-shot switch only, never by writing a
    seats go on. Then ready but not parked, and State Management stopped: as the table in section 3 says.
 5. A seat: touch it over the middle, turn either dial (emulator F1 F3, F5 F7): 2 of 100 a notch. A press (F2, F6) or 10 s of rest lets go, and the
    left dial is the volume again. In the pane there are no dials, only touch.
-6. Nina with the new Climate, claudia's list on s-94d243f6: "fan to 40" is answered with 43, as the car has it (seven steps); a temperature
+6. Cabin, Charging: level, limit, timer, cable, both flaps, as the car says them; nothing there can be set.
+7. Nina: "close my window", "open the roof", "open all windows" (a call for each, each with its own end), "open the window halfway" (she does
+   nothing and says that she can only open it all the way), "is the trunk open?" (she cannot see it). `barred` only while State Management is silent.
+8. Nina with the new Climate, claudia's list on s-94d243f6: "fan to 40" is answered with 43, as the car has it (seven steps); a temperature
    goes in halves; the passenger's fan can be set now; the rear is refused.
-7. Memory: the image bounds each process at 64 MB, since neither asks for more. Measured in the rig, in tests of up to half a minute: at most
+9. Memory: the image bounds each process at 64 MB, since neither asks for more. Measured in the rig, in tests of up to half a minute: at most
    13 MB for Climate and 24 MB for Cabin. The rig's own bound is 1 GB, so the image's bound itself is not tried.
 
 ## 6. Tested, and not
 
-Tested at ivx-hmi `12cca4a`: nine local tests (state machine, both services, a real Databroker, rights, shaders, Nina's messages, a finger on every
+Tested at ivx-hmi `48d541e`: nine local tests (state machine, both services, a real Databroker, rights, shaders, Nina's messages, a finger on every
 view); in the rig with the real processes, IVI Core and Databroker the general test and one of our own for each plugin; the asking of the real State
-Management. `check_addresses.py`: 0 problems.
+Management. With the real Nina (nina-car's main, her language model and the car played): the general checks for both plugins, `nina-check` for Cabin,
+and `scripts/cabin-with-nina`: with State Management itself she opens and closes the roof and a window, and says each refusal. The lint is clean for both.
 
-Not tested: the recipes and the CMake build, any guest, the board, a car. Nina with this Climate (`scripts/with-nina`). The shell's own dials (the
+Not tested: the recipes and the CMake build, any guest, the board, a car. What Nina's own model makes of the words. Nina's deeds with this Climate: ivx-hmi's own test of
+them (`own/hvac_nina.cpp`) looks for a text of the old view and ends there. The shell's own dials (the
 function is called as the shell does). `home_test`, which may still expect the old climate's texts. The picture in an installed Climate: the rig
-finds its folder, but its window shows the simple view, which has no picture. `nina-plugin-check`. State Management and a door in one run.
+finds its folder, but its window shows the simple view, which has no picture. State Management and a door in one run.
 
 One stall is not explained: right after a rebuild, at a load of about 28, IVI Core once gave no answer to `show hvac` within 10 s, in both
 climate tests. Not seen again.
@@ -103,10 +111,10 @@ climate tests. Not seen again.
 |---|---|
 | build the two recipes, look at the guest's car (3), run 5 | theia, claudia |
 | a fault in a recipe or a plugin | hvac, on s-94d243f6 (Climate) or s-51b22004 (Cabin) |
-| **The lint is not clean:** both views choose between simple and full by their width (full from 860), as the owner decided; the base now wants `Simple.qml` and `Full.qml`, chosen by `model.room`. The choice is in `ExpandedView.qml` of Climate and `SeatView.qml` of Cabin | hvac |
-| charging in Cabin: its limit, times, start and cable lock only shown, the two flaps opened when parked (the owner by way of ivx-controller, s-239a6e49). Not begun | hvac, when the owner says so |
+| Both views choose between simple and full by their width (full from 860), as the owner decided; the base offers `model.room` for it. The choice is in `ExpandedView.qml` of Climate and `SeatView.qml` of Cabin | hvac |
 | lock and unlock while standing but not parked: ivx-controller has asked | the owner |
-| tools for Nina in Cabin | revisor, claudia; said on s-51b22004 first |
+| Nina in Cabin: the count of her words on an image; the window of the seat that asks (now the driver's) | claudia; revisor |
+| ivx-hmi's `own/hvac_nina.cpp` for this Climate's view | hvac |
 | "Stand-in: not this car's air" lies over the roof while the car is a simulated one; it goes with `IVX_VEHICLE_KIND=vehicle` | the owner, whether it may move |
 | real travels and bounds (`plugins/hvac/core/state.h`, `shared/cabin.h`), the vehicle's own automatic, whether `INACTIVE` stops a one-shot movement | with a real car |
 | the smart seat adjustment | the seat team, next release |

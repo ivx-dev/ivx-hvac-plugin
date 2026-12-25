@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <memory>
+#include <string_view>
 
 namespace vehicle { struct Shown; }     // cabin.h, which is C++20; the nodes are C++17
 
@@ -18,15 +19,20 @@ std::vector<vehicle::Shown> rows();
 class Service {
 public:
     using Time = std::chrono::steady_clock::time_point;
-    enum class Answer { Ok, Invalid, Refused };             // Refused: nobody lets us, it is locked, the car is not parked, or not known where it stands
+    enum class Answer { Ok, Invalid, Refused, NoSuch };             // Refused: nobody lets us, it is locked, the car is not parked, or not known where it stands
     Service(const vehicle::Connect& connect, bool real);    // no `connect`: nothing is known
     ~Service();
     void look(Time now);
     void stand(system_cabin_management_CabinMotion now);    // what State Management says; until then not known
     Answer move(const system_cabin_management_CabinMove& m, Time now);
     system_cabin_management_CabinState state() const;       // without a stamp
+    // For Nina: a window or the roof by its name, all the way.
+    Answer open(std::string_view opening, Time now);
+    Answer close(std::string_view opening, Time now);
+    system_cabin_management_CabinOpenings openings() const; // without a stamp
 
 private:
+    Answer deed(std::string_view opening, bool opens, Time now);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

@@ -58,3 +58,15 @@ read:Vehicle.Cabin.Seat.Row1.PassengerSide.Seating.SideBolsterSupportLeft
 read:Vehicle.Cabin.Seat.Row1.PassengerSide.Tilt
 read:Vehicle.Cabin.Sunroof.Position
 read:Vehicle.Cabin.Sunroof.Switch
+read:Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen
+read:Vehicle.Powertrain.TractionBattery.Charging.ChargeLimit
+read:Vehicle.Powertrain.TractionBattery.Charging.ChargingPort.AnyPosition.IsChargingCableConnected
+read:Vehicle.Powertrain.TractionBattery.Charging.ChargingPort.AnyPosition.IsChargingCableLocked
+read:Vehicle.Powertrain.TractionBattery.Charging.ChargingPort.AnyPosition.IsFlapOpen
+read:Vehicle.Powertrain.TractionBattery.Charging.IsCharging
+read:Vehicle.Powertrain.TractionBattery.Charging.StartStopCharging
+read:Vehicle.Powertrain.TractionBattery.Charging.TimeToComplete
+read:Vehicle.Powertrain.TractionBattery.Charging.Timer.Mode
+read:Vehicle.Powertrain.TractionBattery.Charging.Timer.Time
+read:Vehicle.Powertrain.TractionBattery.StateOfCharge.Current
+read:Vehicle.Powertrain.TractionBattery.StateOfCharge.Displayed

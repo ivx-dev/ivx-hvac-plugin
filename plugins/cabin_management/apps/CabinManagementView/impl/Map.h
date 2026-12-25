@@ -15,6 +15,14 @@ inline QVariantMap bodyMap(const system_cabin_management_CabinBody& b) {
 #undef ONE
     return m;
 }
+inline QVariantMap chargeMap(const system_cabin_management_CabinCharge& b) {
+    QVariantMap m{{"timer", int(b.timer)}, {"time", QString::fromUtf8(b.time)}};
+#define ONE(name, field) if (b.field##_count) m[name] = b.field[0]
+    ONE("percent", percent); ONE("charging", charging); ONE("wanted", wanted); ONE("limit", limit); ONE("secondsLeft", seconds_left);
+    ONE("cable", cable); ONE("cableLocked", cable_locked); ONE("port", port); ONE("fuelFlap", fuel_flap);
+#undef ONE
+    return m;
+}
 inline QVariantMap map(const system_cabin_management_CabinState& s) {
     QVariantMap requests;       // by seat and part: "0.3"
     for (pb_size_t i = 0; i < s.requests_count; ++i) {
@@ -22,7 +30,7 @@ inline QVariantMap map(const system_cabin_management_CabinState& s) {
         requests[QString::number(r.seat) + QLatin1Char('.') + QString::number(r.part)] = QVariantMap{{"phase", int(r.phase)}, {"to", r.to}};
     }
     return {{"standIn", s.stand_in}, {"motion", int(s.motion)}, {"car", vehicle::carMap(s.car)}, {"driver", vehicle::seatMap(s.driver)}, {"passenger", vehicle::seatMap(s.passenger)},
-            {"body", bodyMap(s.body)}, {"can", QVariantList{s.can, s.can_driver, s.can_passenger}}, {"requests", requests}};
+            {"body", bodyMap(s.body)}, {"charge", chargeMap(s.charge)}, {"can", QVariantList{s.can, s.can_driver, s.can_passenger}}, {"requests", requests}};
 }
 inline system_cabin_management_CabinMove move(const QVariantMap& of) {
     return {system_cabin_management_CabinPart(of["part"].toInt()), system_cabin_management_CabinWho(of["seat"].toInt()), of["to"].toFloat(), of["stop"].toBool()};

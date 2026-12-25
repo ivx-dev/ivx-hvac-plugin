@@ -1,0 +1,5 @@
+readings:
+  tool: cabin_readings
+  verbs:
+    CABIN_OPEN: [["reach(free)"], ["reach(at_end)"], ["reach(fixed)"], ["reach(unseen)"], ["reach(barred)"], ["reach(absent)"]]
+    CABIN_CLOSE: [["reach(free)"], ["reach(at_end)"], ["reach(fixed)"], ["reach(unseen)"], ["reach(barred)"], ["reach(absent)"]]

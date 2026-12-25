@@ -27,9 +27,10 @@ local_path_override(
 M
 done
 grep -q 'node_plugin("cabin_management"' "$hmi/tests/node-plugin/BUILD.bazel" ||
-    printf '\nnode_plugin("cabin_management", "CabinManagement", databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
+    printf '\nnode_plugin("cabin_management", "CabinManagement", nina = True, databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
 cp "$here"/tests/rig/*.cpp "$hmi/tests/node-plugin/own/" 2>/dev/null || true
 cp "$here/tests/rig/stand_test.cc" "$hmi/vehicle/"
+grep -q '"takes"' "$hmi/vehicle/link/simulator.cc" || git -C "$hmi" apply "$here/tests/rig/simulator.patch"      # a car that takes requests for our signals
 grep -q 'name = "stand_test"' "$hmi/vehicle/BUILD.bazel" || cat >> "$hmi/vehicle/BUILD.bazel" <<'B'
 
 cc_test(

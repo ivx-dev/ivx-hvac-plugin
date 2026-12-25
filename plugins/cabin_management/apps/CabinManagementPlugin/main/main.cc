@@ -185,6 +185,12 @@ int main(int argc, char** argv) {
             cabin_management_plugin_cfg, cabin_management_plugin);
         config_mux.register_call<CabinMove, CabinAnswer>(
             cabin_management_plugin_cfg, cabin_management_plugin);
+        config_mux.register_call<CabinOpeningsNow, CabinOpenings>(
+            cabin_management_plugin_cfg, cabin_management_plugin);
+        config_mux.register_call<CabinOpen, CabinOpeningsAnswer>(
+            cabin_management_plugin_cfg, cabin_management_plugin);
+        config_mux.register_call<CabinClose, CabinOpeningsAnswer>(
+            cabin_management_plugin_cfg, cabin_management_plugin);
         // ---- process groups (pg): MANUAL pub/sub control (OTP pg shape) ----
         // The node OWNS its membership: pg_join<T>() to CONSUME a group,
         // pg_watch<T>()/broadcast_*() to PRODUCE, pg_leave<T>() to stop — from its

@@ -4,6 +4,12 @@ package system_cabin_management;
 
 import "system/cabin_management/cabin_management.proto";
 
+service CabinOpeningControl {
+    rpc Now(CabinOpeningsNow) returns (CabinOpenings) { option idempotency_level = NO_SIDE_EFFECTS; }
+    rpc Open(CabinOpen) returns (CabinOpeningsAnswer);
+    rpc Close(CabinClose) returns (CabinOpeningsAnswer);
+}
+
 service CabinControl {
     rpc Now(CabinNow) returns (CabinState) { option idempotency_level = NO_SIDE_EFFECTS; }
     rpc Move(CabinMove) returns (CabinAnswer);

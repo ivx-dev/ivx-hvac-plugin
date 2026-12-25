@@ -15,6 +15,9 @@ constexpr auto Turning = 1500ms;    // after a request it may still go where it 
 constexpr auto Settling = 500ms;    // the switch is let go: it stands when it has not moved for so long
 
 #define PHASE(x) system_cabin_management_CabinPhase_CabinPhase_CABIN_##x
+#define DEED(name) system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_##name
+#define REACH(name) system_cabin_management_CabinReach_CabinReach_CABIN_##name
+#define STANDS(name) system_cabin_management_CabinStands_CabinStands_CABIN_##name
 #define PART(x) system_cabin_management_CabinPart_CabinPart_CABIN_##x
 enum Word { Inactive, Close, Open, OneShotClose, OneShotOpen, TiltUp, TiltDown };
 
@@ -53,6 +56,23 @@ std::vector<vehicle::Shown> rows() {
     add(Of::Car, Side::None, "trunk", "Vehicle.Body.Trunk.Rear.IsOpen");
     add(Of::Car, Side::None, "trunkLocked", "Vehicle.Body.Trunk.Rear.IsLocked");
     add(Of::Car, Side::None, "hood", "Vehicle.Body.Hood.IsOpen");
+    // Charging is only read: nothing here is settable.
+    static const std::vector<std::string_view> wanted{"STOP", "START"}, timers{"INACTIVE", "START_TIME", "END_TIME"};
+    const auto charge = [&](const char* name, Row row) { all.push_back({Of::Car, Side::None, name, std::move(row)}); };
+#define BATTERY "Vehicle.Powertrain.TractionBattery."
+    charge("charge", {BATTERY "StateOfCharge.Displayed", Kind::Float, 0, 100});
+    charge("chargeReal", {BATTERY "StateOfCharge.Current", Kind::Float, 0, 100});
+    charge("charging", {BATTERY "Charging.IsCharging", Kind::Switch});
+    charge("chargeWanted", {BATTERY "Charging.StartStopCharging", Kind::Word, 0, 1, false, wanted});
+    charge("chargeLimit", {BATTERY "Charging.ChargeLimit", Kind::Whole, 0, 100});
+    charge("chargeLeft", {BATTERY "Charging.TimeToComplete", Kind::Whole, 0, 604800});
+    charge("chargeTimer", {BATTERY "Charging.Timer.Mode", Kind::Word, 0, 2, false, timers});
+    charge("chargeTime", {BATTERY "Charging.Timer.Time", Kind::List, 1, 1});
+    charge("chargeCable", {BATTERY "Charging.ChargingPort.AnyPosition.IsChargingCableConnected", Kind::Switch});
+    charge("chargeCableLocked", {BATTERY "Charging.ChargingPort.AnyPosition.IsChargingCableLocked", Kind::Switch});
+    charge("chargePort", {BATTERY "Charging.ChargingPort.AnyPosition.IsFlapOpen", Kind::Switch});
+    charge("fuelFlap", {"Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen", Kind::Switch});
+#undef BATTERY
     static const std::vector<std::string_view> words{"INACTIVE", "CLOSE", "OPEN", "ONE_SHOT_CLOSE", "ONE_SHOT_OPEN", "TILT_UP", "TILT_DOWN"};
     all.push_back({Of::Car, Side::None, "sunroofSwitch", {"Vehicle.Cabin.Sunroof.Switch", Kind::Word, 0, 6, true, words}});
     static const std::vector<std::string_view> fewer(words.begin(), words.begin() + 5);
@@ -82,6 +102,9 @@ struct Service::Impl {
         uint32_t number = 0;
         bool shutting = false;              // by the switch
         bool settling = false;              // the switch is let go; what is left of the way is opened when it stands
+        int deed = DEED(NONE);              // Nina's last, and where it was to end
+        float end = 0;
+        bool opening() const { return roof() || what->left == PART(LEFT_WINDOW); }
         bool roof() const { return what->left == PART(ROOF); }
     };
     const std::vector<vehicle::Shown> all = rows();
@@ -160,6 +183,24 @@ struct Service::Impl {
         else send(which, w.at, report[w.at]->value, ++w.number);
         w.shutting = false;
     }
+    // --- for Nina
+    static const char* called(const Way& w) { return w.roof() ? "roof" : w.side == Side::Driver ? "driver's window" : "passenger's window"; }
+    int reach(const Way& w, bool opens) const {
+        const auto is = place(w.at);
+        if (!link || !is) return REACH(REACH_NOT_KNOWN);
+        if (std::abs(*is - (opens ? 100 : 0)) < 0.5f) return REACH(AT_END);
+        if (!link->settable(w.roof() || !opens ? *w.by : w.at)) return REACH(FIXED);
+        return barred(w, opens) ? REACH(BARRED) : REACH(FREE);
+    }
+    void settle() {     // what became of her deed, by where the car says it stands
+        for (auto& w : ways) {
+            if (w.deed != DEED(ASKED)) continue;
+            const auto is = place(w.at);
+            if (w.phase == PHASE(REFUSED)) w.deed = DEED(REFUSED);
+            else if (w.phase == PHASE(NOT_DONE)) w.deed = DEED(NOT_SEEN);
+            else if (w.phase == PHASE(STILL)) w.deed = !is ? DEED(NOT_SEEN) : std::abs(*is - w.end) <= 1 ? DEED(CONFIRMED) : DEED(OVERTAKEN);
+        }
+    }
     void follow(size_t which, Time now) {
         auto& w = ways[which];
         if (w.phase == PHASE(REFUSED) || w.phase == PHASE(NOT_DONE)) {
@@ -184,7 +225,7 @@ struct Service::Impl {
         // It stands still for so long before its end: it was not done. A door says only that it is open or not, so it gets more.
         const auto patience = two(w) ? 10s : 3s;
         const float far = is ? std::abs(*is - w.to) : 999;
-        if (far <= 1) {
+        if (far <= (w.roof() || w.shutting ? 0.4f : 1)) {      // to let the switch go stops it: not before its very end
             w.phase = PHASE(STILL);
         } else if (now - w.since > patience) {
             w.phase = PHASE(NOT_DONE), w.since = now;
@@ -208,7 +249,9 @@ void Service::stand(system_cabin_management_CabinMotion now) { impl_->motion = n
 void Service::look(Time now) {
     if (!impl_->link) return;
     impl_->report = impl_->link->now();
+    impl_->settle();
     for (size_t i = 0; i < impl_->ways.size(); ++i) impl_->follow(i, now);
+    impl_->settle();
 }
 
 Service::Answer Service::move(const system_cabin_management_CabinMove& m, Time now) {
@@ -229,8 +272,48 @@ Service::Answer Service::move(const system_cabin_management_CabinMove& m, Time n
         for (const auto i : found) s.ways[i].phase = PHASE(REFUSED), s.ways[i].to = to, s.ways[i].since = now;
         return Answer::Refused;
     }
-    for (const auto i : found) m.stop ? s.stop(i) : s.go(i, to, now);
+    for (const auto i : found) {
+        auto& w = s.ways[i];
+        if (w.deed == DEED(ASKED) && (m.stop || to != w.end)) w.deed = DEED(OVERTAKEN);
+        m.stop ? s.stop(i) : s.go(i, to, now);
+    }
     return Answer::Ok;
+}
+
+Service::Answer Service::open(std::string_view opening, Time now) { return deed(opening, true, now); }
+Service::Answer Service::close(std::string_view opening, Time now) { return deed(opening, false, now); }
+Service::Answer Service::deed(std::string_view opening, bool opens, Time now) {
+    auto& s = *impl_;
+    for (size_t i = 0; i < s.ways.size(); ++i) {
+        auto& w = s.ways[i];
+        if (!w.opening() || opening != Impl::called(w)) continue;
+        const int reach = s.reach(w, opens);
+        if (reach != REACH(FREE) && reach != REACH(AT_END)) return w.deed = DEED(REFUSED), Answer::Refused;
+        w.deed = DEED(ASKED), w.end = opens ? 100 : 0;
+        s.go(i, w.end, now);
+        s.settle();         // where it is there already
+        return Answer::Ok;
+    }
+    return Answer::NoSuch;
+}
+system_cabin_management_CabinOpenings Service::openings() const {
+    const auto& s = *impl_;
+    system_cabin_management_CabinOpenings m{};
+    m.stand_in = !s.real;
+    for (const auto& w : s.ways) {
+        if (!w.opening()) continue;
+        auto& one = m.openings[m.openings_count++];
+        std::string_view(Impl::called(w)).copy(one.name, sizeof one.name - 1);
+        if (const auto is = s.place(w.at)) {
+            const int percent = int(std::lround(*is));
+            one.stands = percent < 0 ? STANDS(TILTED) : percent == 0 ? STANDS(CLOSED) : percent >= 100 ? STANDS(OPEN_WHOLLY) : STANDS(OPEN_PARTLY);
+            if (percent >= 0) one.open_percent_count = 1, one.open_percent[0] = uint32_t(percent);
+        }
+        one.open_reach = system_cabin_management_CabinReach(s.reach(w, true));
+        one.close_reach = system_cabin_management_CabinReach(s.reach(w, false));
+        one.deed = system_cabin_management_CabinDeed(w.deed);
+    }
+    return m;
 }
 
 system_cabin_management_CabinState Service::state() const {
@@ -255,6 +338,22 @@ system_cabin_management_CabinState Service::state() const {
     body(b.front_left_locked, b.front_left_locked_count, "FrontLocked", left), body(b.front_right_locked, b.front_right_locked_count, "FrontLocked", right);
     body(b.rear_left_locked, b.rear_left_locked_count, "RearLocked", left), body(b.rear_right_locked, b.rear_right_locked_count, "RearLocked", right);
     body(b.hood, b.hood_count, "hood"), body(b.trunk, b.trunk_count, "trunk"), body(b.trunk_locked, b.trunk_locked_count, "trunkLocked");
+
+    const auto of = [&](const char* name) -> const std::optional<vehicle::Reading>& { return s.report[*s.row(Of::Car, name)]; };
+    const auto put = [](auto& to, pb_size_t& count, const std::optional<vehicle::Reading>& is) {
+        count = is ? 1 : 0;
+        if (is) to[0] = std::remove_reference_t<decltype(to[0])>(is->value);
+    };
+    auto& c = m.charge;
+    m.has_charge = true;
+    put(c.percent, c.percent_count, of("charge") ? of("charge") : of("chargeReal"));
+    if (c.percent_count) c.percent[0] = std::round(c.percent[0]);      // told anew at each percent, not at each reading
+    put(c.charging, c.charging_count, of("charging")), put(c.wanted, c.wanted_count, of("chargeWanted"));
+    put(c.limit, c.limit_count, of("chargeLimit")), put(c.seconds_left, c.seconds_left_count, of("chargeLeft"));
+    put(c.cable, c.cable_count, of("chargeCable")), put(c.cable_locked, c.cable_locked_count, of("chargeCableLocked"));
+    put(c.port, c.port_count, of("chargePort")), put(c.fuel_flap, c.fuel_flap_count, of("fuelFlap"));
+    if (of("chargeTimer")) c.timer = system_cabin_management_CabinTimer(int(of("chargeTimer")->value) + 1);
+    if (of("chargeTime") && !of("chargeTime")->list.empty()) of("chargeTime")->list[0].copy(c.time, sizeof c.time - 1);
 
     for (const auto& w : s.ways) {
         const auto part = s.part(w);

@@ -13,6 +13,8 @@ QtObject {
     enum Motion { MotionNotKnown, Parked, Ready, Drives }
     readonly property int motion: now.motion ?? Cabin.MotionNotKnown     // doors, trunk, hood and locks: only while it is parked
     readonly property var body: now.body ?? ({})        // open or not, locked or not; what is not known has no entry
+    enum Timer { TimerNotKnown, NoTimer, Starts, Ends }
+    readonly property var charge: now.charge ?? ({})    // only shown; what is not known has no entry
     enum Part { None, LeftWindow, RightWindow, Roof, FrontLeftDoor, FrontRightDoor, RearLeftDoor, RearRightDoor, Hood, Trunk, Locks,
                 Slide }      // CabinPart
     enum Phase { Still, Moving, Refused, NotDone }

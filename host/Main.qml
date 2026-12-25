@@ -14,7 +14,8 @@ Window {
     property bool photo: true
     property string state: ""       // what the simulated car reports: "leftWindow=60 wiping=1 driver.recline=80"
     property int place: 400
-    property string page: "seats"     // of the Cabin plugin: seats or doors
+    property string seatsPage
+    property string page: "seats"     // of the Cabin plugin: seats, doors or charging
     property int startFan: 3
     property int startDirections: 1
     property real startDegrees: 22
@@ -50,7 +51,7 @@ Window {
         sourceComponent: ({expanded: expanded, rotary: rotary, seats: seats})[root.view] ?? collapsed
     }
     Component { id: expanded; ExpandedView { cabin: root.photo ? root.cabin : ""; car: seen } }
-    Component { id: seats; CabinPlugin.Panel { model: Car.cabin; page: root.page } }
+    Component { id: seats; CabinPlugin.Panel { model: Car.cabin; page: root.page; onPageChanged: root.seatsPage = page; Component.onCompleted: root.seatsPage = page } }
     // What the car reports. The keys of the strip below are hands on the car's own switches, not controls of a view.
     CabinPlugin.Cabin { id: cabinNow; model: Car.cabin }
     readonly property var theCar: cabinNow.car
@@ -102,7 +103,13 @@ Window {
         }
         Flow {
             x: 10; y: 94; width: parent.width - 20; height: 98; spacing: 4; clip: true
-            readonly property var things: root.view === "seats" ? [
+            readonly property var charge: Car.cabin.state.charge ?? ({})
+            readonly property var things: root.view === "seats" && root.seatsPage === "charging" ? [
+                ["cable", () => !!charge.cable, v => { Car.set("chargePort", v); Car.set("chargeCable", v); Car.set("chargeCableLocked", v) }],
+                ["charging", () => !!charge.charging, v => { Car.set("charging", v); Car.set("chargeLeft", v ? 4800 : 0) }],
+                ["timer", () => charge.timer === 3, v => Car.set("chargeTimer", v ? 2 : 0)], ["fuel flap", () => !!charge.fuelFlap, v => Car.set("fuelFlap", v)],
+                ["not known", () => charge.percent === undefined, v => { for (const n of ["charge", "chargeReal", "charging", "chargeLimit", "chargeCable", "chargePort", "chargeTimer", "fuelFlap"]) Car.set(n, v ? NaN : n === "charge" ? 64 : n === "chargeReal" ? 62 : n === "chargeLimit" ? 80 : 0) }]
+            ] : root.view === "seats" ? [
                 ["position", () => driverSeat.slide > 50, v => Car.set("driver.slide", v ? 95 : 5)],
                 ["height", () => driverSeat.height > 50, v => Car.set("driver.height", v ? 95 : 5)],
                 ["seat angle", () => driverSeat.inclination > 50, v => Car.set("driver.inclination", v ? 95 : 5)],

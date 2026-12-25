@@ -1,0 +1,16 @@
+# metis ground-wire artifact — catalog cabin_management v1; GENERATED, do not edit.
+N 1 0
+E 0 -1 1 open ; c cmd(open) 1 ; o done(open) 1 ; p reach(free) 1
+E 0 -1 1 open_end ; c cmd(open) 1 ; o refused(open) 1 ; p reach(at_end) 1
+E 0 -1 1 open_fixed ; c cmd(open) 1 ; o refused(open) 1 ; p reach(fixed) 1
+E 0 -1 1 open_barred ; c cmd(open) 1 ; o refused(open) 1 ; p reach(barred) 1
+E 0 -1 1 open_absent ; c cmd(open) 1 ; o refused(open) 1 ; p reach(absent) 1
+E 0 -1 1 open_unseen ; c cmd(open) 1 ; o refused(open) 1 ; p reach(unseen) 1
+E 0 -1 1 close ; c cmd(close) 1 ; o done(close) 1 ; p reach(free) 1
+E 0 -1 1 close_end ; c cmd(close) 1 ; o refused(close) 1 ; p reach(at_end) 1
+E 0 -1 1 close_fixed ; c cmd(close) 1 ; o refused(close) 1 ; p reach(fixed) 1
+E 0 -1 1 close_barred ; c cmd(close) 1 ; o refused(close) 1 ; p reach(barred) 1
+E 0 -1 1 close_absent ; c cmd(close) 1 ; o refused(close) 1 ; p reach(absent) 1
+E 0 -1 1 close_unseen ; c cmd(close) 1 ; o refused(close) 1 ; p reach(unseen) 1
+I 
+S 0

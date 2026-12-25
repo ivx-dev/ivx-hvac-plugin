@@ -45,14 +45,39 @@ THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinMove)
 #define THEIA_CODEC_system_cabin_management_CabinAnswer
 THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinAnswer)
 #endif
+#ifndef THEIA_CODEC_system_cabin_management_CabinOpeningsNow
+#define THEIA_CODEC_system_cabin_management_CabinOpeningsNow
+THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinOpeningsNow)
+#endif
+#ifndef THEIA_CODEC_system_cabin_management_CabinOpenings
+#define THEIA_CODEC_system_cabin_management_CabinOpenings
+THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinOpenings)
+#endif
+#ifndef THEIA_CODEC_system_cabin_management_CabinOpen
+#define THEIA_CODEC_system_cabin_management_CabinOpen
+THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinOpen)
+#endif
+#ifndef THEIA_CODEC_system_cabin_management_CabinOpeningsAnswer
+#define THEIA_CODEC_system_cabin_management_CabinOpeningsAnswer
+THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinOpeningsAnswer)
+#endif
+#ifndef THEIA_CODEC_system_cabin_management_CabinClose
+#define THEIA_CODEC_system_cabin_management_CabinClose
+THEIA_DECLARE_REMOTE_CODEC(system_cabin_management_CabinClose)
+#endif
 
 // FC-wide enum aliases — the enum TYPE and each VALUE inside the FC namespace, so
-// impl code writes the readable `CabinPart` / `CABIN_NO_PART`
+// impl code writes the readable `CabinTimer` / `CABIN_TIMER_NOT_KNOWN`
 // instead of nanopb's double-prefixed name
 // (system_cabin_management_<Enum>_<Enum>_<VALUE>). Emitted ONCE here (this header
 // is #pragma once + included by every node header) — NOT per-node, so two node
 // headers in one TU don't redefine them.
 namespace system_cabin_management {
+using CabinTimer = system_cabin_management_CabinTimer;
+inline constexpr CabinTimer CABIN_TIMER_NOT_KNOWN = system_cabin_management_CabinTimer_CabinTimer_CABIN_TIMER_NOT_KNOWN;
+inline constexpr CabinTimer CABIN_NO_TIMER = system_cabin_management_CabinTimer_CabinTimer_CABIN_NO_TIMER;
+inline constexpr CabinTimer CABIN_CHARGING_STARTS = system_cabin_management_CabinTimer_CabinTimer_CABIN_CHARGING_STARTS;
+inline constexpr CabinTimer CABIN_CHARGING_ENDS = system_cabin_management_CabinTimer_CabinTimer_CABIN_CHARGING_ENDS;
 using CabinPart = system_cabin_management_CabinPart;
 inline constexpr CabinPart CABIN_NO_PART = system_cabin_management_CabinPart_CabinPart_CABIN_NO_PART;
 inline constexpr CabinPart CABIN_LEFT_WINDOW = system_cabin_management_CabinPart_CabinPart_CABIN_LEFT_WINDOW;
@@ -80,4 +105,23 @@ inline constexpr CabinMotion CABIN_MOTION_NOT_KNOWN = system_cabin_management_Ca
 inline constexpr CabinMotion CABIN_PARKED = system_cabin_management_CabinMotion_CabinMotion_CABIN_PARKED;
 inline constexpr CabinMotion CABIN_READY = system_cabin_management_CabinMotion_CabinMotion_CABIN_READY;
 inline constexpr CabinMotion CABIN_DRIVES = system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES;
+using CabinStands = system_cabin_management_CabinStands;
+inline constexpr CabinStands CABIN_STANDS_NOT_KNOWN = system_cabin_management_CabinStands_CabinStands_CABIN_STANDS_NOT_KNOWN;
+inline constexpr CabinStands CABIN_CLOSED = system_cabin_management_CabinStands_CabinStands_CABIN_CLOSED;
+inline constexpr CabinStands CABIN_OPEN_WHOLLY = system_cabin_management_CabinStands_CabinStands_CABIN_OPEN_WHOLLY;
+inline constexpr CabinStands CABIN_OPEN_PARTLY = system_cabin_management_CabinStands_CabinStands_CABIN_OPEN_PARTLY;
+inline constexpr CabinStands CABIN_TILTED = system_cabin_management_CabinStands_CabinStands_CABIN_TILTED;
+using CabinReach = system_cabin_management_CabinReach;
+inline constexpr CabinReach CABIN_REACH_NOT_KNOWN = system_cabin_management_CabinReach_CabinReach_CABIN_REACH_NOT_KNOWN;
+inline constexpr CabinReach CABIN_FREE = system_cabin_management_CabinReach_CabinReach_CABIN_FREE;
+inline constexpr CabinReach CABIN_AT_END = system_cabin_management_CabinReach_CabinReach_CABIN_AT_END;
+inline constexpr CabinReach CABIN_FIXED = system_cabin_management_CabinReach_CabinReach_CABIN_FIXED;
+inline constexpr CabinReach CABIN_BARRED = system_cabin_management_CabinReach_CabinReach_CABIN_BARRED;
+using CabinDeed = system_cabin_management_CabinDeed;
+inline constexpr CabinDeed CABIN_DEED_NONE = system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_NONE;
+inline constexpr CabinDeed CABIN_DEED_ASKED = system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_ASKED;
+inline constexpr CabinDeed CABIN_DEED_CONFIRMED = system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_CONFIRMED;
+inline constexpr CabinDeed CABIN_DEED_REFUSED = system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_REFUSED;
+inline constexpr CabinDeed CABIN_DEED_NOT_SEEN = system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_NOT_SEEN;
+inline constexpr CabinDeed CABIN_DEED_OVERTAKEN = system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_OVERTAKEN;
 }  // namespace system_cabin_management

@@ -1,0 +1,8 @@
+verbs:
+  - {verb: CABIN_OPEN, meaning: "open a window or the roof (opening)"}
+  - {verb: CABIN_CLOSE, meaning: "close a window or the roof (opening)"}
+slots:
+  opening: string
+map:
+  - {verb: CABIN_OPEN, atom: "cmd(open)", act: open}
+  - {verb: CABIN_CLOSE, atom: "cmd(close)", act: close}

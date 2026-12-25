@@ -1,0 +1,6 @@
+display: the windows
+line: "cabin: the car's windows and its roof"
+voice: line
+program: cabin_management.llp
+clock: {beats: 1}
+world: {in: [], out: [cmd, reach]}

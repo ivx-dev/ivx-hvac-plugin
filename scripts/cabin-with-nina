@@ -1,0 +1,16 @@
+#!/bin/sh
+# Cabin with the real Nina and Theia's State Management (tests/rig/cabin_management_nina.cpp): she opens and closes the windows and the roof.
+#   scripts/cabin-with-nina CHECKOUT      an ivx-hmi that has scripts/in-hmi behind it, and its scripts/with-nina cabin_management,
+#                                         which builds her programs (NINA_CACHE, else ~/.cache/ivx/nina)
+set -eu
+cd "$1"
+nina=${NINA_CACHE:-$HOME/.cache/ivx/nina}
+tmp=$(mktemp -d)
+trap 'rm -r "$tmp"' EXIT
+sm=@pero_theia//services/sm/main:sm
+scripts/bazel build //vehicle:stand_test //vehicle:vehicle-standin $sm
+scripts/bazel run --script_path="$tmp/check" //tests/node-plugin:cabin_management_own_with_nina
+at() { readlink -f "$(scripts/bazel cquery --output=files "$1" 2>/dev/null | head -n 1)"; }
+echo "$(at //vehicle:stand_test) $(at $sm) $(at //vehicle:vehicle-standin)" | tr -d '\n' > "$tmp/stand"
+TEST_TMPDIR=$tmp unshare -Urn sh -c 'ip link set lo up; exec "$@"' sh \
+    "$tmp/check" "$nina/bin/nina-car-core" "$nina/bin/nina-car-try" "$nina/nina-car-personality-plugin"

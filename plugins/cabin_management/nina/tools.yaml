@@ -1,0 +1,36 @@
+form: 2   # of nina/, as the specification of her plugins counts them (8.11)
+# Nina's tools of the windows and the roof. A deed says which one it is about and is settled against that one's part
+# of the state. Doors, locks, seats, lamps, wipers and charging have no tool.
+state: {request: CabinOpeningsNow, reply: CabinOpenings}
+things: {field: openings, key: name, kind: cabin_opening}
+tools:
+  - name: cabin_now
+    request: CabinOpeningsNow
+    reply: CabinOpenings
+    description: >-
+      How each window of the car and its roof stands now: closed, open wholly or partly, or (the roof) tilted. What is not known is
+      said so.
+    deadline_ms: 1000
+  - name: cabin_open
+    request: CabinOpen
+    reply: CabinOpeningsAnswer
+    description: Open one window, or the roof, all the way.
+    thing: opening
+    fields:
+      opening: {required: true, description: "which one, by its name in cabin_now"}
+    deadline_ms: 1000
+    sent: &moved
+      while: {deed: [CabinDeed_CABIN_DEED_ASKED]}
+      ok: {deed: [CabinDeed_CABIN_DEED_CONFIRMED]}
+      unknown: {deed: [CabinDeed_CABIN_DEED_NOT_SEEN, CabinDeed_CABIN_DEED_NONE]}
+      overtaken: {deed: [CabinDeed_CABIN_DEED_OVERTAKEN]}
+      within_ms: 15000
+  - name: cabin_close
+    request: CabinClose
+    reply: CabinOpeningsAnswer
+    description: Close one window, or the roof.
+    thing: opening
+    fields:
+      opening: {required: true, description: "which one, by its name in cabin_now"}
+    deadline_ms: 1000
+    sent: *moved

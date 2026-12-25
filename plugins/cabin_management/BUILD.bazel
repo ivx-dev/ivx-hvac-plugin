@@ -1,10 +1,11 @@
 load("@ivx_hmi//bazel:plugin.bzl", "plugin_folder")
 
-exports_files(["config/cabin_management.json", "plugin.yaml"])
+exports_files(["config/cabin_management.json", "plugin.yaml", "nina/prompt.md"])
 
-# cabin-management.tar: the folder as it is installed. Without `nina` in it Nina does not take the plugin.
+# cabin-management.tar: the folder as it is installed.
 plugin_folder(
     name = "cabin-management",
+    nina = glob(["nina/**"]),
     package = "cabin_management",
     plugin = "cabin-management",
     protos = [

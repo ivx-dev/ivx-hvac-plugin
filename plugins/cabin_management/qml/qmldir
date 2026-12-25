@@ -2,6 +2,7 @@ module CabinManagement.View
 Cabin 1.0 Cabin.qml
 CarState 1.0 CarState.qml
 Card 1.0 Card.qml
+Charging 1.0 Charging.qml
 CollapsedView 1.0 CollapsedView.qml
 Doors 1.0 Doors.qml
 LiveCar 1.0 LiveCar.qml

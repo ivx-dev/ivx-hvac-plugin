@@ -1,0 +1,37 @@
+catalog cabin_management 1.
+provenance text "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp" "2026-12-25".
+layers (dyn).
+stages (serve).
+namespace cabin_management produce (dyn).
+type verb {open close}.
+pred cmd(verb) : cabin_management.
+% Reading of the one asked about, of the way the deed moves it: reach(R), exactly one with each asking.
+include "interfaces/car/car_reach.llp".
+pred done(verb) : cabin_management.
+pred refused(verb) : cabin_management.
+stage serve {
+  %% It opens.
+  open [dyn] : cmd(open) * $reach(free) -o done(open).
+  %% It is open already.
+  open_end [dyn] : cmd(open) * $reach(at_end) -o refused(open).
+  %% This car does not let it be opened from here.
+  open_fixed [dyn] : cmd(open) * $reach(fixed) -o refused(open).
+  %% I can't tell whether the car is parked, so I left it as it is.
+  open_barred [dyn] : cmd(open) * $reach(barred) -o refused(open).
+  %% This car has none like that to open.
+  open_absent [dyn] : cmd(open) * $reach(absent) -o refused(open).
+  %% The car does not say how it stands, so I left it.
+  open_unseen [dyn] : cmd(open) * $reach(unseen) -o refused(open).
+  %% It closes.
+  close [dyn] : cmd(close) * $reach(free) -o done(close).
+  %% It is closed already.
+  close_end [dyn] : cmd(close) * $reach(at_end) -o refused(close).
+  %% This car does not let it be closed from here.
+  close_fixed [dyn] : cmd(close) * $reach(fixed) -o refused(close).
+  %% It cannot be closed from here as the car is now.
+  close_barred [dyn] : cmd(close) * $reach(barred) -o refused(close).
+  %% This car has none like that to close.
+  close_absent [dyn] : cmd(close) * $reach(absent) -o refused(close).
+  %% The car does not say how it stands, so I left it.
+  close_unseen [dyn] : cmd(close) * $reach(unseen) -o refused(close).
+}

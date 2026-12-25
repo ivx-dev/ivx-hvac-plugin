@@ -46,6 +46,11 @@ using CabinNow = system_cabin_management_CabinNow;
 using CabinState = system_cabin_management_CabinState;
 using CabinMove = system_cabin_management_CabinMove;
 using CabinAnswer = system_cabin_management_CabinAnswer;
+using CabinOpeningsNow = system_cabin_management_CabinOpeningsNow;
+using CabinOpenings = system_cabin_management_CabinOpenings;
+using CabinOpen = system_cabin_management_CabinOpen;
+using CabinOpeningsAnswer = system_cabin_management_CabinOpeningsAnswer;
+using CabinClose = system_cabin_management_CabinClose;
 
 
 
@@ -179,6 +184,15 @@ public:
                                             CabinManagementPluginState& s);
 
     CabinAnswer handle_call(const CabinMove& req,
+                                            CabinManagementPluginState& s);
+
+    CabinOpenings handle_call(const CabinOpeningsNow& req,
+                                            CabinManagementPluginState& s);
+
+    CabinOpeningsAnswer handle_call(const CabinOpen& req,
+                                            CabinManagementPluginState& s);
+
+    CabinOpeningsAnswer handle_call(const CabinClose& req,
                                             CabinManagementPluginState& s);
 
 

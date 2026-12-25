@@ -252,6 +252,22 @@ Item {
             Car.ways = Car.Refuses; tap(view, "door5"); tryVerify(() => now.request(P.FrontRightDoor).phase === P.Refused); compare(now.body.frontRightDoor, false)
             Car.ways = Car.Away; tryVerify(() => !now.can(P.Hood)); tap(view, "door8"); compare(now.request(P.Hood).phase, 0)
         }
+        // how it charges: only shown
+        function test_the_cabin_charges() {
+            const view = createTemporaryObject(seatPane, root, {width: 1280, page: "charging"}), now = createTemporaryObject(cabinNow, root)
+            const words = i => findChild(view, "fact" + i).words, says = name => findChild(view, name).text
+            const card = createTemporaryObject(cabinCard, root, {car: now.car, driver: now.driver, passenger: now.passenger, body: Qt.binding(() => now.body), charge: Qt.binding(() => now.charge)})
+            tryVerify(() => now.charge.percent === 64); compare(says("percent"), "64 %"); compare(says("charging"), "Not plugged in"); compare([0, 1, 2, 3, 4].map(words).join(), "80 %,Off,Not plugged in,Closed,Closed")
+            Car.set("chargePort", 1); tryCompare(card, "words", "Charge port open"); Car.set("chargeCable", 1); Car.set("chargeCableLocked", 1); tryCompare(card, "words", "All closed"); compare(words(2), "Locked")
+            compare(says("charging"), "Not charging"); Car.set("chargeWanted", 0); tryVerify(() => says("charging") === "Charging is stopped")
+            Car.set("charging", 1); Car.set("chargeLeft", 4790); tryVerify(() => says("charging") === "Charging, 80 % in 1 h 20 min"); compare(card.words, "Charging, 64 %")
+            Car.set("chargeTimer", 2); tryVerify(() => /^Ready by [0-9][0-9]:[0-9][0-9]$/.test(words(1))); Car.set("chargeTime", "soon"); tryVerify(() => words(1) === "On")
+            Car.set("fuelFlap", 1); tryVerify(() => words(4) === "Open"); compare(card.words, "Fuel flap open · Charging, 64 %")
+            Car.set("charge", NaN); tryVerify(() => says("percent") === "62 %"); Car.set("chargeReal", NaN); tryVerify(() => says("percent") === "– %")
+            for (const n of ["charging", "chargeLimit", "chargeTimer", "chargeCable", "chargePort", "fuelFlap"]) Car.set(n, NaN)
+            tryVerify(() => says("charging") === "Not known whether it charges"); compare([0, 1, 2, 3, 4].map(words).join(), Array(5).fill("Not known").join())
+            card.destroy(); wait(0)
+        }
         // as the shell does it: it asks what is in `content` for `dials`, and calls `dial`
         function test_a_seat_by_the_dials() {
             const view = createTemporaryObject(seatPanel, root, {width: 1280}), now = createTemporaryObject(cabinNow, root), page = view.content
@@ -270,7 +286,7 @@ Item {
         }
         function test_cabin_layout_data() {
             const rows = []
-            for (const page of ["seats", "doors"]) rows.push({tag: "panel " + page, view: seatPanel, to: 1100, height: 326, page: page}, {tag: "pane " + page, view: seatPane, to: 1280, height: 400, page: page})
+            for (const page of ["seats", "doors", "charging"]) rows.push({tag: "panel " + page, view: seatPanel, to: 1100, height: 326, page: page}, {tag: "pane " + page, view: seatPane, to: 1280, height: 400, page: page})
             return rows
         }
         function test_cabin_layout(data) {
@@ -278,7 +294,7 @@ Item {
             for (let w = 439; w <= data.to; w += 7) {
                 view.width = w
                 waitForRendering(view)
-                const boxes = all(view, i => i.visible && (i instanceof CabinPlugin.Sign || i instanceof CabinPlugin.Slide || /^(page|roof|door)/.test(i.objectName))).map(i => ({i: i, r: i.mapToItem(view, Qt.rect(0, 0, i.width, i.height))}))
+                const boxes = all(view, i => i.visible && (i instanceof CabinPlugin.Sign || i instanceof CabinPlugin.Slide || /^(page|roof|door|fact|percent|charging)/.test(i.objectName))).map(i => ({i: i, r: i.mapToItem(view, Qt.rect(0, 0, i.width, i.height))}))
                 verify(boxes.length > 8)
                 for (const {i, r} of boxes) verify(r.x >= 0 && r.y >= 0 && r.x + r.width <= w + 0.5 && r.y + r.height <= data.height + 0.5, `${w}: ${i.objectName} at ${r}`)
                 for (let a = 0; a < boxes.length; ++a) for (let b = a + 1; b < boxes.length; ++b) {

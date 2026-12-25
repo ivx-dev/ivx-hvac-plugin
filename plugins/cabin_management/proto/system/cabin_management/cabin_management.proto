@@ -6,6 +6,13 @@ package system_cabin_management;
 
 import "system/ivx_plugin/ivx_plugin.proto";
 
+enum CabinTimer {
+    CabinTimer_CABIN_TIMER_NOT_KNOWN = 0;
+    CabinTimer_CABIN_NO_TIMER = 1;
+    CabinTimer_CABIN_CHARGING_STARTS = 2;
+    CabinTimer_CABIN_CHARGING_ENDS = 3;
+}
+
 enum CabinPart {
     CabinPart_CABIN_NO_PART = 0;
     CabinPart_CABIN_LEFT_WINDOW = 1;
@@ -39,6 +46,31 @@ enum CabinMotion {
     CabinMotion_CABIN_PARKED = 1;
     CabinMotion_CABIN_READY = 2;
     CabinMotion_CABIN_DRIVES = 3;
+}
+
+enum CabinStands {
+    CabinStands_CABIN_STANDS_NOT_KNOWN = 0;
+    CabinStands_CABIN_CLOSED = 1;
+    CabinStands_CABIN_OPEN_WHOLLY = 2;
+    CabinStands_CABIN_OPEN_PARTLY = 3;
+    CabinStands_CABIN_TILTED = 4;
+}
+
+enum CabinReach {
+    CabinReach_CABIN_REACH_NOT_KNOWN = 0;
+    CabinReach_CABIN_FREE = 1;
+    CabinReach_CABIN_AT_END = 2;
+    CabinReach_CABIN_FIXED = 3;
+    CabinReach_CABIN_BARRED = 4;
+}
+
+enum CabinDeed {
+    CabinDeed_CABIN_DEED_NONE = 0;
+    CabinDeed_CABIN_DEED_ASKED = 1;
+    CabinDeed_CABIN_DEED_CONFIRMED = 2;
+    CabinDeed_CABIN_DEED_REFUSED = 3;
+    CabinDeed_CABIN_DEED_NOT_SEEN = 4;
+    CabinDeed_CABIN_DEED_OVERTAKEN = 5;
 }
 
 message CabinCar {
@@ -88,6 +120,20 @@ message CabinBody {
     repeated bool trunk_locked = 11;
 }
 
+message CabinCharge {
+    repeated float percent = 1;
+    repeated bool charging = 2;
+    repeated bool wanted = 3;
+    repeated uint32 limit = 4;
+    repeated uint32 seconds_left = 5;
+    CabinTimer timer = 6;
+    string time = 7;
+    repeated bool cable = 8;
+    repeated bool cable_locked = 9;
+    repeated bool port = 10;
+    repeated bool fuel_flap = 11;
+}
+
 message CabinRequest {
     CabinPart part = 1;
     CabinWho seat = 2;
@@ -107,6 +153,7 @@ message CabinState {
     uint32 can_passenger = 9;
     repeated CabinRequest requests = 10;
     CabinMotion motion = 11;
+    CabinCharge charge = 12;
 }
 
 message CabinNow {
@@ -123,5 +170,37 @@ message CabinMove {
 message CabinAnswer {
     system_ivx_plugin.PluginReason reason = 1;
     CabinState state = 2;
+}
+
+message CabinOpening {
+    string name = 1;
+    CabinStands stands = 2;
+    repeated uint32 open_percent = 3;
+    CabinReach open_reach = 4;
+    CabinReach close_reach = 5;
+    CabinDeed deed = 6;
+}
+
+message CabinOpenings {
+    system_ivx_plugin.PluginStamp stamp = 1;
+    bool stand_in = 2;
+    repeated CabinOpening openings = 3;
+}
+
+message CabinOpeningsNow {
+    // empty body
+}
+
+message CabinOpen {
+    string opening = 1;
+}
+
+message CabinClose {
+    string opening = 1;
+}
+
+message CabinOpeningsAnswer {
+    system_ivx_plugin.PluginReason reason = 1;
+    CabinOpenings state = 2;
 }
 

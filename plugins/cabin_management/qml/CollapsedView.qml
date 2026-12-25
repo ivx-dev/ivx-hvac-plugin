@@ -9,6 +9,7 @@ Item {
     required property SeatState driver
     required property SeatState passenger
     property var body: ({})         // Cabin.body
+    property var charge: ({})       // Cabin.charge
     implicitWidth: 445
     implicitHeight: 56
     clip: true
@@ -25,6 +26,9 @@ Item {
         one(doors > 1, qsTr("%1 doors open").arg(doors))
         one(body.trunk, qsTr("Trunk open"))
         one(body.hood, qsTr("Hood open"))
+        one(charge.port && !charge.cable, qsTr("Charge port open"))       // with the cable in it, it has to be
+        one(charge.fuelFlap, qsTr("Fuel flap open"))
+        one(charge.charging, charge.percent === undefined ? qsTr("Charging") : qsTr("Charging, %1 %").arg(charge.percent))
         one(car.leftMirrorFolded || car.rightMirrorFolded, qsTr("Mirror folded"))
         return all
     }

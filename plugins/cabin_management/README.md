@@ -2,7 +2,12 @@
 
 How the two front seats stand and what is open, as the vehicle reports it, and a way to move it: the front windows, the roof, the
 doors, trunk and hood, and their locks. A seat goes back and forward from here, along its line or with the car's dials once it is
-touched; the rest of it has controls at the seat and is only shown. So are wipers, mirrors, lamps and seat heating.
+touched; the rest of it has controls at the seat and is only shown. So are wipers, mirrors, lamps and seat heating, and on a page of its own
+how the car charges, with its cable and the two flaps.
+
+Nina reads, opens and closes the front windows and the roof (`CabinOpeningControl`, `nina/`), all the way, when a person asks. Nothing else
+here is hers: no door, lock, seat or charging. Each of her deeds is settled by what the car reports, and a finger or a hand at the car's own
+switch overtakes it.
 
 A window, a door, the trunk or the hood is shut by its one-shot switch and never by writing a place, because the car's protection
 against a trapped hand works on the switch; the roof goes by its switch both ways.
@@ -17,6 +22,7 @@ and no roof is opened. The table is the system's (ivx-hmi `vehicle/link/Conditio
 | `system/cabin_management/package.art` | the model. After a change: `scripts/generate` |
 | `core/service.*` | what is asked to move, until it is there, refused, or stands still: plain C++, for the process and the host application |
 | `apps/*/impl/` | the process and the view's node: they hand on |
+| `nina/` | her tools, prompt and rules; `rules/build` is made of them |
 | `qml/` | what a person sees; `Cabin.qml` is all that it knows of the process |
 
 What it has of the vehicle and how it is built is in the repository's README.md.

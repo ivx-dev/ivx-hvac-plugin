@@ -1,0 +1,99 @@
+// Cabin with Nina, all real but her language model and the car (scripts/with-nina cabin_management): she opens and closes the windows and
+// the roof, and what became of it is what the car reports. The file $TEST_TMPDIR/stand has "STAND_TEST SM VEHICLE-STANDIN"
+// (//vehicle:stand_test, with State Management itself; scripts/cabin-with-nina writes it): without it nobody says that the car is parked,
+// so nothing can be opened, and that half is not run.
+#include "Rig.h"
+
+#include <QElapsedTimer>
+
+#include <map>
+
+int main(int argc, char** argv) {
+    QCoreApplication app(argc, argv);
+    Rig rig(argc, argv);
+    CHECK(rig.withNina());
+    auto& cabin = rig.plugin("cabin-management");
+    const QByteArray left = "Vehicle.Cabin.Door.Row1.DriverSide.Window.", right = "Vehicle.Cabin.Door.Row1.PassengerSide.Window.", roof = "Vehicle.Cabin.Sunroof.";
+    std::map<QByteArray, int> at{{left, 60}, {right, 0}, {roof, 0}};
+    QByteArray more;
+    const auto car = [&] {
+        QByteArray lines = more;
+        for (const auto& [path, place] : at) {
+            lines += "takes " + path + "Switch\n";
+            if (path != roof) lines += "takes " + path + "Position\n";
+            lines += "signal " + path + "Position" + (place < -999 ? QByteArray() : (path == roof ? " signed " : " whole ") + QByteArray::number(place)) + "\n";      // no value: not known
+        }
+        return rig.vehicle(lines);
+    };
+    const auto carried = [&] {
+        QFile file(rig.root + "/vehicle.carried");
+        return file.open(QIODevice::ReadOnly) ? file.readAll().split('\n') : QByteArrayList();
+    };
+    // The car: it does what reaches it, in steps.
+    const auto moves = [&](const QByteArray& path, const QByteArray& asked, int to) {
+        return [&, path, asked, to, before = carried().size()] {
+            if (!Rig::wait([&] { return carried().mid(std::max<qsizetype>(0, before - 1)).contains(path + asked); }, 8000)) return void(qCritical() << "the car was not asked for" << path + asked << carried());
+            for (int i = 1; i <= 4; ++i) {
+                at[path] += (to - at[path]) / (5 - i);
+                car();
+            }
+        };
+    };
+    CHECK(car() && rig.start() && rig.show(cabin, "full") && rig.attached(1));
+    const auto now = [&](const char* line) { return rig.read(line, "cabin_now"); };
+    const auto shown = [&](const char* part) -> QJsonValue { return rig.core->see("cabin-management")["state"].toObject()["car"].toObject().value(QLatin1String(part)); };
+    CHECK(Rig::wait([&] { return shown("leftWindow") == 60; }));
+
+    const auto all = now("are the windows closed");
+    CHECK(all.contains("driver's window") && all.contains("passenger's window") && all.contains("\"roof\"") && all.contains("\"open_percent\":[60]") && all.contains("\"stand_in\":true"));
+    std::puts("PASS CN-01 she reads how the windows and the roof stand");
+
+    auto [good, said] = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "confirmed", "request", moves(left, "Switch ONE_SHOT_CLOSE", 0));
+    CHECK(good && shown("leftWindow") == 0);
+    for (const auto& line : carried()) CHECK(!line.startsWith(left + "Position"));
+    std::puts("PASS CN-02 a window is closed by the car's one-shot switch only, also while the car's state is not known");
+
+    CHECK(Rig::wait([&] { return carried().contains(left + "Switch INACTIVE"); }));     // it is let go when it is shut
+    const auto asked = carried().size();
+    std::tie(good, said) = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "refused");
+    CHECK(good && said.contains("closed already"));
+    std::tie(good, said) = rig.ask("open my window", "cabin_open", R"({"opening":"driver's window"})", "refused");
+    CHECK(good && said.contains("I can't tell whether the car is parked, so I left it as it is."));
+    std::tie(good, said) = rig.ask("open the trunk", "cabin_open", R"({"opening":"trunk"})", "refused");
+    CHECK(good && carried().size() == asked);
+    CHECK(rig.noTool("unlock the doors", "cabin_unlock", "{}"));
+    std::puts("PASS CN-03 closed already, the car's state not known, no such thing, no such tool: said so, and nothing reaches the car");
+
+    at[right] = -1000;
+    CHECK(car());
+    CHECK(Rig::wait([&] { return shown("rightWindow").isUndefined(); }, 15000));
+    std::tie(good, said) = rig.ask("close the other window", "cabin_close", R"({"opening":"passenger's window"})", "refused");
+    CHECK(good && said.contains("The car does not say how it stands, so I left it."));
+    std::puts("PASS CN-04 how it stands is not known: said so, and left");
+
+    at[right] = 0, at[left] = 50;
+    CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 50 && shown("rightWindow") == 0; }));
+    std::tie(good, said) = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "unknown");
+    CHECK(good && shown("leftWindow") == 50);
+    std::puts("PASS CN-05 the car took it and nothing moves: not said to be done");
+
+    QFile parts(qEnvironmentVariable("TEST_TMPDIR") + "/stand");
+    const auto stand = parts.open(QIODevice::ReadOnly) ? QString::fromUtf8(parts.readAll()).split(' ', Qt::SkipEmptyParts) : QStringList();
+    if (stand.size() != 3) {
+        std::puts("NOT RUN: opening, for want of State Management");
+        return 0;
+    }
+    QDir(rig.root).mkpath("stand");
+    Child state(stand[0], {stand[1], stand[2], "hold"}, {"LD_LIBRARY_PATH=", "TEST_TMPDIR=" + rig.root + "/stand"});
+    CHECK(Rig::wait([&] { return rig.core->see("cabin-management")["state"].toObject()["motion"] == 1; }, 25000));
+    std::tie(good, said) = rig.ask("open the roof", "cabin_open", R"({"opening":"roof"})", "confirmed", "request", moves(roof, "Switch ONE_SHOT_OPEN", 100));
+    CHECK(good && shown("sunroof") == 100);
+    std::tie(good, said) = rig.ask("open the other window", "cabin_open", R"({"opening":"passenger's window"})", "confirmed", "request", moves(right, "Position 100", 100));
+    CHECK(good && shown("rightWindow") == 100 && shown("leftWindow") == 50);
+    std::tie(good, said) = rig.ask("open the roof", "cabin_open", R"({"opening":"roof"})", "refused");
+    CHECK(good && said.contains("open already"));
+    std::tie(good, said) = rig.ask("close the roof", "cabin_close", R"({"opening":"roof"})", "confirmed", "request", moves(roof, "Switch ONE_SHOT_CLOSE", 0));
+    CHECK(good && shown("sunroof") == 0 && shown("rightWindow") == 100);
+    std::puts("PASS CN-06 parked, by State Management itself: the roof and a window open and close, and nothing else moves");
+    return 0;
+}

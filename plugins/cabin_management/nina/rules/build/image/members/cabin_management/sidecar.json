@@ -1,0 +1,491 @@
+{
+ "format": "metis-sidecar/1",
+ "catalog": "cabin_management",
+ "key": "c07a9f48dc5d4364c36a8a1cc1720291d804eed0c249719781ea515700d53de0",
+ "extensions": [],
+ "init": {},
+ "steps": 0,
+ "stages": [
+  "serve"
+ ],
+ "events": [
+  {
+   "i": 0,
+   "canon": 6,
+   "name": "open",
+   "rule": "open",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It opens."
+  },
+  {
+   "i": 1,
+   "canon": 8,
+   "name": "open_end",
+   "rule": "open_end",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It is open already."
+  },
+  {
+   "i": 2,
+   "canon": 10,
+   "name": "open_fixed",
+   "rule": "open_fixed",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "This car does not let it be opened from here."
+  },
+  {
+   "i": 3,
+   "canon": 9,
+   "name": "open_barred",
+   "rule": "open_barred",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "I can't tell whether the car is parked, so I left it as it is."
+  },
+  {
+   "i": 4,
+   "canon": 7,
+   "name": "open_absent",
+   "rule": "open_absent",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "This car has none like that to open."
+  },
+  {
+   "i": 5,
+   "canon": 11,
+   "name": "open_unseen",
+   "rule": "open_unseen",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "The car does not say how it stands, so I left it."
+  },
+  {
+   "i": 6,
+   "canon": 0,
+   "name": "close",
+   "rule": "close",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It closes."
+  },
+  {
+   "i": 7,
+   "canon": 2,
+   "name": "close_end",
+   "rule": "close_end",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It is closed already."
+  },
+  {
+   "i": 8,
+   "canon": 4,
+   "name": "close_fixed",
+   "rule": "close_fixed",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "This car does not let it be closed from here."
+  },
+  {
+   "i": 9,
+   "canon": 3,
+   "name": "close_barred",
+   "rule": "close_barred",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It cannot be closed from here as the car is now."
+  },
+  {
+   "i": 10,
+   "canon": 1,
+   "name": "close_absent",
+   "rule": "close_absent",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "This car has none like that to close."
+  },
+  {
+   "i": 11,
+   "canon": 5,
+   "name": "close_unseen",
+   "rule": "close_unseen",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "The car does not say how it stands, so I left it."
+  }
+ ],
+ "cards": [
+  {
+   "name": "cabin_management",
+   "text": "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp",
+   "relation": "served",
+   "moves": [],
+   "effects": [],
+   "slots": [
+    "verb"
+   ]
+  }
+ ],
+ "queries": [],
+ "script": [
+  {
+   "name": "cabin_management",
+   "relation": "served",
+   "text": "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp",
+   "clauses": [
+    {
+     "name": "open",
+     "stage": "serve",
+     "doc": "It opens.",
+     "premises": [
+      {
+       "atom": "cmd(open)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(free)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "done(open)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "open_end",
+     "stage": "serve",
+     "doc": "It is open already.",
+     "premises": [
+      {
+       "atom": "cmd(open)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(at_end)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(open)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "open_fixed",
+     "stage": "serve",
+     "doc": "This car does not let it be opened from here.",
+     "premises": [
+      {
+       "atom": "cmd(open)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(fixed)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(open)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "open_barred",
+     "stage": "serve",
+     "doc": "I can't tell whether the car is parked, so I left it as it is.",
+     "premises": [
+      {
+       "atom": "cmd(open)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(barred)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(open)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "open_absent",
+     "stage": "serve",
+     "doc": "This car has none like that to open.",
+     "premises": [
+      {
+       "atom": "cmd(open)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(absent)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(open)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "open_unseen",
+     "stage": "serve",
+     "doc": "The car does not say how it stands, so I left it.",
+     "premises": [
+      {
+       "atom": "cmd(open)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(unseen)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(open)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "close",
+     "stage": "serve",
+     "doc": "It closes.",
+     "premises": [
+      {
+       "atom": "cmd(close)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(free)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "done(close)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "close_end",
+     "stage": "serve",
+     "doc": "It is closed already.",
+     "premises": [
+      {
+       "atom": "cmd(close)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(at_end)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(close)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "close_fixed",
+     "stage": "serve",
+     "doc": "This car does not let it be closed from here.",
+     "premises": [
+      {
+       "atom": "cmd(close)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(fixed)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(close)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "close_barred",
+     "stage": "serve",
+     "doc": "It cannot be closed from here as the car is now.",
+     "premises": [
+      {
+       "atom": "cmd(close)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(barred)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(close)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "close_absent",
+     "stage": "serve",
+     "doc": "This car has none like that to close.",
+     "premises": [
+      {
+       "atom": "cmd(close)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(absent)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(close)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "close_unseen",
+     "stage": "serve",
+     "doc": "The car does not say how it stands, so I left it.",
+     "premises": [
+      {
+       "atom": "cmd(close)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "reach(unseen)",
+       "n": 1,
+       "kept": true
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(close)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    }
+   ],
+   "atoms": [
+    {
+     "name": "cmd",
+     "doc": "",
+     "args": [
+      "verb"
+     ]
+    },
+    {
+     "name": "reach",
+     "doc": "",
+     "args": [
+      "reach"
+     ]
+    },
+    {
+     "name": "outcome",
+     "doc": "",
+     "args": [
+      "outcome"
+     ]
+    },
+    {
+     "name": "done",
+     "doc": "",
+     "args": [
+      "verb"
+     ]
+    },
+    {
+     "name": "refused",
+     "doc": "",
+     "args": [
+      "verb"
+     ]
+    }
+   ],
+   "missing": {
+    "clause_doc": [],
+    "atom_doc": [
+     "cmd",
+     "reach",
+     "outcome",
+     "done",
+     "refused"
+    ]
+   }
+  }
+ ],
+ "ir": null
+}

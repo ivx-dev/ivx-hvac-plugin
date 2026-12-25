@@ -1,5 +1,6 @@
 // shared/stand.h with Theia's real State Management, which the vehicle's stand-in tells of the car.
 //   stand_test SM VEHICLE-STANDIN
+//   stand_test SM VEHICLE-STANDIN hold      the car is parked for as long as this runs: for another test
 #include "NodeRef.hh"
 #include "TipcMux.hh"
 #include "stand.h"
@@ -12,6 +13,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -31,11 +33,11 @@ static bool becomes(Stand wanted, int seconds) {
 }
 static int start(const char* program) {
     const int pid = fork();
-    if (!pid) execl(program, program, nullptr), std::_Exit(127);
+    if (!pid) prctl(PR_SET_PDEATHSIG, SIGKILL), execl(program, program, nullptr), std::_Exit(127);
     return pid;
 }
 
-int main(int, char** argv) {
+int main(int count, char** argv) {
     const std::string file = std::string(std::getenv("TEST_TMPDIR")) + "/vehicle";
     const auto say = [&](const char* words) { std::ofstream(file) << words; };
     setenv("IVX_VEHICLE_STANDIN", file.c_str(), 1);
@@ -51,6 +53,11 @@ int main(int, char** argv) {
     say("car parked\n");
     const int car = start(argv[2]);
     CHECK(becomes(Stand::Parked, 10));
+    if (count > 3) {
+        std::puts("parked");
+        std::fflush(stdout);
+        for (;;) pause();
+    }
     say("car ready\n");
     CHECK(becomes(Stand::Ready, 4));
     say("car driving\n");

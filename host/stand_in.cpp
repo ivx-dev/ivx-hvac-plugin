@@ -62,6 +62,7 @@ void Car::reset() {
     }
     turn("IsAirConditioningActive", 1), turn("AmbientAirTemperature", 24), turn("Station.Row2.Driver.Temperature", 22);
     set("ambient", "#d97757"), set("ambientLevel", 0.7, true), set("wipesPerMinute", 37, true);
+    set("charge", 64, true), set("chargeReal", 62, true), set("chargeLimit", 80, true), set("chargeWanted", 1, true), set("chargeTime", "2026-12-26T05:00:00Z");
     for (const QString who : {"driver.", "passenger."}) {
         const bool other = who == "passenger.";
         for (const auto& [name, at] : std::initializer_list<std::pair<const char*, double>>{{"slide", other ? 30 : 50}, {"height", 40}, {"inclination", 30}, {"depth", 30},

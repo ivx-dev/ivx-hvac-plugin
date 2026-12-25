@@ -53,6 +53,21 @@ message CabinBody {
     repeated bool rear_right_locked [max_count:1]
     repeated bool trunk_locked [max_count:1]
 }
+enum CabinTimer { CABIN_TIMER_NOT_KNOWN = 0  CABIN_NO_TIMER = 1  CABIN_CHARGING_STARTS = 2  CABIN_CHARGING_ENDS = 3 }
+// Charging, and the fuel's flap beside it: only shown, the owner's word. What the vehicle does not say is in no element.
+message CabinCharge {
+    repeated float percent [max_count:1]            // of the battery, as the car itself shows it
+    repeated bool charging [max_count:1]            // energy flows into it
+    repeated bool wanted [max_count:1]              // charging was started, or stopped
+    repeated uint32 limit [max_count:1]             // percent: it charges up to there
+    repeated uint32 seconds_left [max_count:1]      // until the limit
+    CabinTimer timer
+    string time [max_size:36]                       // of the timer, ISO 8601; empty: not known
+    repeated bool cable [max_count:1]               // it is plugged in
+    repeated bool cable_locked [max_count:1]
+    repeated bool port [max_count:1]                // the charge port's flap is open
+    repeated bool fuel_flap [max_count:1]
+}
 // What can be moved. All else of a seat has its own controls, at the seat.
 enum CabinPart {
     CABIN_NO_PART = 0
@@ -90,6 +105,7 @@ message CabinState {
     uint32 can_passenger
     repeated CabinRequest requests [max_count:16]       // those that do not stand still
     CabinMotion motion
+    CabinCharge charge
 }
 message CabinNow { }
 message CabinMove {
@@ -100,6 +116,42 @@ message CabinMove {
 }
 message CabinAnswer { PluginReason reason  CabinState state }
 
+// --- for Nina: the windows and the roof, to open and to close, all the way; the owner's word: these and nothing else
+enum CabinStands { CABIN_STANDS_NOT_KNOWN = 0  CABIN_CLOSED = 1  CABIN_OPEN_WHOLLY = 2  CABIN_OPEN_PARTLY = 3  CABIN_TILTED = 4 }
+enum CabinReach {           // how a deed finds it
+    CABIN_REACH_NOT_KNOWN = 0
+    CABIN_FREE = 1
+    CABIN_AT_END = 2        // it is so already
+    CABIN_FIXED = 3         // the car lets nobody ask
+    CABIN_BARRED = 4        // not as the car is now
+}
+enum CabinDeed {            // what became of the last one she asked for
+    CABIN_DEED_NONE = 0
+    CABIN_DEED_ASKED = 1    // for as long as it travels
+    CABIN_DEED_CONFIRMED = 2
+    CABIN_DEED_REFUSED = 3
+    CABIN_DEED_NOT_SEEN = 4
+    CABIN_DEED_OVERTAKEN = 5        // a hand, at the screen or at the car's own switch
+}
+message CabinOpening {
+    string name [max_size:32]       // in the words a person has for it
+    CabinStands stands
+    repeated uint32 open_percent [max_count:1]      // of a tilted roof, and where it is not known, none
+    CabinReach open_reach
+    CabinReach close_reach
+    CabinDeed deed
+}
+message CabinOpenings { PluginStamp stamp  bool stand_in  repeated CabinOpening openings [max_count:8] }
+message CabinOpeningsNow { }
+message CabinOpen { string opening [max_size:32] }
+message CabinClose { string opening [max_size:32] }
+message CabinOpeningsAnswer { PluginReason reason  CabinOpenings state }
+
+interface clientServer CabinOpeningControl {
+    operation Now(in request: CabinOpeningsNow) returns CabinOpenings     // reads
+    operation Open(in request: CabinOpen) returns CabinOpeningsAnswer
+    operation Close(in request: CabinClose) returns CabinOpeningsAnswer
+}
 interface clientServer CabinControl {
     operation Now(in request: CabinNow) returns CabinState     // reads
     operation Move(in request: CabinMove) returns CabinAnswer
@@ -114,6 +166,7 @@ node atomic CabinManagementPlugin {
     reporting = true
     ports {
         server control provides CabinControl
+        server openings provides CabinOpeningControl
         sender events provides CabinEvents
     }
 }
