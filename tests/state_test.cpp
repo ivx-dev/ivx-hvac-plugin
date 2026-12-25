@@ -50,13 +50,14 @@ static void check(const Vehicle& v, const State& s, const E& e, const State& t, 
     if (s.mode == Mode::None && (e.kind == E::MaxCooling || e.kind == E::MaxDefrost)) {                             // I7
         State twice = t;
         apply(v, twice, b, e);
-        State before = s;
-        before.stationOff.fill(false);      // T30 lets every station blow, and nothing puts it back
-        CHECK(twice == before);
+        CHECK(twice == s);
     }
     if (e.kind == E::Sync && s.sync) CHECK(effective(t, a) == effective(s, a));                                      // T28: nothing moves
     if (e.kind == E::Auto && o.rule == 24) CHECK(effective(t, a) == effective(s, a) && !t.automatic);                // T24
     if (e.kind == E::Rear) { State u = t; u.rear = s.rear; CHECK(u == s && t.rear != s.rear); }                      // T20
+    if (e.kind == E::ToggleAir && v.combines && e.station >= 0 && o.refused == Refused::No)                         // I13
+        CHECK((effective(t, a).air[e.station] ^ effective(s, a).air[e.station]) == e.value);
+    if (t.mode != Mode::None) CHECK(q.fan[0] == t.modeFan && q.fan[1] == t.modeFan);                                // it covers a station that is off
     if (s.power && (e.kind == E::Cooling || (e.kind == E::Recirculation && o.refused == Refused::No)))               // a lit key goes out
         CHECK(e.kind == E::Cooling ? effective(t, a).cooling != effective(s, a).cooling : effective(t, a).recirculation != effective(s, a).recirculation);
 }
@@ -176,7 +177,9 @@ static void examples() {
     CHECK(after(clear, {{E::TemperatureBy, 1, 0}}).mode == Mode::MaxDefrost);
     CHECK(after(clear, {{E::Cooling}}).mode == Mode::MaxDefrost && !effective(after(clear, {{E::Cooling}}), a).cooling);
     CHECK(after(clear, {{E::Recirculation}}) == clear);
-    CHECK(after(clear, {{E::ToggleAir, Floor, 0}}).air[0] == (Face | Floor));
+    CHECK(after(clear, {{E::ToggleAir, Floor, 0}}).air[0] == (Screen | Floor) && after(clear, {{E::ToggleAir, Screen, 0}}) == clear);
+    CHECK(after(clear, {{E::Fan, 0, 1}}).mode == Mode::None && asked(after(clear, {{E::Fan, 0, 1}}), a).fan == (std::array<int8_t, 2>{2, 0}));
+    CHECK(after(set, {{E::Fan, 0, 1}, {E::MaxCooling}, {E::MaxCooling}}) == after(set, {{E::Fan, 0, 1}}));
     CHECK(after(automatic, {{E::MaxDefrost}, {E::Power}, {E::Power}}) == automatic);
     const State off = after(set, {{E::Power}});
     CHECK(after(off, {{E::FanBy, 1, 0}}) == set);                                           // the first press only wakes it
@@ -220,6 +223,11 @@ static void comfort() {
     CHECK(c.now().fan[0] == 2 && c.now().air[0] == (Face | Floor) && !c.now().recirculation);
     c.begin(s, 10, 100);
     CHECK(c.now().fan[0] == 7 && c.now().air[0] == Floor && !c.now().cooling);
+    s.temperature[0] = 20; c.hand(s, 10, 101);
+    CHECK(c.now().fan[0] == 7);
+    s.temperature[0] = 0; c.begin(s, 20, 150); s.temperature[0] = 8; c.hand(s, 20, 151);
+    CHECK(c.now().fan[0] == 2);     // a person is not made to wait
+    s.temperature[0] = 12;
     // the cabin swings by 0.4 about a border: nothing follows it
     c.begin(s, 24.1, 200);
     const Automatic is = c.now();

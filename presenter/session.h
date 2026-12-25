@@ -23,7 +23,7 @@ public:
     using Requests = ivx::vehicle::Requests;
     using Time = Requests::Time;
     using Phase = Requests::Phase;
-    struct Stored { State state; Automatic automatic; };
+    struct Stored { State state; Automatic automatic; Values asked; };     // and what was last asked of each signal
 
     // Nothing stored: the settings are what the vehicle reports (B2).
     Session(const Vehicle& vehicle, const std::optional<Stored>& stored);
@@ -36,7 +36,7 @@ public:
 
     const State& state() const { return state_; }
     const Automatic& automatic() const { return comfort_.now(); }
-    Stored stored() const { return {state_, comfort_.now()}; }
+    Stored stored() const { return {state_, comfort_.now(), wanted_}; }
     bool blind() const { return blind_; }                               // the vehicle says nothing at all
     bool cabinKnown() const { return cabin_.has_value(); }
     bool known(int s) const { return reported_[s].has_value(); }
@@ -60,7 +60,7 @@ private:
     void hand(int s, int value);
     void failed(int s);
     void ask(Time now);
-    void automatics(Time now);
+    void automatics(Time now, bool hand = false);
     bool echo(int s, int value, Time now) const;
 
     const Vehicle vehicle_;

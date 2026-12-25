@@ -64,6 +64,11 @@ static State some() {
     return s;
 }
 
+static Session::Stored kept(const State& s, const Automatic& a = {}) {
+    const auto q = asked(s, a);
+    return {s, a, {q.temperature[0], q.temperature[1], q.fan[0], q.fan[1], q.air[0], q.air[1], q.cooling, q.recirculation, q.front, q.rear}};
+}
+
 static void examples() {
     {   // B2: the vehicle's report is the setting, and nothing is asked
         Drive d({}, some());
@@ -84,19 +89,19 @@ static void examples() {
     {   // B1: as it was stored; a hand meanwhile wins, and ends a mode by the ordinary rules
         const Vehicle v; State mode = some();
         apply(v, mode, {}, {E::MaxCooling});
-        Drive same(Session::Stored{mode, {}}, mode);
+        Drive same(kept(mode), mode);
         CHECK(same.s.state() == mode && same.sends == 0);
         same.press({E::MaxCooling}, 10);
         CHECK(same.s.state() == some() && same.followed());
         State turned = mode; turned.mode = Mode::None; turned = some(); turned.temperature[0] = 12;
-        Drive d(Session::Stored{mode, {}}, turned);
+        Drive d(kept(mode), turned);
         CHECK(d.s.state().mode == Mode::None && d.s.state().temperature[0] == 12 && d.s.state().fan == some().fan);
     }
     {   // B1: automatic goes on where it was
         State s = some(); s.automatic = AllF;
         const Automatic a{{5, 4}, {Face, Face}, true, false};
         State car = some(); car.fan = {5, 4}; car.air = {Face, Face};
-        Drive d(Session::Stored{s, a}, car);
+        Drive d(kept(s, a), car);
         CHECK(d.s.state().automatic == AllF);
     }
     {   // R3: refused, and not seen: the setting is the reported one again; nothing is asked again
@@ -172,10 +177,12 @@ static void examples() {
         CHECK(d.press({E::Auto}).refused == Refused::CabinUnknown);
     }
     {   // the store
-        const Vehicle v; Session::Stored s{some(), {{5, 4}, {Floor, Face}, true, true}};
-        apply(v, s.state, s.automatic, {E::MaxDefrost});
+        const Vehicle v; const Automatic a{{5, 4}, {Floor, Face}, true, true};
+        State state = some();
+        apply(v, state, a, {E::MaxDefrost});
+        const auto s = kept(state, a);
         const auto back = read(write(s), v);
-        CHECK(back && back->state == s.state && back->automatic == s.automatic);
+        CHECK(back && back->state == s.state && back->automatic == s.automatic && back->asked == s.asked);
         for (const char* bad : {"", "power", "fan.driver 9\n", "garbage 1 2 3"}) CHECK(!read(bad, v));
         auto text = write(s); text += "fan.driver 0\n"; CHECK(!read(text, v));
         text = write(s) + "power 0\n"; CHECK(!read(text, v));       // a mode without power
@@ -188,7 +195,7 @@ static void anyhow() {
     long events = 0, hands = 0;
     int shown = 0;
     for (int trip = 0; trip < 3000; ++trip) {
-        Drive d(one_of(2) ? std::optional(Session::Stored{some(), {}}) : std::nullopt, some());
+        Drive d(one_of(2) ? std::optional(kept(some())) : std::nullopt, some());
         d.slow = one_of(4);
         for (int i = 0; i < 40; ++i) {
             const int what = one_of(20);

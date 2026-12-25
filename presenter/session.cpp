@@ -6,6 +6,8 @@ namespace climate {
 
 using namespace std::chrono_literals;
 
+constexpr auto Echo = 3s;
+
 Session::Session(const Vehicle& vehicle, const std::optional<Stored>& stored) : vehicle_(vehicle), comfort_(vehicle), learning_(!stored) {
     if (stored) {
         state_ = stored->state;
@@ -16,7 +18,7 @@ Session::Session(const Vehicle& vehicle, const std::optional<Stored>& stored) : 
         state_.power = false;
     }
     atWork_ = state_.automatic && state_.power && state_.mode == Mode::None;
-    wanted_ = last_ = asked();
+    wanted_ = last_ = stored ? stored->asked : asked();
 }
 
 Values Session::asked() const {
@@ -39,7 +41,7 @@ bool Session::holds(int s) const {
 Outcome Session::event(const Event& e, Time now) {
     learning_ = false;
     const auto outcome = apply(vehicle_, state_, comfort_.now(), e, cabin_.has_value());
-    automatics(now);
+    automatics(now, e.kind == Event::Temperature || e.kind == Event::TemperatureBy);
     ask(now);
     return outcome;
 }
@@ -50,7 +52,7 @@ void Session::ask(Time now) {
     for (int s = 0; s < Signals; ++s) {
         if (!q[s] || (q[s] == wanted_[s] && !again_[s])) continue;
         const bool open = waiting(s);
-        if (open && wanted_[s]) earlier_[s].push_back({*wanted_[s], now + 3s});
+        if (open && wanted_[s]) earlier_[s].push_back({*wanted_[s], now + Echo});
         wanted_[s] = q[s];
         again_[s] = false;
         std::erase_if(sends_, [&](const Send& one) { return one.signal == s; });
@@ -141,7 +143,7 @@ void Session::report(const Values& v, std::optional<double> cabin, Time now) {
         if (phase(s) == Phase::NotSeen && phases_[s] != Phase::NotSeen) failed(s);
         phases_[s] = phase(s);
     }
-    automatics(now);
+    automatics(now, hands[DriverTemperature] || hands[PassengerTemperature]);
     ask(now);
     // R3: what the vehicle did not do, a plain setting takes back. What a layer holds stays, and is shown as missing, until the
     // layer is gone.
@@ -150,7 +152,7 @@ void Session::report(const Values& v, std::optional<double> cabin, Time now) {
     ask(now);
 }
 
-void Session::automatics(Time now) {
+void Session::automatics(Time now, bool hand) {
     const double seconds = std::chrono::duration<double>(now.time_since_epoch()).count();
     if (state_.automatic && !cabin_ && now - cabinSeen_ > 30s && !blind_) {
         leaveAutomatic(state_, comfort_.now(), AllF);
@@ -158,6 +160,7 @@ void Session::automatics(Time now) {
     }
     const bool works = state_.automatic && state_.power && state_.mode == Mode::None;
     if (works && cabin_ && !atWork_) comfort_.begin(state_, *cabin_, seconds), stepped_ = now;
+    else if (works && cabin_ && hand) comfort_.hand(state_, *cabin_, seconds), stepped_ = now;
     else if (works && cabin_ && now - stepped_ >= 5s) comfort_.step(state_, *cabin_, seconds), stepped_ = now;
     atWork_ = works;
 }
@@ -181,6 +184,7 @@ std::string write(const Session::Stored& stored) {
     std::ostringstream out;
     auto s = stored;
     fields(s, [&](const std::string& name, auto& value) { out << name << ' ' << int(value) << '\n'; });
+    for (int i = 0; i < Signals; ++i) if (s.asked[i]) out << "asked." << i << ' ' << *s.asked[i] << '\n';
     return out.str();
 }
 
@@ -196,6 +200,12 @@ std::optional<Session::Stored> read(const std::string& text, const Vehicle& v) {
         if (one == all.end() || one->second < 0 || one->second > (std::is_same_v<T, bool> ? 1 : 100)) whole = false;
         else value = T(one->second);
     });
+    for (int i = 0; i < Signals; ++i) {
+        const auto one = all.find("asked." + std::to_string(i));
+        const int most = isTemperature(i) ? v.temperatures() : isFan(i) ? v.fanSteps : isAir(i) ? 7 : 1;
+        if (one != all.end() && one->second >= isAir(i) && one->second <= most) s.asked[i] = one->second;
+        else whole = whole && i == Intake;      // it is not asked for while the power is off
+    }
     const auto fits = [&](int fan, int air) { return fan >= 1 && fan <= v.fanSteps && air >= 1 && air <= 7 && (v.combines || !(air & (air - 1))); };
     for (int z = 0; z < Stations; ++z)
         whole = whole && s.state.temperature[z] <= v.temperatures() && fits(s.state.fan[z], s.state.air[z]) && fits(s.automatic.fan[z], s.automatic.air[z]);

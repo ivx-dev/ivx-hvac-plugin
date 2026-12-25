@@ -1,5 +1,5 @@
 #pragma once
-// The climate's state, as steps/state-spec.md (v1) of the subject ivx-hvac-plugin says; T, S, L, I are its numbers.
+// The climate's state, as steps/state-spec.md (version 2) of the subject ivx-hvac-plugin says; T, S, L, I are its numbers.
 // SETTINGS are what a person chose, and only a hand changes them. LAYERS (power, a maximum mode, SYNC, automatic) lie over
 // them and copy nothing. What the vehicle is asked for is a function of both. Plain C++: no Qt, no KUKSA, no clock.
 #include <algorithm>
@@ -91,6 +91,7 @@ public:
     void restore(const Automatic& was) { now_ = was; }
     void begin(const State&, double cabin, double now);     // at once, as AUTO is pressed
     void step(const State&, double cabin, double now);      // every 5 s
+    void hand(const State&, double cabin, double now);      // a person changed a temperature: at once, not after 20 s
 private:
     Automatic now_;
     std::array<double, 2 * Stations + 2> changed_{};

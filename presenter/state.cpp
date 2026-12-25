@@ -17,7 +17,6 @@ void beginMode(const Vehicle& v, State& s, Mode mode) {     // T30, T32
     s.mode = mode;
     s.modeFan = int8_t(v.fanSteps);
     s.modeCoolingOff = false;
-    s.stationOff.fill(false);
 }
 void leaveSync(State& s) {      // nothing moves: every station keeps what it had from the driver's
     for (int z = 1; z < Stations; ++z) {
@@ -50,9 +49,9 @@ Outcome fan(const Vehicle& v, State& s, const Automatic& a, const Event& e) {
     const auto stationsOff = [&](bool off) { for (int z = 0; z < Stations; ++z) if (e.station == Event::Both || e.station == z) s.stationOff[z] = off; };
     if (!by && e.value <= 0) {
         if (!s.power) return {8};
+        endMode(s);         // inside one no station is off
         stationsOff(true);
         if (std::ranges::all_of(s.stationOff, [](bool off) { return off; })) {
-            endMode(s);     // reading: as T33, or a mode would run without power
             s.power = false;
             s.stationOff.fill(false);
         }
@@ -67,7 +66,7 @@ Outcome fan(const Vehicle& v, State& s, const Automatic& a, const Event& e) {
     }
     if (s.mode != Mode::None) {
         s.modeFan = within(by ? s.modeFan + e.value : e.value);
-        stationsOff(false);     // reading: a hand on a station's fan lets it blow, here as in T7
+        stationsOff(false);
         return {5};
     }
     if (onlyOther(s, e.station)) leaveSync(s), rule = 6;
@@ -80,16 +79,15 @@ Outcome fan(const Vehicle& v, State& s, const Automatic& a, const Event& e) {
 Outcome air(const Vehicle& v, State& s, const Automatic& a, const Event& e) {
     const uint8_t chosen = uint8_t(e.value & (Face | Floor | Screen));
     if (!chosen || (!v.combines && (chosen & (chosen - 1)))) return {12, Refused::OutOfRange};
-    // reading: a finger on a direction that is lit takes it away, on one that is dark adds it, whatever made it so. So what
-    // is shown counts, also where a mode shows it and ends with this.
+    // What is shown counts, also where a mode shows it and ends with this (I13). The last direction stays, and so does the mode.
     const auto shown = effective(s, a).air;
-    if (e.kind == Event::ToggleAir && v.combines && s.mode == Mode::None && e.station != Event::Both && shown[e.station] == chosen) return {12, Refused::LastDirection};
+    if (e.kind == Event::ToggleAir && v.combines && e.station != Event::Both && shown[e.station] == chosen) return {12, Refused::LastDirection};
     int rule = s.power ? 12 : 9;
     if (s.mode != Mode::None) endMode(s), rule = 10;
     if (onlyOther(s, e.station)) leaveSync(s), rule = rule == 12 ? 11 : rule;
     leaveAutomatic(s, a, AirF);
     each(s, e.station, [&](int z) {
-        const uint8_t next = e.kind == Event::SetAir || !v.combines ? chosen : shown[z] & chosen ? s.air[z] & ~chosen : s.air[z] | chosen;
+        const uint8_t next = e.kind == Event::SetAir || !v.combines ? chosen : shown[z] ^ chosen;
         if (next) s.air[z] = next;
     });
     return {rule};
@@ -127,7 +125,7 @@ Asked asked(const State& s, const Automatic& a) {
     const Effective e = effective(s, a);
     Asked q{e.temperature, e.fan, e.air, s.power && e.cooling, e.front, s.rear, {}};
     for (int z = 0; z < Stations; ++z)
-        if (!s.power || s.stationOff[z]) q.fan[z] = 0;
+        if (!s.power || (s.stationOff[z] && s.mode == Mode::None)) q.fan[z] = 0;      // a mode covers it
     if (s.power) q.recirculation = e.recirculation;
     return q;
 }
@@ -142,7 +140,7 @@ Outcome apply(const Vehicle& v, State& s, const Automatic& a, const Event& e, bo
     case Event::SetAir: return air(v, s, a, e);
     case Event::Cooling: {
         if (s.power && s.mode == Mode::MaxDefrost) return s.modeCoolingOff = !s.modeCoolingOff, Outcome{15};
-        const bool next = !effective(s, a).cooling;     // reading: as for the air, what is lit goes out
+        const bool next = !effective(s, a).cooling;     // I13: what is lit goes out
         const int rule = !s.power ? 13 : s.mode == Mode::MaxCooling ? 14 : 16;
         endMode(s);
         leaveAutomatic(s, a, CoolingF);
@@ -166,7 +164,7 @@ Outcome apply(const Vehicle& v, State& s, const Automatic& a, const Event& e, bo
         return {ends ? 21 : 22};
     }
     case Event::Auto:
-        // reading: only an AUTO that is at work is switched off; under a mode or without power the key begins it (T26)
+        // only an AUTO that is at work is switched off; under a mode or without power the key begins it (T26)
         if (s.automatic == AllF && s.power && s.mode == Mode::None) return leaveAutomatic(s, a, AllF), Outcome{24};
         if (!cabinKnown) return {25, Refused::CabinUnknown};
         endMode(s);
@@ -211,6 +209,11 @@ void Comfort::begin(const State& s, double cabin, double now) {
     now_.cooling = s.cooling;
     now_.recirculation = s.recirculation;
     for (int z = 0; z < Stations; ++z) now_.fan[z] = 0, now_.air[z] = 0;
+    changed_.fill(now - 1000);
+    step(s, cabin, now);
+}
+
+void Comfort::hand(const State& s, double cabin, double now) {
     changed_.fill(now - 1000);
     step(s, cabin, now);
 }
