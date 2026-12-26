@@ -12,7 +12,9 @@ IVX_CLIMATE_PROTOCOL ??= "https"
 SRC_URI = "git://${IVX_CLIMATE_GIT};protocol=${IVX_CLIMATE_PROTOCOL};branch=main;name=own;destsuffix=own \
            git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main;name=hmi;destsuffix=hmi \
            file://${SCOPE}.scope file://${SCOPE}-set.scope"
-SRCREV_FORMAT = "own"
+# Both are in the version: the package has parts of ivx-hmi's (what Nina reads of the climate, the common code), and two contents
+# never have one version.
+SRCREV_FORMAT = "own_hmi"
 S = "${UNPACKDIR}/own"
 OECMAKE_SOURCEPATH = "${S}/plugins/${OWN}"
 
