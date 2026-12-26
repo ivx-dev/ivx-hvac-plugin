@@ -138,6 +138,19 @@ Item {
                 const [l, r] = all(view, i => i.text !== undefined)
                 verify(l.x >= 0 && l.x + l.width < w / 2 && r.x > w / 2 && r.x + r.width <= w, w)
             }
+            // where the air goes, by icons that stand still
+            const shown = () => all(view, i => i instanceof Glyph && i.visible && i.lit).map(i => i.objectName).join()
+            view.width = 445; Presenter.setAir(Presenter.left, Presenter.Floor); Presenter.setAir(Presenter.right, Presenter.Face | Presenter.Screen)
+            tryVerify(() => shown() === "0 toFloor,1 toScreen,1 toFace", 3000, shown())
+            Presenter.setAir(null, 7)
+            for (const w of [215, 300, 445, 894]) {
+                view.width = w; waitForRendering(view, 100)
+                const boxes = all(view, i => i.visible && (i.text !== undefined || i.objectName === "figure")).map(i => i.mapToItem(view, Qt.rect(0, 0, i.width, i.height)))
+                compare(boxes.length, 4)
+                for (let a = 0; a < boxes.length; ++a) for (let b = a + 1; b < boxes.length; ++b) verify(boxes[a].x + boxes[a].width <= boxes[b].x || boxes[b].x + boxes[b].width <= boxes[a].x, w)
+            }
+            compare(all(view, i => i instanceof AirClock || i instanceof AirStream).length, 0)
+            Presenter.togglePower(); tryVerify(() => shown() === ""); Presenter.togglePower(); view.width = 445
             let opened = 0
             view.opened.connect(() => ++opened)
             mouseClick(view); compare(opened, 1)

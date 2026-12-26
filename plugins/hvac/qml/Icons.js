@@ -18,6 +18,11 @@ const icons = {
     screen: {fill: head + "M7.6 1.8 L11.6 6.8 H9 V12.6 H6.2 V6.8 H3.6 Z", stroke: figure, width: 4.4},
     face: {fill: head + "M15.4 9 L10.4 13 V10.4 H4 V7.6 H10.4 V5 Z", stroke: figure, width: 4.4},
     floor: {fill: head + "M4.6 18.6 L0.6 13.6 H3.2 V7.8 H6 V13.6 H8.6 Z", stroke: figure, width: 4.4},
+    // one figure and the three ways of the air to it, laid over each other
+    seated: {fill: head, stroke: figure, width: 4.4},
+    toScreen: {fill: "M11.6 0 L15.4 4.8 H13.1 V9 H10.1 V4.8 H7.8 Z"},
+    toFace: {fill: "M15.6 14 L10.8 17.8 V15.5 H2.8 V12.5 H10.8 V10.2 Z"},
+    toFloor: {fill: "M1.6 27.6 L-2.2 22.8 H0.1 V17.6 H3.1 V22.8 H5.4 Z"},
     front: {fill: tips, stroke: "M3 8.6 Q16 1.8 29 8.6 L24 21.6 M3 8.6 L8 21.6 " + heat, width: 1.9},
     rear: {fill: tips, stroke: "M7.6 22 H6.4 Q4.4 22 4.4 20 V7.4 Q4.4 5.4 6.4 5.4 H25.6 Q27.6 5.4 27.6 7.4 V20 Q27.6 22 25.6 22 H24.4 " + heat, width: 1.9},
     recirculation: {fill: "M19.6 15.4 L24.4 18.6 L19.6 21.8 Z",
