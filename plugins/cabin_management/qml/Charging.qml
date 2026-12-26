@@ -38,12 +38,12 @@ Item {
             Text {
                 objectName: "percent"
                 anchors { left: parent.left; bottom: parent.bottom }
-                text: root.charge.percent === undefined ? "– %" : `${root.charge.percent} %`; color: "#fff4e8"; font { family: "Montserrat"; pixelSize: 36; weight: Font.Medium }
+                text: root.charge.percent === undefined ? "– %" : `${root.charge.percent} %`; color: "#fff4e8"; font { family: "Roboto Flex"; pixelSize: 36; weight: Font.Medium }
             }
             Text {
                 objectName: "charging"
                 anchors { right: parent.right; bottom: parent.bottom; bottomMargin: 5 }
-                text: root.status; color: root.charge.charging ? "#ffd9a8" : "#c9b8aa"; font { family: "Montserrat"; pixelSize: 15; weight: Font.Medium }
+                text: root.status; color: root.charge.charging ? "#ffd9a8" : "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 15; weight: Font.Medium }
             }
         }
         Item { // the battery, and where it is to stop
@@ -83,8 +83,8 @@ Item {
                     objectName: "fact" + index
                     readonly property string words: modelData[1]
                     width: (grid.width - (grid.columns - 1) * grid.columnSpacing) / grid.columns; spacing: 3
-                    Text { width: parent.width; elide: Text.ElideRight; text: fact.modelData[0]; color: "#c9b8aa"; font { family: "Montserrat"; pixelSize: 13 } }
-                    Text { width: parent.width; elide: Text.ElideRight; text: fact.words; color: fact.modelData[2] ? "#ffd9a8" : "#e9ddd3"; font { family: "Montserrat"; pixelSize: 15; weight: Font.Medium } }
+                    Text { width: parent.width; elide: Text.ElideRight; text: fact.modelData[0]; color: "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 13 } }
+                    Text { width: parent.width; elide: Text.ElideRight; text: fact.words; color: fact.modelData[2] ? "#ffd9a8" : "#e9ddd3"; font { family: "Roboto Flex"; pixelSize: 15; weight: Font.Medium } }
                 }
             }
         }

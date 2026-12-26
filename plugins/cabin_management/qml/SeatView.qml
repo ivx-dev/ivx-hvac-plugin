@@ -88,7 +88,7 @@ Item {
             x: root.both ? middle - width / 2 : panel.turned ? 24 : parent.width - width - 24
             y: root.both ? panel.height * 0.41 : 14
             visible: root.both || !root.cabin
-            text: panel.name + (panel.seat.easyEntry ? qsTr(" · easy entry") : panel.seat.memory ? (panel.seat.saving ? qsTr(" · saved as ") : qsTr(" · memory ")) + panel.seat.memory : ""); color: "#e9ddd3"; font { family: "Montserrat"; pixelSize: 18; weight: Font.Medium }
+            text: panel.name + (panel.seat.easyEntry ? qsTr(" · easy entry") : panel.seat.memory ? (panel.seat.saving ? qsTr(" · saved as ") : qsTr(" · memory ")) + panel.seat.memory : ""); color: "#e9ddd3"; font { family: "Roboto Flex"; pixelSize: 18; weight: Font.Medium }
         }
         MouseArea { // a finger on the seat gives it the dials
             objectName: "seat" + panel.who
@@ -105,7 +105,7 @@ Item {
             Text {
                 width: parent.width; elide: Text.ElideRight
                 text: qsTr("Position") + (place.request.phase === 2 ? qsTr(": refused") : place.request.phase === 3 ? qsTr(": it stopped") : place.chosen ? qsTr(" · turn the dial") : "")
-                color: place.chosen || panel.moving === "slide" || place.request.phase > 1 ? "#fff4e8" : "#c9b8aa"; font { family: "Montserrat"; pixelSize: 13; weight: Font.Medium }
+                color: place.chosen || panel.moving === "slide" || place.request.phase > 1 ? "#fff4e8" : "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 13; weight: Font.Medium }
             }
             Slide {
                 objectName: "place" + panel.who
@@ -132,7 +132,7 @@ Item {
                     required property var modelData
                     readonly property bool now: panel.moving === modelData[0]
                     width: facts.each; spacing: 5
-                    Text { text: part.modelData[1]; color: part.now ? "#fff4e8" : "#c9b8aa"; font { family: "Montserrat"; pixelSize: 13 } }
+                    Text { text: part.modelData[1]; color: part.now ? "#fff4e8" : "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 13 } }
                     Slide { width: parent.width; height: 3; thumb: part.now ? 13 : 9; accent: part.now ? "#ffd9a8" : "#d97757"; value: panel.seat[part.modelData[0]]; shown: true }
                 }
             }
@@ -175,7 +175,7 @@ Item {
                 readonly property bool on: modelData[0] === "doors" || modelData[0] === "charging" ? root.page === modelData[0] : root.seats && (root.both || root.passengerLast === (modelData[0] === "passenger"))
                 objectName: "page " + modelData[0]
                 width: root.both ? 96 : 84; height: 30; radius: 15; color: on ? "#5a3a2c" : "#2b211c"; border.color: on ? "#d97757" : "#4d3d33"
-                Text { anchors.centerIn: parent; text: page.modelData[1]; color: page.on ? "#fff4e8" : "#c9b8aa"; font { family: "Montserrat"; pixelSize: 13; weight: Font.Medium } }
+                Text { anchors.centerIn: parent; text: page.modelData[1]; color: page.on ? "#fff4e8" : "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 13; weight: Font.Medium } }
                 MouseArea { anchors { fill: parent; margins: -5 } onClicked: { const to = page.modelData[0]; root.page = to === "doors" || to === "charging" ? to : "seats"; if (!root.both && root.seats) root.passengerLast = page.modelData[0] === "passenger" } }
             }
         }
@@ -191,6 +191,6 @@ Item {
         visible: root.standIn && root.seats
         x: root.both ? (parent.width - width) / 2 : 24
         anchors { top: pages.bottom; topMargin: root.both ? 2 : 8 }
-        text: qsTr("Stand-in: not this car"); color: "#c9b8aa"; font { family: "Montserrat"; pixelSize: 12 }
+        text: qsTr("Stand-in: not this car"); color: "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 12 }
     }
 }

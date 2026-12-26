@@ -30,14 +30,14 @@ Item {
             id: line
             anchors.centerIn: parent; width: Math.min(implicitWidth, root.width - (root.full ? 252 : 64))
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-            text: notice.shown; color: Autumn.text; font { family: "Montserrat"; pixelSize: 15 }
+            text: notice.shown; color: Autumn.text; font { family: "Roboto Flex"; pixelSize: 15 }
         }
     }
     Text { // whose air it is
         objectName: "standIn"
         visible: Presenter.standIn && !notice.visible
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
-        text: qsTr("Stand-in: not this car's air"); color: Autumn.second; font { family: "Montserrat"; pixelSize: 12 }
+        text: qsTr("Stand-in: not this car's air"); color: Autumn.second; font { family: "Roboto Flex"; pixelSize: 12 }
     }
     Component { id: simple; SimpleView { footed: root.footed } }
     Component { id: whole; FullView { cabin: root.cabin; car: root.car; signed: root.signed; footed: root.footed } }

@@ -15,7 +15,7 @@ Item {
         if (now.phase === 3) return qsTr("%1: it stopped").arg(name)
         return isNaN(value) ? qsTr("%1: not known").arg(name) : name
     }
-    component Words: Text { y: 5; color: "#c9b8aa"; font { family: "Montserrat"; pixelSize: 13 } elide: Text.ElideRight }
+    component Words: Text { y: 5; color: "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 13 } elide: Text.ElideRight }
 
     component Window: Item {
         id: window
@@ -69,7 +69,7 @@ Item {
                     color: touch.pressed ? "#d97757" : here ? "#5a3a2c" : "#2b211c"
                     border { width: key.going ? 2 : 1; color: key.going ? "#ffd9a8" : here ? "#d97757" : "#4d3d33" }
                     opacity: can ? 1 : 0.4
-                    Text { anchors.centerIn: parent; text: key.going ? qsTr("Stop") : key.modelData[1]; color: "#e9ddd3"; font { family: "Montserrat"; pixelSize: 14; weight: Font.Medium } }
+                    Text { anchors.centerIn: parent; text: key.going ? qsTr("Stop") : key.modelData[1]; color: "#e9ddd3"; font { family: "Roboto Flex"; pixelSize: 14; weight: Font.Medium } }
                     MouseArea {
                         id: touch
                         anchors { fill: parent; topMargin: -6; bottomMargin: -4 }

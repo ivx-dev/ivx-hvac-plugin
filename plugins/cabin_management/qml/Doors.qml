@@ -31,11 +31,11 @@ Item {
         Column {
             anchors.centerIn: parent
             opacity: key.can ? 1 : 0.5
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: key.name; color: "#e9ddd3"; font { family: "Montserrat"; pixelSize: 14; weight: Font.Medium } }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: key.name; color: "#e9ddd3"; font { family: "Roboto Flex"; pixelSize: 14; weight: Font.Medium } }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: key.now.phase === 1 ? "…" : key.now.phase === 2 ? qsTr("Refused") : key.now.phase === 3 ? qsTr("Not done") : key.words
-                color: key.open || key.now.phase > 1 ? "#ffd9a8" : "#c9b8aa"; font { family: "Montserrat"; pixelSize: 12 }
+                color: key.open || key.now.phase > 1 ? "#ffd9a8" : "#c9b8aa"; font { family: "Roboto Flex"; pixelSize: 12 }
             }
         }
         MouseArea { id: touch; anchors.fill: parent; enabled: key.can && key.now.phase !== 1; onClicked: root.cabin.move(key.part, key.next) }
@@ -87,7 +87,7 @@ Item {
         objectName: "why"
         visible: !!root.cabin && root.cabin.here && root.cabin.motion !== Cabin.Parked
         x: hood.x; y: hood.y + hood.height + 8; width: hood.width
-        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#ffd9a8"; font { family: "Montserrat"; pixelSize: 12 }
+        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: "#ffd9a8"; font { family: "Roboto Flex"; pixelSize: 12 }
         text: root.cabin?.motion === Cabin.Drives ? qsTr("Only shown while the car moves") : root.cabin?.motion === Cabin.Ready ? qsTr("Only shown until the car is parked") : qsTr("Only shown: not known whether the car is parked")
     }
     readonly property real half: Math.min(190, (middle - 12) / 2)

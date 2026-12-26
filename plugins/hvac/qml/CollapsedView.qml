@@ -24,7 +24,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: side.modelData.temperatureIs === Presenter.NotKnown ? "–" : side.modelData.temperature.toFixed(1) + "°"
                 color: Presenter.power ? Autumn.text : Autumn.dim
-                font { family: "Montserrat"; pixelSize: root.width < 260 ? 22 : root.width < 300 ? 26 : 30; weight: Font.Medium }
+                font { family: "Roboto Flex"; pixelSize: root.width < 260 ? 22 : root.width < 300 ? 26 : 30; weight: Font.Medium }
             }
             Item {
                 readonly property real away: Math.min(18, (root.width / 2 - root.margin - number.width - side.icon) * 0.7)

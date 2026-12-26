@@ -56,7 +56,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         wrapMode: Text.WordWrap; maximumLineCount: 2
         text: root.words; color: root.open.length ? "#ffd9a8" : "#c9b8aa"
-        font { family: "Montserrat"; pixelSize: root.width < 300 ? 14 : 16; weight: Font.Medium }
+        font { family: "Roboto Flex"; pixelSize: root.width < 300 ? 14 : 16; weight: Font.Medium }
     }
     MouseArea { anchors.fill: parent; onClicked: root.opened() }
 }

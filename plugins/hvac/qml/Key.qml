@@ -32,12 +32,12 @@ Item {
             visible: root.text !== ""
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.text; color: root.ink; font { family: "Montserrat"; pixelSize: 21; weight: Font.DemiBold }
+                text: root.text; color: root.ink; font { family: "Roboto Flex"; pixelSize: 21; weight: Font.DemiBold }
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.small !== ""
-                text: root.small; color: root.ink; font { family: "Montserrat"; pixelSize: 13; weight: Font.DemiBold }
+                text: root.small; color: root.ink; font { family: "Roboto Flex"; pixelSize: 13; weight: Font.DemiBold }
             }
         }
     }
