@@ -15,7 +15,7 @@ std::optional<HvacPanel> HvacInView::read(Ref& plugin) {
     return r.reply;
 }
 
-// The car model's own cabin, where the image has one (yocto/recipes-ivx/ivx-plugin-climate); else the view draws a plain one.
+// The car model's own cabin, where the image has one (yocto/recipes-ivx/ivx-plugin-hvac); else the view draws a plain one.
 static QString picture() {
     const auto folder = qEnvironmentVariable("IVX_CABIN_PICTURE", QStringLiteral("/usr/share/ivx/cars/cabin"));     // the variable: for a test
     return QFile::exists(folder + QStringLiteral("/cabin.png")) ? QUrl::fromLocalFile(folder).toString() : QString();

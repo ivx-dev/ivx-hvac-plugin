@@ -30,8 +30,8 @@ int main(int argc, char** argv) {
     auto climate = climate::rows();
     const auto car = vehicle::rowsOf(vehicle::carSignals()), cabin = vehicle::rowsOf(cabin::rows());
     climate.insert(climate.end(), car.begin(), car.end());
-    one("/ivx-plugin-climate/files/ivx-climate.scope", "What Climate reads, made by tests/scopes.cpp of its signals.", "read", climate, false);
-    one("/ivx-plugin-climate/files/ivx-climate-set.scope", "What Climate may ask for, made by tests/scopes.cpp of its signals.", "actuate", climate, true);
+    one("/ivx-plugin-hvac/files/ivx-climate.scope", "What Climate reads, made by tests/scopes.cpp of its signals.", "read", climate, false);
+    one("/ivx-plugin-hvac/files/ivx-climate-set.scope", "What Climate may ask for, made by tests/scopes.cpp of its signals.", "actuate", climate, true);
     one("/ivx-plugin-cabin-management/files/ivx-cabin.scope", "What Cabin reads, made by tests/scopes.cpp of its signals.", "read", cabin, false);
     one("/ivx-plugin-cabin-management/files/ivx-cabin-set.scope", "What Cabin may ask for, made by tests/scopes.cpp of its signals.", "actuate", cabin, true);
     climate.insert(climate.end(), cabin.begin(), cabin.end());

@@ -13,10 +13,8 @@ do_configure:prepend() {
     cp -r ${UNPACKDIR}/hmi/plugins/hvac/nina ${S}/plugins/hvac/nina
 }
 
-# It stands in the place of ivx-hmi's simple climate, in the same folders: an image has one of the two.
-RPROVIDES:${PN} = "ivx-plugin-hvac"
-RREPLACES:${PN} = "ivx-plugin-hvac"
-RCONFLICTS:${PN} = "ivx-plugin-hvac"
+# It stands in the place of ivx-hmi's simple climate, under the same name: a build has one of the two. ivx-hmi's recipe makes its own only
+# with PACKAGECONFIG "climate".
 
 # The car model's own cabin behind the climate: a folder on the build machine that tools/cabin_pack.py has made. It is a photograph with
 # its maker's emblem, so it is in no repository, and an image with it goes to nobody else without the owner's word. Empty: a plain cabin
@@ -31,6 +29,7 @@ do_install:append() {
         done
     fi
 }
-FILES:${PN} += "${datadir}/ivx/cars"
+# Never in the plugin's package, which the marketplace has for everybody.
+FILES:${SYSTEM} += "${datadir}/ivx/cars"
 # ivx-hvac-now: Climate's state as Nina reads it, for a check in the guest (plugins/hvac/now).
-FILES:${PN} += "${bindir}/ivx-hvac-now"
+FILES:${SYSTEM} += "${bindir}/ivx-hvac-now"

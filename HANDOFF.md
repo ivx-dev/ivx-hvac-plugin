@@ -6,8 +6,9 @@ nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-p
 | | Climate | Cabin |
 |---|---|---|
 | name, id, package | `hvac`, 3, `system.hvac` | `cabin-management`, 25, `system.cabin_management` |
-| recipe | `ivx-plugin-climate` | `ivx-plugin-cabin-management` |
-| right to set | `ivx-plugin-climate-set` (10 signals) | `ivx-plugin-cabin-management-set` (28 signals) |
+| recipe | `ivx-plugin-hvac` | `ivx-plugin-cabin-management` |
+| from the bundle alone, never from the marketplace: what it may read, and the cabin's picture | `ivx-hvac-system` | `ivx-cabin-management-system` |
+| right to set | `ivx-hvac-system-set` (10 signals) | `ivx-cabin-management-system-set` (28 signals) |
 | reads | 28 signals | 74 signals |
 | takes the place of | `ivx-plugin-hvac` of ivx-hmi | nothing |
 | for Nina | ivx-hmi's messages and operations for `hvac`, unchanged, and after them all that the screen sets: air flow, recirculation, both defrosters, power, automatic, sync, maximum defrost. Her tools for these are not in ivx-hmi's `nina/` yet | `cabin_now`, `cabin_open`, `cabin_close`: the windows and the roof, all the way, and nothing else |
@@ -23,9 +24,9 @@ Needed: ivx-hmi `32259cb` or later (the tips for the layout; the plugins themsel
 2. In the local configuration (use this repository's `main`; `SRCREV_hmi` must be the image's own commit of ivx-hmi, or the package
    manager and IVI Core refuse the plugin):
 
-        SRCREV_own:pn-ivx-plugin-climate = "<main of ivx-hvac-plugin>"
+        SRCREV_own:pn-ivx-plugin-hvac = "<main of ivx-hvac-plugin>"
         SRCREV_own:pn-ivx-plugin-cabin-management = "<the same>"
-        SRCREV_hmi:pn-ivx-plugin-climate = "<the image's ivx-hmi>"
+        SRCREV_hmi:pn-ivx-plugin-hvac = "<the image's ivx-hmi>"
         SRCREV_hmi:pn-ivx-plugin-cabin-management = "<the same>"
         # without access to the private repository: a clone on this machine
         # IVX_CLIMATE_GIT = "/path/to/ivx-hvac-plugin"
@@ -33,7 +34,8 @@ Needed: ivx-hmi `32259cb` or later (the tips for the layout; the plugins themsel
         # Climate's picture of the cabin, see 2
         IVX_CLIMATE_CABIN = "/path/to/ivx-hvac-plugin/assets/cars/test"
 
-3. Install `ivx-plugin-climate`, `ivx-plugin-climate-set`, `ivx-plugin-cabin-management`, `ivx-plugin-cabin-management-set`.
+3. Install `ivx-plugin-hvac`, `ivx-hvac-system-set`, `ivx-plugin-cabin-management`, `ivx-cabin-management-system-set`. Each plugin brings its
+   `-system` package. ivx-hmi's recipe must not make its own `ivx-plugin-hvac`: no `climate` in its PACKAGECONFIG.
 4. Leave out `ivx-plugin-hvac` and the package with the old climate's right to set (`ivx-hvac-set.scope`): with it there are two
    writers for the same signals, and the check refuses the image.
 5. The tokens are made by the image's `mint-vehicle-tokens` of `/etc/ivx/vehicle/ivx-{climate,cabin}[-set].scope`. The processes look for

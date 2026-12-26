@@ -32,14 +32,20 @@ do_install:append() {
     install -D -m 0644 -t ${D}${sysconfdir}/ivx/vehicle ${UNPACKDIR}/${SCOPE}.scope ${UNPACKDIR}/${SCOPE}-set.scope
 }
 
+# The plugin's package comes from the marketplace too, so it has files in the plugin's own places alone. What it may read of the vehicle is
+# ivx-NODE-system: a bundle brings it, never the marketplace, and a car without it refuses the plugin.
 # The right to set something is a package of its own: an image for a real vehicle leaves it out until its gate, and then everything is
 # shown and nothing can be asked.
-PACKAGES = "${PN}-dbg ${PN}-set ${PN}"
-FILES:${PN}-set = "${sysconfdir}/ivx/vehicle/${SCOPE}-set.scope"
-RDEPENDS:${PN}-set = "${PN}"
+SYSTEM = "ivx-${NODE}-system"
+PACKAGES = "${PN}-dbg ${SYSTEM}-set ${SYSTEM} ${PN}"
+SUMMARY:${SYSTEM} = "What the bundle brings for the plugin ${NODE}: what it may read of the vehicle"
+FILES:${SYSTEM} = "${sysconfdir}/ivx/vehicle/${SCOPE}.scope"
+SUMMARY:${SYSTEM}-set = "What the plugin ${NODE} may set in the vehicle"
+FILES:${SYSTEM}-set = "${sysconfdir}/ivx/vehicle/${SCOPE}-set.scope"
+RDEPENDS:${SYSTEM}-set = "${SYSTEM}"
 FILES:${PN} = "${datadir}/ivx/plugins/${NODE} ${libexecdir}/ivx/${NODE} ${nonarch_libdir}/tmpfiles.d/ivx-plugin-${NODE}.conf \
-               ${nonarch_libdir}/theia/tree.d/ivx-${NODE}.json ${sysconfdir}/ivx/vehicle/${SCOPE}.scope"
-RDEPENDS:${PN} = "ivx-system-ui"
+               ${nonarch_libdir}/theia/tree.d/ivx-${NODE}.json"
+RDEPENDS:${PN} = "ivx-system-ui ${SYSTEM}"
 # The view is in the plugin's folder, not below libdir (ivx-hmi ivi-core/README.md).
 INSANE_SKIP:${PN} += "libdir"
 INSANE_SKIP:${PN}-dbg += "libdir"
