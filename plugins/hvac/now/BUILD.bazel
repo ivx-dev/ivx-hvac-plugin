@@ -1,0 +1,12 @@
+# HAND-OWNED. ivx-hvac-now: Climate's state as Nina reads it, for a check in a guest (hvac_now.cc).
+
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+cc_binary(
+    name = "ivx-hvac-now",
+    srcs = ["hvac_now.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    linkopts = ["-lpthread"],
+    visibility = ["//visibility:public"],
+    deps = ["//apps/HvacPlugin/lib:hvac_lib"],
+)

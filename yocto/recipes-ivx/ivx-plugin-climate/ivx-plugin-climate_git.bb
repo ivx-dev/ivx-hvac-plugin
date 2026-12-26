@@ -32,3 +32,5 @@ do_install:append() {
     fi
 }
 FILES:${PN} += "${datadir}/ivx/cars"
+# ivx-hvac-now: Climate's state as Nina reads it, for a check in the guest (plugins/hvac/now).
+FILES:${PN} += "${bindir}/ivx-hvac-now"

@@ -48,7 +48,7 @@ or 10 s of rest: a turn moves that seat, 2 of 100 a notch. In the host F1 F2 F3 
     scripts/in-hmi CHECKOUT && cd CHECKOUT   # a clone of ivx-hmi for this alone
     scripts/bazel test --lockfile_mode=off //tests/node-plugin:hvac_test //tests/node-plugin:hvac_own_test \
         //tests/node-plugin:cabin_management_test //tests/node-plugin:cabin_management_own_test \
-        //vehicle:stand_test
+        //vehicle:stand_test //tests/node-plugin:hvac_now_test
 
 Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics context: on the platform `offscreen` the air is not drawn.
 

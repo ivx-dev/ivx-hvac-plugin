@@ -28,6 +28,22 @@ M
 done
 grep -q 'node_plugin("cabin_management"' "$hmi/tests/node-plugin/BUILD.bazel" ||
     printf '\nnode_plugin("cabin_management", "CabinManagement", nina = True, databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
+# ivx-hvac-now against Climate's process: the rig's parts as plugins.bzl gives them to hvac_own_test, and the reader last.
+grep -q 'name = "hvac_now_test"' "$hmi/tests/node-plugin/BUILD.bazel" || cat >> "$hmi/tests/node-plugin/BUILD.bazel" <<'B'
+
+HVAC_NOW = [":hvac_now_check", "@pero_theia//platform/supervisor/main:supervisor", "//audiod:ivx-audiod-fixture", ":core_host",
+            "@hvac//:hvac.tar", "@hvac//apps/HvacPlugin/main:hvac", "@hvac//:config/hvac.json", "@ivx_hmi//vehicle/link:vehicle-simulator",
+            "@ivx_hmi//vehicle/link:databroker_program", "@ivx_hmi//vehicle/link:testdata/key.pub", "@hvac//now:ivx-hvac-now"]
+
+sh_test(
+    name = "hvac_now_test",
+    size = "medium",
+    srcs = ["//tests/plugin:run.sh"],
+    args = ["$(rootpath %s)" % p for p in HVAC_NOW],
+    data = HVAC_NOW + ["@noble_pipewire//:ROOT", "@noble_pipewire//:runtime", "@ivx_hmi//vehicle/link:testdata"],
+    tags = ["block-network", "resources:tipc:1"],
+)
+B
 cp "$here"/tests/rig/*.cpp "$hmi/tests/node-plugin/own/" 2>/dev/null || true
 cp "$here/tests/rig/stand_test.cc" "$hmi/vehicle/"
 grep -q '"takes"' "$hmi/vehicle/link/simulator.cc" || git -C "$hmi" apply "$here/tests/rig/simulator.patch"      # a car that takes requests for our signals

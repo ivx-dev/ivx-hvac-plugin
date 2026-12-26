@@ -28,3 +28,8 @@ ivx_plugin(hvac PACKAGE hvac NODE Hvac QML Hvac.View IMPORTS ivx_plugin
 target_link_libraries(hvac PRIVATE vehicle_link)
 target_include_directories(HvacView PRIVATE shared)
 qt_add_resources(HvacView hvac_more PREFIX /qt/qml/Hvac/View BASE qml FILES qml/Icons.js qml/air.vert.qsb qml/air.frag.qsb)    # ivx_plugin takes the QML alone
+# Climate's state as Nina reads it, one line of JSON, for a check in a guest (now/hvac_now.cc).
+add_executable(ivx-hvac-now now/hvac_now.cc)
+target_include_directories(ivx-hvac-now PRIVATE apps/HvacPlugin)
+target_link_libraries(ivx-hvac-now PRIVATE hvac_pb theia::runtime)
+install(TARGETS ivx-hvac-now RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

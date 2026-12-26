@@ -10,5 +10,6 @@ it is built and tested is in the repository's README.md.
 | `core/state.*`, `core/session.*` | the state machine, and it with a vehicle: plain C++, no Qt, no Theia |
 | `core/climate.*` | both behind the plugin's own messages. The process runs it, and so does the host application |
 | `apps/*/impl/` | the process and the view's node: they hand on |
+| `now/` | `ivx-hvac-now`, installed in `/usr/bin`: the state as Nina reads it (`HvacControl.Now`), one line of JSON, for a check in a guest. It calls nothing else |
 | `qml/` | what a person sees; `Presenter.qml` is all that it knows of the process |
 | `shaders/` | the air. `tools/shaders` makes `qml/air.*.qsb` of them, which are committed |
