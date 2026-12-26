@@ -10,7 +10,7 @@ nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-p
 | right to set | `ivx-plugin-climate-set` (10 signals) | `ivx-plugin-cabin-management-set` (28 signals) |
 | reads | 28 signals | 74 signals |
 | takes the place of | `ivx-plugin-hvac` of ivx-hmi | nothing |
-| for Nina | ivx-hmi's messages and operations for `hvac`, unchanged | `cabin_now`, `cabin_open`, `cabin_close`: the windows and the roof, all the way, and nothing else |
+| for Nina | ivx-hmi's messages and operations for `hvac`, unchanged, and after them all that the screen sets: air flow, recirculation, both defrosters, power, automatic, sync, maximum defrost. Her tools for these are not in ivx-hmi's `nina/` yet | `cabin_now`, `cabin_open`, `cabin_close`: the windows and the roof, all the way, and nothing else |
 
 **State:** the code is on `main`, tested on the build machine and in ivx-hmi's rig. **Bitbake has built neither with this commit as far as I
 know, and neither has run in a guest.** ivx-image began a build with an earlier commit and had "nothing against them" at ivx-hmi 9309b65.

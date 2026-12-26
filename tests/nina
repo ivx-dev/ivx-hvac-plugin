@@ -1,5 +1,6 @@
 #!/bin/sh
-# What Nina has of the climate is ivx-hmi's, word for word: its messages and operations in package.art, up to the screen's own part, and
+# What Nina has of the climate in ivx-hmi is here word for word: each of its messages and enums begins here as it is there, so her tools
+# there read the same fields by the same numbers. Ours may have more after them, and more messages, for what she has here besides. And
 # no `nina/` committed here.   nina CHECKOUT-OF-IVX-HMI
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -10,6 +11,7 @@ python3 - "${TMPDIR:-/tmp}/nina.$$" "$here/plugins/hvac/proto/system/hvac/hvac.p
 import re, sys
 blocks = lambda path: dict(re.findall(r"^((?:message|enum) \w+) (\{.*?^\}|\{\s*\})", open(path).read(), re.S | re.M))
 theirs, ours = map(blocks, sys.argv[1:])
-wrong = [name for name, body in theirs.items() if ours.get(name) != body]
+begins = lambda mine, body: mine is not None and mine.splitlines()[:-1][:len(body.splitlines()) - 1] == body.splitlines()[:-1]
+wrong = [name for name, body in theirs.items() if not begins(ours.get(name), body)]
 sys.exit(f"changed for Nina: {', '.join(wrong)}" if wrong or not theirs else 0)
 P

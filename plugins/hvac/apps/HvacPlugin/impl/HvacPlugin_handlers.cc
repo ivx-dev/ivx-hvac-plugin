@@ -76,6 +76,14 @@ HvacAnswer HvacPlugin::handle_call(const HvacSet& m, HvacPluginState& s) { retur
 HvacAnswer HvacPlugin::handle_call(const HvacWarmer& m, HvacPluginState& s) { return answer(*this, s, s.climate->warmer(m.zone, now())); }
 HvacAnswer HvacPlugin::handle_call(const HvacCooler& m, HvacPluginState& s) { return answer(*this, s, s.climate->cooler(m.zone, now())); }
 HvacAnswer HvacPlugin::handle_call(const HvacFan& m, HvacPluginState& s) { return answer(*this, s, s.climate->fan(m.zone, m.percent, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacAir& m, HvacPluginState& s) { return answer(*this, s, s.climate->airFlow(m.zone, uint32_t(m.air_flow), now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacRecirculation& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::Recirculation, m.zone, m.on, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacFrontDefroster& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::FrontDefroster, m.zone, m.on, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacRearDefroster& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::RearDefroster, m.zone, m.on, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacPower& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::Power, m.zone, m.on, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacAutomatic& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::Automatic, m.zone, m.on, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacSync& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::Sync, m.zone, m.on, now())); }
+HvacAnswer HvacPlugin::handle_call(const HvacMaxDefrost& m, HvacPluginState& s) { return answer(*this, s, s.climate->turn(Climate::Switch::MaxDefrost, m.zone, m.on, now())); }
 
 HvacPanel HvacPlugin::handle_call(const HvacPanelNow&, HvacPluginState& s) { return s.panel->now(); }
 HvacPanelAnswer HvacPlugin::handle_call(const HvacHand& m, HvacPluginState& s) {

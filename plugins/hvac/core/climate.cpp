@@ -4,6 +4,7 @@
 #include "session.h"
 #include "signals.h"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -55,6 +56,10 @@ struct Climate::Impl {
     Time quiet{};
     // What Nina asked for and the vehicle had already: nothing is sent, and it is done all the same.
     std::array<std::optional<int>, Signals> already{};
+    // What a layer that Nina switched (Switch::Power and the three after it) asked of the vehicle; empty: it was so already, nothing
+    // was asked. The compressor is not hers to wait for.
+    static constexpr int Layers = 4;
+    std::array<std::optional<std::vector<int>>, Layers> layers{};
 
     Impl(const vehicle::Connect& connect, std::string file, bool is) : real(is), store(std::move(file)) {
         std::optional<Session::Stored> stored;
@@ -136,7 +141,7 @@ struct Climate::Impl {
     std::optional<int> station(std::string_view zone) const { return zone == "driver" ? std::optional(0) : zone == "passenger" ? std::optional(1) : std::nullopt; }
     bool there(std::string_view zone) const {
         const auto is = [&](size_t row) { return report[row].has_value(); };
-        return zone == "cabin" ? is(Inside) : zone == "rear" ? is(Rear) : zone == "driver" ? is(DriverTemperature) || is(DriverFan) : zone == "passenger" && (is(PassengerTemperature) || is(PassengerFan));
+        return zone == "cabin" ? is(Inside) || !session->blind() : zone == "rear" ? is(Rear) : zone == "driver" ? is(DriverTemperature) || is(DriverFan) : zone == "passenger" && (is(PassengerTemperature) || is(PassengerFan));
     }
     // What the car keeps itself, and what it says nothing of, is not asked for.
     std::optional<Answer> cannot(std::string_view zone, int first) const {
@@ -155,6 +160,83 @@ struct Climate::Impl {
         if (const auto& is = already[size_t(s)]; is && !session->waiting(s) && session->known(s))
             return session->shown(s) == is ? system_hvac_HvacPhase_HvacPhase_HVAC_CONFIRMED : system_hvac_HvacPhase_HvacPhase_HVAC_OVERTAKEN;
         return told(session->phase(s));
+    }
+    // How far one setting can be moved: our token says what may be set at all, the vehicle where it is.
+    system_hvac_HvacReach reach(int s, float least, float most) const {
+        const auto& is = report[size_t(s)];
+        return !link || !link->settable(size_t(s)) ? system_hvac_HvacReach_HvacReach_HVAC_FIXED : !is ? system_hvac_HvacReach_HvacReach_HVAC_REACH_UNKNOWN
+             : is->value <= least ? system_hvac_HvacReach_HvacReach_HVAC_LOWEST : is->value >= most ? system_hvac_HvacReach_HvacReach_HVAC_HIGHEST : system_hvac_HvacReach_HvacReach_HVAC_BETWEEN;
+    }
+
+    // --- for Nina: the cabin's switches, as the screen's keys turn them
+    // `lit`: what the setting is now, for a key that turns round what it shows; none: the event says on or off itself.
+    Answer toggle(int signal, bool on, std::optional<bool> lit, Event event, Time now) {
+        if (!link->settable(size_t(signal)) || !session->known(signal)) return Answer::Refused;
+        if (session->shown(signal) == int(on)) {
+            if (!session->waiting(signal)) already[size_t(signal)] = int(on);
+            return Answer::Ok;
+        }
+        // The setting is so and the vehicle did not follow it: the key would turn it the other way.
+        if (lit == on) return Answer::Refused;
+        if (signal == Intake && !session->state().power) return Answer::Refused;     // off, the intake is not asked for
+        const auto outcome = send(event, now);
+        if (outcome.refused != Refused::No) return answer(outcome.refused);
+        if (session->waiting(signal)) return Answer::Ok;
+        if (session->shown(signal) == int(on)) return already[size_t(signal)] = int(on), Answer::Ok;
+        return Answer::Refused;
+    }
+    bool layerIs(int k) const {
+        const State& s = session->state();
+        return k == 0 ? s.power : k == 1 ? s.automatic == AllF && s.power && s.mode == Mode::None : k == 2 ? s.sync : s.mode == Mode::MaxDefrost;
+    }
+    Answer layer(int k, bool on, Event event, Time now) {
+        if (!link->settable(DriverFan)) return Answer::Refused;     // what a layer asks of the vehicle first are the fans
+        if (layerIs(k) == on) return layers[size_t(k)] = std::vector<int>{}, Answer::Ok;
+        Values before{};
+        std::array<bool, Signals> open{};
+        for (int s = 0; s < Signals; ++s) before[size_t(s)] = session->wanted(s), open[size_t(s)] = session->waiting(s);
+        const auto outcome = send(event, now);
+        if (outcome.refused != Refused::No) return answer(outcome.refused);
+        if (layerIs(k) != on) return Answer::Refused;
+        std::vector<int> asked;
+        for (int s = 0; s < Signals; ++s)
+            if (s != Compressor && session->waiting(s) && (session->wanted(s) != before[size_t(s)] || !open[size_t(s)])) asked.push_back(s);
+        layers[size_t(k)] = std::move(asked);
+        return Answer::Ok;
+    }
+    // A layer's end is that of all it asked: open while one is, else the first that did not come about.
+    system_hvac_HvacPhase layerPhase(int k) const {
+        const auto& asked = layers[size_t(k)];
+        if (!asked) return system_hvac_HvacPhase_HvacPhase_HVAC_NONE;
+        std::vector<system_hvac_HvacPhase> all;
+        for (const int s : *asked) all.push_back(phase(s));
+        for (const auto p : {system_hvac_HvacPhase_HvacPhase_HVAC_ASKED, system_hvac_HvacPhase_HvacPhase_HVAC_REFUSED, system_hvac_HvacPhase_HvacPhase_HVAC_NOT_SEEN,
+                             system_hvac_HvacPhase_HvacPhase_HVAC_OVERTAKEN})
+            if (std::ranges::find(all, p) != all.end()) return p;
+        return system_hvac_HvacPhase_HvacPhase_HVAC_CONFIRMED;
+    }
+    void cabin(system_hvac_HvacZone& one) const {
+        const auto put = [&](int s, bool (&to)[1], pb_size_t& count, system_hvac_HvacReach& r, system_hvac_HvacPhase& p) {
+            if (report[size_t(s)]) to[count++] = report[size_t(s)]->value != 0;
+            r = reach(s, 0, 1);
+            p = phase(s);
+        };
+        put(Intake, one.recirculation, one.recirculation_count, one.recirculation_reach, one.recirculation_phase);
+        put(FrontHeater, one.front_defroster, one.front_defroster_count, one.front_defroster_reach, one.front_defroster_phase);
+        put(RearHeater, one.rear_defroster, one.rear_defroster_count, one.rear_defroster_reach, one.rear_defroster_phase);
+        const auto blows = [&](int s) { return report[size_t(s)] && report[size_t(s)]->value > 0; };
+        if (report[DriverFan] || report[PassengerFan]) one.power[one.power_count++] = blows(DriverFan) || blows(PassengerFan);
+        if (!session->blind()) {        // the layers are ours: known while the vehicle answers at all
+            one.automatic[one.automatic_count++] = layerIs(1);
+            one.sync[one.sync_count++] = layerIs(2);
+            one.max_defrost[one.max_defrost_count++] = layerIs(3);
+        }
+        one.modes_reach = !link || !link->settable(DriverFan) ? system_hvac_HvacReach_HvacReach_HVAC_FIXED
+                        : session->blind() ? system_hvac_HvacReach_HvacReach_HVAC_REACH_UNKNOWN : system_hvac_HvacReach_HvacReach_HVAC_BETWEEN;
+        one.power_phase = layerPhase(0);
+        one.automatic_phase = layerPhase(1);
+        one.sync_phase = layerPhase(2);
+        one.max_defrost_phase = layerPhase(3);
     }
 };
 
@@ -208,6 +290,28 @@ Climate::Answer Climate::fan(std::string_view zone, uint32_t percent, Time now) 
     if (const auto no = impl_->cannot(zone, DriverFan)) return *no;
     if (percent > 100) return Answer::Invalid;
     return impl_->deed(zone, DriverFan, {Event::Fan, impl_->vehicle.step(int(percent))}, now);
+}
+
+Climate::Answer Climate::airFlow(std::string_view zone, uint32_t to, Time now) {
+    if (const auto no = impl_->cannot(zone, DriverAir)) return *no;
+    if (to < 1 || to > 7) return Answer::Invalid;
+    return impl_->deed(zone, DriverAir, {Event::SetAir, int(to)}, now);
+}
+Climate::Answer Climate::turn(Switch which, std::string_view zone, bool on, Time now) {
+    auto& s = *impl_;
+    if (!s.there(zone)) return Answer::NoSuch;
+    if (zone != "cabin" || s.session->blind()) return Answer::Refused;
+    const State& state = s.session->state();
+    switch (which) {
+        case Switch::Recirculation: return s.toggle(Intake, on, effective(state, s.session->automatic()).recirculation, {Event::Recirculation}, now);
+        case Switch::FrontDefroster: return s.toggle(FrontHeater, on, std::nullopt, {Event::Front, on}, now);
+        case Switch::RearDefroster: return s.toggle(RearHeater, on, state.rear, {Event::Rear}, now);
+        case Switch::Power: return s.layer(0, on, {Event::Power}, now);
+        case Switch::Automatic: return s.layer(1, on, {Event::Auto}, now);
+        case Switch::Sync: return s.layer(2, on, {Event::Sync}, now);
+        case Switch::MaxDefrost: return s.layer(3, on, {Event::MaxDefrost}, now);
+    }
+    return Answer::Invalid;
 }
 
 system_hvac_HvacPanel Climate::panel() const {
@@ -271,24 +375,25 @@ system_hvac_HvacState Climate::state() const {
         if (!impl_->there(name)) continue;      // a zone of which nothing is reported is not there
         auto& one = m.zones[m.zones_count++];
         name.copy(one.name, sizeof one.name - 1);
-        one.set_reach = one.fan_reach = system_hvac_HvacReach_HvacReach_HVAC_FIXED;
-        if (name == "cabin") one.celsius[one.celsius_count++] = tenth(report[Inside]->value);
+        one.set_reach = one.fan_reach = one.air_flow_reach = system_hvac_HvacReach_HvacReach_HVAC_FIXED;
+        one.recirculation_reach = one.front_defroster_reach = one.rear_defroster_reach = one.modes_reach = system_hvac_HvacReach_HvacReach_HVAC_FIXED;
+        if (name == "cabin") impl_->cabin(one);
+        if (name == "cabin" && report[Inside]) one.celsius[one.celsius_count++] = tenth(report[Inside]->value);
         if (name == "rear") one.set_celsius[one.set_celsius_count++] = tenth(report[Rear]->value);
         const auto z = impl_->station(name);
         if (!z) continue;
-        // How far each can be moved: our token says what may be set at all, the vehicle where it is.
-        const auto reach = [&](int s, float least, float most) {
-            const auto& is = report[size_t(s)];
-            return !impl_->link || !impl_->link->settable(size_t(s)) ? system_hvac_HvacReach_HvacReach_HVAC_FIXED : !is ? system_hvac_HvacReach_HvacReach_HVAC_REACH_UNKNOWN
-                 : is->value <= least ? system_hvac_HvacReach_HvacReach_HVAC_LOWEST : is->value >= most ? system_hvac_HvacReach_HvacReach_HVAC_HIGHEST : system_hvac_HvacReach_HvacReach_HVAC_BETWEEN;
-        };
-        const int degrees = DriverTemperature + *z, fan = DriverFan + *z;
+        const auto reach = [&](int s, float least, float most) { return impl_->reach(s, least, most); };
+        const int degrees = DriverTemperature + *z, fan = DriverFan + *z, air = DriverAir + *z;
         if (report[size_t(degrees)]) one.set_celsius[one.set_celsius_count++] = tenth(report[size_t(degrees)]->value);
         if (report[size_t(fan)]) one.fan_percent[one.fan_percent_count++] = uint32_t(report[size_t(fan)]->value);
         one.set_reach = reach(degrees, float(impl_->vehicle.lowest), float(impl_->vehicle.highest));
         one.fan_reach = reach(fan, 0, 100);
         one.set_phase = impl_->phase(degrees);
         one.fan_phase = impl_->phase(fan);
+        if (report[size_t(air)]) one.air_flow = system_hvac_HvacAirFlow(int(report[size_t(air)]->value) + 1);   // the word's place, as Air's bits
+        const auto flows = reach(air, 0, 0);       // where it goes has no end
+        one.air_flow_reach = flows == system_hvac_HvacReach_HvacReach_HVAC_FIXED || flows == system_hvac_HvacReach_HvacReach_HVAC_REACH_UNKNOWN ? flows : system_hvac_HvacReach_HvacReach_HVAC_BETWEEN;
+        one.air_flow_phase = impl_->phase(air);
     }
     return m;
 }

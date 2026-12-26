@@ -5,6 +5,7 @@
 #include "cabin.h"
 #include "sim.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -23,10 +24,12 @@ struct Bench {
     std::unique_ptr<climate::Climate> climate;
     std::string store;
 
-    explicit Bench(std::string file = {}) : store(std::move(file)) {
+    // `fixed`: signals that this car keeps itself, and lets nobody set
+    explicit Bench(std::string file = {}, std::vector<std::string_view> fixed = {}) : store(std::move(file)) {
         auto rows = climate::rows();
         const auto more = vehicle::rowsOf(vehicle::carSignals());
         rows.insert(rows.end(), more.begin(), more.end());
+        for (auto& row : rows) if (std::ranges::find(fixed, row.path) != fixed.end()) row.settable = false;
         car = std::make_shared<vehicle::SimCar>(rows);
         for (const char* who : {"Driver", "Passenger"}) hand(Row1 + who + ".Temperature", 22), hand(Row1 + who + ".FanSpeed", 43);
         hand("Vehicle.Cabin.HVAC.AmbientAirTemperature", 21.04f), hand("Vehicle.Cabin.HVAC.Station.Row2.Driver.Temperature", 23);
@@ -51,6 +54,7 @@ struct Bench {
 #define REACH(x) system_hvac_HvacReach_HvacReach_HVAC_##x
 #define NOTICE(x) system_hvac_HvacNotice_HvacNotice_HVAC_##x
 #define KEY(x) system_hvac_HvacKey_HvacKey_HVAC_KEY_##x
+#define FLOW(x) system_hvac_HvacAirFlow_HvacAirFlow_HVAC_##x
 
 static void nina() {
     Bench b;
@@ -103,6 +107,104 @@ static void nina() {
     CHECK(b.key(KEY(POWER)) == Answer::Refused);
 }
 
+// What the screen sets, Nina sets as well: where the air goes, and the cabin's switches.
+static void ninaAll() {
+    using Switch = climate::Climate::Switch;
+    const std::string Hvac = "Vehicle.Cabin.HVAC.";
+    Bench b;
+    auto& c = *b.climate;
+    const auto cabin = [&] { return b.zone("cabin"); };
+    const auto sent = [&] { return b.car->log().size(); };
+    CHECK(b.zone("driver").air_flow == FLOW(TO_FACE) && b.zone("driver").air_flow_reach == REACH(BETWEEN) && b.zone("driver").air_flow_phase == PHASE(NONE));
+    CHECK(cabin().air_flow == FLOW(FLOW_NOT_KNOWN) && cabin().air_flow_reach == REACH(FIXED) && b.zone("rear").recirculation_reach == REACH(FIXED));
+    CHECK(cabin().recirculation_count == 1 && !cabin().recirculation[0] && cabin().recirculation_reach == REACH(LOWEST) && cabin().front_defroster_count == 1);
+    CHECK(cabin().power_count == 1 && cabin().power[0] && cabin().automatic_count == 1 && !cabin().automatic[0] && !cabin().sync[0] && !cabin().max_defrost[0]);
+    CHECK(cabin().modes_reach == REACH(BETWEEN) && !b.zone("driver").power_count && !b.zone("driver").recirculation_count && b.zone("driver").modes_reach == REACH(FIXED));
+
+    // air flow: asked, done when the car reports it, so already, overtaken by a hand at the car
+    CHECK(c.airFlow("driver", 3, b.now) == Answer::Ok && b.zone("driver").air_flow_phase == PHASE(ASKED) && b.zone("driver").air_flow == FLOW(TO_FACE));
+    b.pass(600);
+    CHECK(b.zone("driver").air_flow_phase == PHASE(CONFIRMED) && b.zone("driver").air_flow == FLOW(TO_FACE_AND_FLOOR) && b.zone("passenger").air_flow == FLOW(TO_FACE));
+    auto before = sent();
+    CHECK(c.airFlow("driver", 3, b.now) == Answer::Ok && b.zone("driver").air_flow_phase == PHASE(CONFIRMED) && sent() == before);
+    b.hand(Row1 + "Driver.AirDistribution", 3); b.pass(200);        // "UP": to the windscreen
+    CHECK(b.zone("driver").air_flow_phase == PHASE(OVERTAKEN) && b.zone("driver").air_flow == FLOW(TO_WINDSCREEN));
+    CHECK(c.airFlow("driver", 0, b.now) == Answer::Invalid && c.airFlow("driver", 8, b.now) == Answer::Invalid);
+    CHECK(c.airFlow("cabin", 1, b.now) == Answer::Refused && c.airFlow("boot", 1, b.now) == Answer::NoSuch);
+
+    // the cabin's switches, each its own signal
+    CHECK(c.turn(Switch::Recirculation, "cabin", true, b.now) == Answer::Ok && cabin().recirculation_phase == PHASE(ASKED) && !cabin().recirculation[0]);
+    b.pass(600);
+    CHECK(cabin().recirculation_phase == PHASE(CONFIRMED) && cabin().recirculation[0] && cabin().recirculation_reach == REACH(HIGHEST) && c.panel().recirculation);
+    before = sent();
+    CHECK(c.turn(Switch::Recirculation, "cabin", true, b.now) == Answer::Ok && cabin().recirculation_phase == PHASE(CONFIRMED) && sent() == before);
+    b.hand(Hvac + "IsRecirculationActive", 0); b.pass(200);
+    CHECK(cabin().recirculation_phase == PHASE(OVERTAKEN) && !cabin().recirculation[0] && !c.panel().recirculation);
+    CHECK(c.turn(Switch::Recirculation, "driver", true, b.now) == Answer::Refused && c.turn(Switch::Recirculation, "boot", true, b.now) == Answer::NoSuch);
+    CHECK(c.turn(Switch::FrontDefroster, "cabin", true, b.now) == Answer::Ok && cabin().front_defroster_phase == PHASE(ASKED)); b.pass(600);
+    CHECK(cabin().front_defroster_phase == PHASE(CONFIRMED) && cabin().front_defroster[0]);
+    CHECK(c.turn(Switch::FrontDefroster, "cabin", false, b.now) == Answer::Ok); b.pass(600);
+    CHECK(cabin().front_defroster_phase == PHASE(CONFIRMED) && !cabin().front_defroster[0]);
+    CHECK(c.turn(Switch::RearDefroster, "cabin", true, b.now) == Answer::Ok && cabin().rear_defroster_phase == PHASE(ASKED)); b.pass(600);
+    CHECK(cabin().rear_defroster_phase == PHASE(CONFIRMED) && cabin().rear_defroster[0] && c.panel().rear_defroster);
+    before = sent();
+    CHECK(c.turn(Switch::RearDefroster, "cabin", true, b.now) == Answer::Ok && sent() == before && cabin().rear_defroster_phase == PHASE(CONFIRMED));
+
+    // the layers: done when all they ask is reported
+    CHECK(c.turn(Switch::Power, "cabin", false, b.now) == Answer::Ok && cabin().power_phase == PHASE(ASKED)); b.pass(600);
+    CHECK(cabin().power_phase == PHASE(CONFIRMED) && !cabin().power[0] && !c.panel().power && b.zone("driver").fan_percent[0] == 0);
+    before = sent();
+    CHECK(c.turn(Switch::Power, "cabin", false, b.now) == Answer::Ok && cabin().power_phase == PHASE(CONFIRMED) && sent() == before);
+    CHECK(c.turn(Switch::Recirculation, "cabin", true, b.now) == Answer::Refused && !c.panel().recirculation);     // off, nothing of the intake is asked
+    CHECK(c.turn(Switch::Power, "cabin", true, b.now) == Answer::Ok && cabin().power_phase == PHASE(ASKED)); b.pass(600);
+    CHECK(cabin().power_phase == PHASE(CONFIRMED) && cabin().power[0] && b.zone("driver").fan_percent[0] == 43);
+    CHECK(c.set("passenger", 25, b.now) == Answer::Ok); b.pass(600);
+    CHECK(c.turn(Switch::Sync, "cabin", true, b.now) == Answer::Ok && cabin().sync_phase == PHASE(ASKED) && cabin().sync[0]); b.pass(600);
+    CHECK(cabin().sync_phase == PHASE(CONFIRMED) && b.zone("passenger").set_celsius[0] == b.zone("driver").set_celsius[0]);
+    CHECK(c.turn(Switch::Sync, "cabin", false, b.now) == Answer::Ok && cabin().sync_phase == PHASE(CONFIRMED) && !cabin().sync[0]);    // nothing moves
+    CHECK(c.turn(Switch::MaxDefrost, "cabin", true, b.now) == Answer::Ok && cabin().max_defrost_phase == PHASE(ASKED)); b.pass(600);
+    CHECK(cabin().max_defrost_phase == PHASE(CONFIRMED) && cabin().max_defrost[0] && b.zone("driver").air_flow == FLOW(TO_WINDSCREEN) && b.zone("driver").fan_percent[0] == 100);
+    CHECK(c.turn(Switch::Recirculation, "cabin", true, b.now) == Answer::Refused && c.panel().notice == NOTICE(WOULD_FOG));
+    CHECK(c.turn(Switch::MaxDefrost, "cabin", false, b.now) == Answer::Ok); b.pass(600);
+    CHECK(cabin().max_defrost_phase == PHASE(CONFIRMED) && !cabin().max_defrost[0] && b.zone("driver").fan_percent[0] == 43);
+    CHECK(c.turn(Switch::Automatic, "cabin", true, b.now) == Answer::Ok && cabin().automatic[0]); b.pass(600);
+    CHECK(cabin().automatic_phase == PHASE(CONFIRMED) && c.panel().automatic);
+    before = sent();
+    CHECK(c.turn(Switch::Automatic, "cabin", true, b.now) == Answer::Ok && sent() == before && cabin().automatic_phase == PHASE(CONFIRMED));
+    CHECK(c.turn(Switch::Automatic, "cabin", false, b.now) == Answer::Ok && !cabin().automatic[0]);
+    CHECK(c.turn(Switch::Power, "driver", false, b.now) == Answer::Refused && c.turn(Switch::Sync, "boot", true, b.now) == Answer::NoSuch);
+
+    // the car refuses, or takes it and does nothing
+    b.car->ways(vehicle::SimCar::Ways::Refuses);
+    CHECK(c.turn(Switch::RearDefroster, "cabin", false, b.now) == Answer::Ok); b.pass(200);
+    CHECK(cabin().rear_defroster_phase == PHASE(REFUSED) && cabin().rear_defroster[0]);
+    CHECK(c.turn(Switch::Power, "cabin", false, b.now) == Answer::Ok); b.pass(200);
+    CHECK(cabin().power_phase == PHASE(REFUSED) && cabin().power[0]);
+    b.car->ways(vehicle::SimCar::Ways::Silent);
+    CHECK(c.airFlow("passenger", 2, b.now) == Answer::Ok); b.pass(3300);
+    CHECK(b.zone("passenger").air_flow_phase == PHASE(NOT_SEEN));
+    b.car->ways(vehicle::SimCar::Ways::Obeys);
+    // the car says nothing of it: not known, and not asked
+    b.car->unknown(Hvac + "IsFrontDefrosterActive", true); b.pass(200);
+    CHECK(!cabin().front_defroster_count && cabin().front_defroster_reach == REACH(REACH_UNKNOWN) && c.turn(Switch::FrontDefroster, "cabin", true, b.now) == Answer::Refused);
+    // no air inside is known: automatic cannot begin
+    b.car->unknown(Hvac + "AmbientAirTemperature", true); b.pass(31000);
+    CHECK(!cabin().celsius_count && b.zone("cabin").name[0] && c.turn(Switch::Automatic, "cabin", true, b.now) == Answer::Refused && !cabin().automatic[0]);
+    // away: nothing is there to be asked
+    b.car->ways(vehicle::SimCar::Ways::Away); b.pass(200);
+    CHECK(c.turn(Switch::Power, "cabin", true, b.now) == Answer::NoSuch && c.airFlow("driver", 1, b.now) == Answer::NoSuch);
+
+    // what this car keeps itself is read and never asked
+    Bench kept({}, {"Vehicle.Cabin.HVAC.IsRecirculationActive", "Vehicle.Cabin.HVAC.Station.Row1.Driver.FanSpeed", "Vehicle.Cabin.HVAC.Station.Row1.Driver.AirDistribution"});
+    auto& k = *kept.climate;
+    const auto keeps = kept.zone("cabin");
+    CHECK(keeps.recirculation_count == 1 && keeps.recirculation_reach == REACH(FIXED) && keeps.modes_reach == REACH(FIXED) && kept.zone("driver").air_flow_reach == REACH(FIXED));
+    before = kept.car->log().size();
+    CHECK(k.turn(Switch::Recirculation, "cabin", true, kept.now) == Answer::Refused && k.turn(Switch::Power, "cabin", false, kept.now) == Answer::Refused);
+    CHECK(k.turn(Switch::Sync, "cabin", true, kept.now) == Answer::Refused && k.airFlow("driver", 2, kept.now) == Answer::Refused && kept.car->log().size() == before);
+    CHECK(k.airFlow("passenger", 2, kept.now) == Answer::Ok);
+}
+
 static void screen() {
     Bench b;
     auto& c = *b.climate;
@@ -146,6 +248,7 @@ static void store() {
 
 int main() {
     nina();
+    ninaAll();
     screen();
     store();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);

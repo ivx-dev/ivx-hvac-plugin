@@ -27,6 +27,11 @@ public:
     Answer warmer(std::string_view zone, Time now);
     Answer cooler(std::string_view zone, Time now);
     Answer fan(std::string_view zone, uint32_t percent, Time now);
+    Answer airFlow(std::string_view zone, uint32_t to, Time now);  // climate::Air's bits, of "driver" or "passenger"
+    // The cabin's switches, by the screen's keys. The first three are each a signal of the vehicle; the four layers are ours, and
+    // what they ask of the vehicle is their end. Only "cabin" has them.
+    enum class Switch { Recirculation, FrontDefroster, RearDefroster, Power, Automatic, Sync, MaxDefrost };
+    Answer turn(Switch, std::string_view zone, bool on, Time now);
 
     // As it is now, without a stamp.
     system_hvac_HvacPanel panel() const;

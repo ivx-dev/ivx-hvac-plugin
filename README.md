@@ -2,7 +2,7 @@
 
 | | id | What |
 |---|---|---|
-| [`plugins/hvac`](plugins/hvac/README.md) | 3, `system.hvac` | Climate. It takes the place of ivx-hmi's simple one: same name, nodes, and messages for Nina |
+| [`plugins/hvac`](plugins/hvac/README.md) | 3, `system.hvac` | Climate. It takes the place of ivx-hmi's simple one: same name, nodes, and messages for Nina, and for her besides all that the screen sets |
 | [`plugins/cabin_management`](plugins/cabin_management/README.md) | 25, `system.cabin_management` | Cabin: how the seats stand and what is open; windows, roof, doors, trunk, hood and locks to be moved, a seat back and forward; how it charges. Nina opens and closes the windows and the roof |
 
 Each is a plugin as ivx-hmi's `plugins/README.md` has it: a process with the state, which talks to the KUKSA Databroker, and a view in
@@ -58,7 +58,7 @@ Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics cont
 | `climate`, `cabin` | both services with the simulated car |
 | `kuksa` | the same through a real Databroker |
 | `scopes` | the rights in `yocto/` are those of the signals in the code, no more |
-| `nina`, `shaders` | Nina's messages are ivx-hmi's; the committed shaders are those of `shaders/` |
+| `nina`, `shaders` | ivx-hmi's messages for Nina begin ours unchanged; the committed shaders are those of `shaders/` |
 | `views` | a finger and the dials on every view; at every width nothing lies on anything |
 
 The catalogue has one word for where the air goes; the words for more than one (`MIDDLE_DOWN` and so on) are ours, and the
