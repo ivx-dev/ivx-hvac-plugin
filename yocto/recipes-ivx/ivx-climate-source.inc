@@ -11,10 +11,13 @@ IVX_CLIMATE_PROTOCOL ??= "https"
 # another interface.
 SRC_URI = "git://${IVX_CLIMATE_GIT};protocol=${IVX_CLIMATE_PROTOCOL};branch=main;name=own;destsuffix=own \
            git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main;name=hmi;destsuffix=hmi \
+           git://github.com/ivx-dev/ivx-climate.git;protocol=https;branch=main;name=climate;destsuffix=climate \
            file://${SCOPE}.scope file://${SCOPE}-set.scope"
 # Both are in the version: the package has parts of ivx-hmi's (what Nina reads of the climate, the common code), and two contents
 # never have one version.
 SRCREV_FORMAT = "own_hmi"
+# What Nina has of the climate (its messages and nina/) is ivx-climate's, public; since 26 December 2026 no longer ivx-hmi's.
+SRCREV_climate ??= "783cab048ca7c0bb7099afe258f1cf59e67de6ce"
 S = "${UNPACKDIR}/own"
 OECMAKE_SOURCEPATH = "${S}/plugins/${OWN}"
 

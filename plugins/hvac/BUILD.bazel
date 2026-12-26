@@ -2,7 +2,7 @@ load("@ivx_hmi//bazel:plugin.bzl", "plugin_folder")
 
 exports_files(["config/hvac.json", "plugin.yaml"] + glob(["nina/prompt.md"], allow_empty = True))
 
-# hvac.tar: the folder as it is installed. nina/ is ivx-hmi's (scripts/in-hmi).
+# hvac.tar: the folder as it is installed. nina/ is ivx-climate's (scripts/in-hmi).
 plugin_folder(
     name = "hvac",
     nina = glob(["nina/**"], allow_empty = True),

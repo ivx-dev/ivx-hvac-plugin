@@ -1,11 +1,11 @@
 #!/bin/sh
-# What Nina has of the climate in ivx-hmi is here word for word: each of its messages and enums begins here as it is there, so her tools
+# What Nina has of the climate in ivx-climate is here word for word: each of its messages and enums begins here as it is there, so her tools
 # there read the same fields by the same numbers. Ours may have more after them, and more messages, for what she has here besides. And
-# no `nina/` committed here.   nina CHECKOUT-OF-IVX-HMI
+# no `nina/` committed here.   nina CHECKOUT-OF-IVX-CLIMATE
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
-[ -z "$(git -C "$here" ls-files plugins/hvac/nina)" ] || { echo "nina/ is ivx-hmi's" >&2; exit 1; }
-git -C "$1" show HEAD:plugins/hvac/proto/system/hvac/hvac.proto | awk '/^(message|enum) /{on=1} on{print} /^}/{on=0}' > "${TMPDIR:-/tmp}/nina.$$"
+[ -z "$(git -C "$here" ls-files plugins/hvac/nina)" ] || { echo "nina/ is ivx-climate's" >&2; exit 1; }
+git -C "$1" show HEAD:proto/system/hvac/hvac.proto | awk '/^(message|enum) /{on=1} on{print} /^}/{on=0}' > "${TMPDIR:-/tmp}/nina.$$"
 trap 'rm -f "${TMPDIR:-/tmp}/nina.$$"' EXIT
 python3 - "${TMPDIR:-/tmp}/nina.$$" "$here/plugins/hvac/proto/system/hvac/hvac.proto" <<'P'
 import re, sys

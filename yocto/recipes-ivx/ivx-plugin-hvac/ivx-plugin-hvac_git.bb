@@ -7,14 +7,13 @@ PV = "0.2+git"
 
 EXTRA_OECMAKE += "'-DIVX_HVAC_VEHICLE=${IVX_CLIMATE_VEHICLE}'"
 
-# What Nina reads of it is ivx-hmi's, unchanged.
+# What Nina reads of it is ivx-climate's, unchanged.
 do_configure:prepend() {
     rm -rf ${S}/plugins/hvac/nina
-    cp -r ${UNPACKDIR}/hmi/plugins/hvac/nina ${S}/plugins/hvac/nina
+    cp -r ${UNPACKDIR}/climate/nina ${S}/plugins/hvac/nina
 }
 
-# It stands in the place of ivx-hmi's simple climate, under the same name: a build has one of the two. ivx-hmi's recipe makes its own only
-# with PACKAGECONFIG "climate".
+# ivx-hmi's simple climate is removed (26 December 2026): this is the car's climate, and the only ivx-plugin-hvac.
 
 # The car model's own cabin behind the climate: a folder on the build machine that tools/cabin_pack.py has made. It is a photograph with
 # its maker's emblem, so it is in no repository, and an image with it goes to nobody else without the owner's word. Empty: a plain cabin

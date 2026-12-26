@@ -12,6 +12,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 # What reads the vehicle, and the messages that all plugins share, are ivx-hmi's.
 set(IVX_HMI ${CMAKE_CURRENT_SOURCE_DIR}/../ivx-hmi CACHE PATH "a checkout of ivx-hmi")
+# What Nina has of the climate: its messages and nina/.
+set(IVX_CLIMATE ${CMAKE_CURRENT_SOURCE_DIR}/../ivx-climate CACHE PATH "a checkout of ivx-climate")
 set(LINK ${IVX_HMI}/vehicle/link)
 set(HVAC ${CMAKE_CURRENT_SOURCE_DIR}/plugins/hvac)
 set(CABIN ${CMAKE_CURRENT_SOURCE_DIR}/plugins/cabin_management)
@@ -85,5 +87,5 @@ if(DATABROKER)
 endif()
 set(QSB ${QT6_INSTALL_PREFIX}/bin/qsb)
 add_test(NAME shaders COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/shaders ${QSB})
-add_test(NAME nina COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/nina ${IVX_HMI})
+add_test(NAME nina COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/nina ${IVX_CLIMATE})
 add_test(NAME views COMMAND tst_views -input ${CMAKE_CURRENT_SOURCE_DIR}/tests)

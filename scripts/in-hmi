@@ -1,17 +1,18 @@
 #!/bin/sh
-# Puts both plugins into a checkout of ivx-hmi, whose tests and generator they are built with: Climate in the place of the simple
-# one there. Nothing of it is committed there: this repository is private and that one is public.
-#   scripts/in-hmi CHECKOUT        then, there: scripts/bazel mod deps --lockfile_mode=update; scripts/bazel test //tests/node-plugin:hvac_test ...
+# Puts both plugins into a checkout of ivx-hmi, whose tests and generator they are built with, with Nina's part from a checkout of
+# ivx-climate (../ivx-climate unless named). Nothing of it is committed there: this repository is private and that one is public.
+#   scripts/in-hmi CHECKOUT [IVX-CLIMATE]       then, there: scripts/bazel mod deps --lockfile_mode=update; scripts/bazel test //tests/node-plugin:hvac_test ...
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
 hmi=$(cd "$1" && pwd -P)
 [ -f "$hmi/plugins/generate" ] || { echo "$hmi is no checkout of ivx-hmi" >&2; exit 2; }
-if [ ! -L "$hmi/plugins/hvac" ]; then      # what Nina reads of it stays ivx-hmi's until this plugin takes its place in an image
+climate=$(cd "${2:-$here/../ivx-climate}" && pwd -P)    # what Nina has of the climate: ivx-climate's, public
+if [ -e "$hmi/plugins/hvac" ] && [ ! -L "$hmi/plugins/hvac" ]; then      # an ivx-hmi from before 26 December 2026 still had a simple climate
     rm -r "$hmi/plugins/hvac"
     git -C "$hmi" rm -rq --cached plugins/hvac
 fi
 rm -rf "$here/plugins/hvac/nina"
-git -C "$hmi" archive HEAD plugins/hvac/nina | tar -x -C "$here"
+git -C "$climate" archive --prefix=plugins/hvac/ HEAD nina | tar -x -C "$here"
 for name in hvac cabin_management; do
     ln -sfn "$here/plugins/$name" "$hmi/plugins/$name"
     mkdir -p "$here/plugins/$name/system"
@@ -26,6 +27,8 @@ local_path_override(
 )
 M
 done
+grep -q 'node_plugin("hvac"' "$hmi/tests/node-plugin/BUILD.bazel" ||
+    printf '\nnode_plugin("hvac", "Hvac", nina = True, databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
 grep -q 'node_plugin("cabin_management"' "$hmi/tests/node-plugin/BUILD.bazel" ||
     printf '\nnode_plugin("cabin_management", "CabinManagement", nina = True, databroker = True)\n' >> "$hmi/tests/node-plugin/BUILD.bazel"
 # ivx-hvac-now against Climate's process: the rig's parts as plugins.bzl gives them to hvac_own_test, and the reader last.
