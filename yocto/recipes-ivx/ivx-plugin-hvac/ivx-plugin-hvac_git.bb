@@ -10,7 +10,7 @@ EXTRA_OECMAKE += "'-DIVX_HVAC_VEHICLE=${IVX_CLIMATE_VEHICLE}'"
 # What Nina reads of it is ivx-climate's, unchanged.
 do_configure:prepend() {
     rm -rf ${S}/plugins/hvac/nina
-    cp -r ${UNPACKDIR}/climate/nina ${S}/plugins/hvac/nina
+    cp -r ${UNPACKDIR}/ivxclimate/nina ${S}/plugins/hvac/nina
 }
 
 # ivx-hmi's simple climate is removed (26 December 2026): this is the car's climate, and the only ivx-plugin-hvac.
