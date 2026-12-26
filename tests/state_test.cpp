@@ -175,7 +175,9 @@ static void examples() {
     CHECK(after(cold, {{E::Fan, 3, 0}}).mode == Mode::MaxCooling && effective(after(cold, {{E::Fan, 3, 0}}), a).fan[1] == 3);
     const State clear = after(set, {{E::MaxDefrost}});
     CHECK(after(clear, {{E::TemperatureBy, 1, 0}}).mode == Mode::MaxDefrost);
-    CHECK(after(clear, {{E::Cooling}}).mode == Mode::MaxDefrost && !effective(after(clear, {{E::Cooling}}), a).cooling);
+    CHECK(after(clear, {{E::Cooling}}).mode == Mode::MaxDefrost && effective(after(clear, {{E::Cooling}}), a).cooling != effective(clear, a).cooling);
+    CHECK(effective(clear, a).cooling == effective(set, a).cooling && asked(clear, a).cooling == asked(set, a).cooling);    // the compressor is not the mode's
+    CHECK(asked(after(set, {{E::Cooling}, {E::MaxDefrost}}), a).cooling == asked(after(set, {{E::Cooling}}), a).cooling);
     CHECK(after(clear, {{E::Recirculation}}) == clear);
     CHECK(after(clear, {{E::ToggleAir, Floor, 0}}).air[0] == (Screen | Floor) && after(clear, {{E::ToggleAir, Screen, 0}}) == clear);
     CHECK(after(clear, {{E::Fan, 0, 1}}).mode == Mode::None && asked(after(clear, {{E::Fan, 0, 1}}), a).fan == (std::array<int8_t, 2>{2, 0}));

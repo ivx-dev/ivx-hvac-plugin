@@ -115,7 +115,8 @@ Effective effective(const State& s, const Automatic& a) {
         e.fan[z] = any ? s.modeFan : s.automatic & FanF ? a.fan[from] : s.fan[from];
         e.air[z] = cold ? uint8_t(Face) : clear ? uint8_t(Screen) : s.automatic & AirF ? a.air[from] : s.air[from];
     }
-    e.cooling = any ? !s.modeCoolingOff : s.automatic & CoolingF ? a.cooling : s.cooling;
+    // Maximum defrost has nothing of the compressor: the car has none to ask for. It stays as it was set (the owner, 26 Dec 2026).
+    e.cooling = cold ? !s.modeCoolingOff : s.automatic & CoolingF ? a.cooling : s.cooling;
     e.recirculation = cold || (!clear && (s.automatic & IntakeF ? a.recirculation : s.recirculation));
     e.front = clear || s.front;
     return e;
@@ -139,7 +140,8 @@ Outcome apply(const Vehicle& v, State& s, const Automatic& a, const Event& e, bo
     case Event::ToggleAir:
     case Event::SetAir: return air(v, s, a, e);
     case Event::Cooling: {
-        if (s.power && s.mode == Mode::MaxDefrost) return s.modeCoolingOff = !s.modeCoolingOff, Outcome{15};
+        // Under maximum defrost the key is the setting's, and the mode stays (L4a is no more: modeCoolingOff stays false).
+        if (s.power && s.mode == Mode::MaxDefrost) return leaveAutomatic(s, a, CoolingF), s.cooling = !effective(s, a).cooling, Outcome{15};
         const bool next = !effective(s, a).cooling;     // I13: what is lit goes out
         const int rule = !s.power ? 13 : s.mode == Mode::MaxCooling ? 14 : 16;
         endMode(s);

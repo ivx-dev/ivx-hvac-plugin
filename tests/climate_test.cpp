@@ -48,7 +48,14 @@ struct Bench {
         return {};
     }
     Answer key(system_hvac_HvacKey key, float value = 0, system_hvac_HvacSeat seat = system_hvac_HvacSeat_HvacSeat_HVAC_BOTH) { return climate->hand({key, value, seat}, now); }
+    // How often the car was asked for `path` since its `from`th request.
+    size_t asked(std::string_view path, size_t from = 0) const {
+        const auto all = car->log();
+        return size_t(std::count_if(all.begin() + std::ptrdiff_t(std::min(from, all.size())), all.end(), [&](const auto& one) { return one.first == path; }));
+    }
 };
+
+static const std::string Compressor = "Vehicle.Cabin.HVAC.IsAirConditioningActive";
 
 #define PHASE(x) system_hvac_HvacPhase_HvacPhase_HVAC_##x
 #define REACH(x) system_hvac_HvacReach_HvacReach_HVAC_##x
@@ -162,11 +169,13 @@ static void ninaAll() {
     CHECK(c.turn(Switch::Sync, "cabin", true, b.now) == Answer::Ok && cabin().sync_phase == PHASE(ASKED) && cabin().sync[0]); b.pass(600);
     CHECK(cabin().sync_phase == PHASE(CONFIRMED) && b.zone("passenger").set_celsius[0] == b.zone("driver").set_celsius[0]);
     CHECK(c.turn(Switch::Sync, "cabin", false, b.now) == Answer::Ok && cabin().sync_phase == PHASE(CONFIRMED) && !cabin().sync[0]);    // nothing moves
+    auto from = sent();
     CHECK(c.turn(Switch::MaxDefrost, "cabin", true, b.now) == Answer::Ok && cabin().max_defrost_phase == PHASE(ASKED)); b.pass(600);
     CHECK(cabin().max_defrost_phase == PHASE(CONFIRMED) && cabin().max_defrost[0] && b.zone("driver").air_flow == FLOW(TO_WINDSCREEN) && b.zone("driver").fan_percent[0] == 100);
     CHECK(c.turn(Switch::Recirculation, "cabin", true, b.now) == Answer::Refused && c.panel().notice == NOTICE(WOULD_FOG));
     CHECK(c.turn(Switch::MaxDefrost, "cabin", false, b.now) == Answer::Ok); b.pass(600);
     CHECK(cabin().max_defrost_phase == PHASE(CONFIRMED) && !cabin().max_defrost[0] && b.zone("driver").fan_percent[0] == 43);
+    CHECK(b.asked(Compressor, from) == 0 && b.asked(Row1 + "Driver.FanSpeed", from) == 2 && b.asked("Vehicle.Cabin.HVAC.IsFrontDefrosterActive", from) == 2);
     CHECK(c.turn(Switch::Automatic, "cabin", true, b.now) == Answer::Ok && cabin().automatic[0]); b.pass(600);
     CHECK(cabin().automatic_phase == PHASE(CONFIRMED) && c.panel().automatic);
     before = sent();
@@ -211,9 +220,20 @@ static void screen() {
     CHECK(c.panel().fan_steps == 7 && c.panel().lowest == 16 && c.panel().driver.fan == 3 && c.panel().driver.blows && c.panel().mode == system_hvac_HvacMode_HvacMode_HVAC_NO_MODE);
     CHECK(b.key(KEY(TEMPERATURE), 24.5f, system_hvac_HvacSeat_HvacSeat_HVAC_PASSENGER) == Answer::Ok && c.panel().passenger.celsius == 24.5f && c.panel().driver.celsius == 22);
     CHECK(c.panel().passenger.celsius_is == system_hvac_HvacShown_HvacShown_HVAC_ON_ITS_WAY); b.pass(600); CHECK(c.panel().passenger.celsius_is == system_hvac_HvacShown_HvacShown_HVAC_REPORTED);
+    auto from = b.car->log().size();
     CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(c.panel().mode == system_hvac_HvacMode_HvacMode_HVAC_MAX_DEFROST && c.panel().driver.air == 4 && c.panel().driver.fan == 7);
+    CHECK(c.panel().notice == NOTICE(NO_NOTICE) && !c.panel().cooling);        // complete without the compressor
     CHECK(b.key(KEY(RECIRCULATION)) == Answer::Refused && c.panel().notice == NOTICE(WOULD_FOG));
     CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(c.panel().driver.air == 1 && c.panel().driver.fan == 3);
+    CHECK(b.asked(Compressor, from) == 0 && b.asked("Vehicle.Cabin.HVAC.IsFrontDefrosterActive", from) == 2);
+    // the compressor on before: maximum defrost leaves it so, on and off, and its key still works inside the mode
+    CHECK(b.key(KEY(COOLING)) == Answer::Ok); b.pass(600); CHECK(c.panel().cooling);
+    from = b.car->log().size();
+    CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(c.panel().cooling && c.panel().mode == system_hvac_HvacMode_HvacMode_HVAC_MAX_DEFROST);
+    CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(c.panel().cooling && b.asked(Compressor, from) == 0);
+    CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok && b.key(KEY(COOLING)) == Answer::Ok); b.pass(600);
+    CHECK(!c.panel().cooling && c.panel().mode == system_hvac_HvacMode_HvacMode_HVAC_MAX_DEFROST && b.asked(Compressor, from) == 1);
+    CHECK(b.key(KEY(MAX_DEFROST)) == Answer::Ok); b.pass(600); CHECK(!c.panel().cooling && b.asked(Compressor, from) == 1);
     CHECK(b.key(KEY(AIR_TOGGLE), 1, system_hvac_HvacSeat_HvacSeat_HVAC_DRIVER) == Answer::Refused && c.panel().notice == NOTICE(LAST_DIRECTION));
     CHECK(b.key(KEY(AUTO)) == Answer::Ok && c.panel().automatic);
     for (const auto& [key, value] : std::initializer_list<std::pair<system_hvac_HvacKey, float>>{{KEY(NONE), 0}, {system_hvac_HvacKey(99), 0}, {KEY(AIR), 0}, {KEY(AIR), 8}, {KEY(FAN), 8}, {KEY(FAN), -1}, {KEY(TEMPERATURE), NAN}, {KEY(FAN_BY), INFINITY}})

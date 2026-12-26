@@ -32,7 +32,7 @@ Values Session::asked() const {
 bool Session::holds(int s) const {
     const uint8_t function = isFan(s) ? FanF : isAir(s) ? AirF : s == Compressor ? CoolingF : s == Intake ? IntakeF : 0;
     if (state_.mode == Mode::MaxCooling && s != FrontHeater && s != RearHeater) return true;
-    if (state_.mode == Mode::MaxDefrost && !isTemperature(s) && s != RearHeater) return true;
+    if (state_.mode == Mode::MaxDefrost && !isTemperature(s) && s != RearHeater && s != Compressor) return true;
     if (!state_.power && (isFan(s) || s == Compressor)) return true;
     if (state_.sync && (s == PassengerTemperature || s == PassengerFan || s == PassengerAir)) return true;
     return state_.automatic & function;
