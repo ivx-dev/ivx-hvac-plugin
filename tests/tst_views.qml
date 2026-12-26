@@ -51,7 +51,7 @@ Item {
             for (const [name, view, from, to] of [["simple", simple, 439, 860], ["full", full, 860, 1280]])
                 for (const height of [326, 400]) rows.push({tag: name + " " + height, view: view, from: from, to: to, height: height})
             // with the signs of the shell over it
-            rows.push({tag: "panel", view: panel, from: 439, to: 894, height: 326}, {tag: "pane", view: pane, from: 439, to: 1280, height: 400})
+            rows.push({tag: "panel", view: panel, from: 439, to: 894, height: 326}, {tag: "panel 338", view: panel, from: 439, to: 1280, height: 338}, {tag: "pane", view: pane, from: 439, to: 1280, height: 400})
             return rows
         }
         function test_layout(data) {
@@ -92,6 +92,23 @@ Item {
                 compare(view.full, full)
                 verify(is(full ? FullView : SimpleView) && !is(full ? SimpleView : FullView), width)
             }
+        }
+        // opened as the full view, the shell gives it 338 of the height and any of its four widths; it reads there which view that is
+        function test_says_which_view_data() { return [{tag: "Climate", of: panel}, {tag: "Cabin", of: seatPanel}] }
+        function test_says_which_view(data) {
+            const view = createTemporaryObject(data.of, root, {height: 338})
+            for (const [width, is] of [[455, "simple"], [640, "simple"], [910, "full"], [1280, "full"], [455, "simple"]]) { view.width = width; compare(view.view, is, width) }
+            view.destroy(); wait(0)
+        }
+        // the shell takes or gives room under a finger, for a call: what it held stays as it was last, and nothing more is set
+        function test_a_finger_while_the_room_changes() {
+            const view = createTemporaryObject(panel, root, {width: 455, height: 338}); waitForRendering(view)
+            const track = all(view, i => i instanceof Track)[0], at = track.mapToItem(view, track.width * 0.3, track.height / 2)
+            mousePress(view, at.x, at.y); mouseMove(view, at.x + 40, at.y)
+            const held = Presenter.left.temperature
+            verify(held !== 22); view.width = 910; compare(view.view, "full"); wait(100)
+            mouseMove(view, at.x + 120, at.y); mouseRelease(view, at.x + 120, at.y); wait(100)
+            compare(Presenter.left.temperature, held); compare(Presenter.right.temperature, held)
         }
         // the glass stands where the car says; what it does not say is not drawn as closed
         function test_scene_follows_the_car() {
@@ -304,7 +321,7 @@ Item {
         }
         function test_cabin_layout_data() {
             const rows = []
-            for (const page of ["seats", "doors", "charging"]) rows.push({tag: "panel " + page, view: seatPanel, to: 1100, height: 326, page: page}, {tag: "pane " + page, view: seatPane, to: 1280, height: 400, page: page})
+            for (const page of ["seats", "doors", "charging"]) rows.push({tag: "panel " + page, view: seatPanel, to: 1100, height: 326, page: page}, {tag: "panel 338 " + page, view: seatPanel, to: 1280, height: 338, page: page}, {tag: "pane " + page, view: seatPane, to: 1280, height: 400, page: page})
             return rows
         }
         function test_cabin_layout(data) {

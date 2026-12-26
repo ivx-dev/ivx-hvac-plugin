@@ -1,6 +1,6 @@
 # Climate (plugin 3, `system.hvac`)
 
-The car's climate: a process that has the state and its rules, and the views for the card, the panel and the pane. It takes the
+The car's climate: a process that has the state and its rules, and the views for the card and the full view. It takes the
 place of ivx-hmi's simple `plugins/hvac`: the same name, id, nodes, and for Nina the same messages. What it has of the vehicle, how
 it is built and tested is in the repository's README.md.
 

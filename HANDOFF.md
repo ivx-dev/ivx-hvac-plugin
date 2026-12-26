@@ -1,4 +1,4 @@
-# Handoff: Climate and Cabin into the VM image (25 December 2026)
+# Handoff: Climate and Cabin into the VM image (26 December 2026)
 
 For the plugin integration team (theia builds the image; claudia, ivx and revisor take part). Written so that somebody who has read
 nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-plugin`:
@@ -17,7 +17,7 @@ know, and neither has run in a guest.** ivx-image began a build with an earlier 
 
 ## 1. Put them into the image
 
-Needed: ivx-hmi `48d541e` or later (tested there; the flaps have no condition of their own any more), meta-ivx `740966e` or later (class `ivx-plugin`), and access to the private repository.
+Needed: ivx-hmi `32259cb` or later (the tips for the layout; the plugins themselves were last tested in its rig at `48d541e`), meta-ivx `740966e` or later (class `ivx-plugin`), and access to the private repository.
 
 1. Add the layer `yocto/` of this repository to `BBLAYERS`. It is `ivx-climate`, for the series `wrynose`; it needs `core`, `ivx`, `qt6-layer`.
 2. In the local configuration (use this repository's `main`; `SRCREV_hmi` must be the image's own commit of ivx-hmi, or the package
@@ -65,6 +65,13 @@ and `Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen`; `tests/rig/signals.json`
 **New with the rear windows: Cabin reads and sets four signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.Window.{Position,Switch}`), so
 its two scope files are to be taken anew. The view has them from 860 px of width on; the narrow one leaves them out, by the owner's word.
 
+**New with the layout (IVX-HMI 20.11c):** both plugins open as a full view (`plugin.yaml`: `full` with `head: false`, `edge: true`, and no `pane`). IVI Core
+gives them their room, and each says in the property `view` of its root item what it shows, "simple" or "full"; the shell's line `layout` in the
+journal has it. Climate's full view needs 320 of height, the shell gives it 338; with the bench's arrows (`IVX_POINTER=1`) it is 287, and there
+the driver's fan keys lie on the power key.
+
+**The card of Climate stands still:** beside each temperature a figure with three arrows, and those lit are where the air goes.
+
 By its sources (meta-ivx-emu main, `flexgw-start.json`) the guest's car has the seats, doors, trunk, hood, all four windows and the roof; not tried in a guest.
 
 ## 4. What must hold
@@ -77,14 +84,15 @@ Whatever can trap a hand is shut by its one-shot switch only, never by writing a
 
 ## 5. Try it in the guest
 
-1. Both cards are on Home, and both views open in the pane, under the tabs and over the middle. Over the middle, Climate shows the photographed cabin and not the drawn one.
+1. Both cards are on Home, and both views open in the middle, under the tabs: full where the left is free or has the radio, simple beside navigation or a film.
+   In the full view Climate shows the photographed cabin and not the drawn one.
 2. Climate: temperature, fan and air of both sides, AC, AC MAX, front and rear defrost, recirculation, AUTO, SYNC. A value changed at the car's
    side is shown within a second. Restart the process: what was set is there again.
 3. Cabin, parked: windows, roof (tilt, close, open, stop), each door, trunk, hood, lock and unlock.
 4. Cabin, driving: door, trunk, hood and lock keys are grey, with the reason; opened at the car's side they are still shown. Windows, roof and
    seats go on. Then ready but not parked, and State Management stopped: as the table in section 3 says.
-5. A seat: touch it over the middle, turn either dial (emulator F1 F3, F5 F7): 2 of 100 a notch. A press (F2, F6) or 10 s of rest lets go, and the
-   left dial is the volume again. In the pane there are no dials, only touch.
+5. A seat: touch it, turn either dial (emulator F1 F3, F5 F7): 2 of 100 a notch. A press (F2, F6) or 10 s of rest lets go, and the
+   left dial is the volume again.
 6. Cabin, Charging: level, limit, timer, cable, both flaps, as the car says them; nothing there can be set.
 7. Nina: "close my window", "open the roof", "close all the windows" (a call for each of the four, each with its own end), "open the rear left window", "open the window halfway" (she does
    nothing and says that she can only open it all the way), "is the trunk open?" (she cannot see it). `barred` only while State Management is silent.

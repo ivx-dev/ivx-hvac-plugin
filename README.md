@@ -26,12 +26,12 @@ The plugin's place on the car's screen (1280 by 400; tabs 62 high, Nina 370 wide
 
 | | Beside Nina | Nina small | |
 |---|---|---|---|
-| the pane at the left, its container | 455 by 400 | 640 by 400 | expanded: simple |
-| the pane over the middle | 910 by 400 | 1280 by 400 | expanded: full |
-| a card opened under the tabs | 894 by 326, beside the pane 439 by 326 | | expanded: full, simple |
+| opened, the left window is free | 910 by 338 | 1280 by 338 | expanded: full |
+| opened, navigation or a film on the left | 455 by 338 | 640 by 338 | expanded: simple |
 | a card on Home | 215 to 894 wide, 56 high | | collapsed |
 
-Over the middle the shell has a sign in each upper corner: 100 by 60 stay free. In the host the window's side is drawn, or a
+Both plugins open as a full view (`plugin.yaml`: `full`, no `pane`); IVI Core decides how much room there is, and may change it while
+the view is open. The root item says in `view` which one it shows, "simple" or "full". `Pane` is not opened by the shell now. In the host the window's side is drawn, or a
 size chosen.
 
 The shell gives the car's two dials to an expanded view that asks for them. Cabin does when a finger touches a seat, until a press
