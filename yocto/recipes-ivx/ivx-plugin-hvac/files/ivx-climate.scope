@@ -1,5 +1,5 @@
 # What Climate reads, made by tests/scopes.cpp of its signals.
-group:theia
+group:ivx-hvac
 read:Vehicle.Body.Lights.Beam.High.IsOn
 read:Vehicle.Body.Lights.Beam.Low.IsOn
 read:Vehicle.Body.Lights.DirectionIndicator.Left.IsSignaling

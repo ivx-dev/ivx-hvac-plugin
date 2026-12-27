@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
     const auto one = [&](const std::string& file, const std::string& says, const char* right, const std::vector<vehicle::Row>& rows, bool set) {
         std::set<std::string> paths;
         for (const auto& row : rows) if (!set || row.settable) paths.insert(std::string(row.path));
-        std::string text = "# " + says + "\ngroup:theia\n";
+        std::string text = "# " + says + "\ngroup:ivx-" + (file.find("-hvac/") != std::string::npos ? "hvac" : "cabin-management") + "\n";    // the plugin's own user reads its key
         for (const auto& path : paths) text += std::string(right) + ":" + path + "\n";
         is(argv[1] + file, text);
     };

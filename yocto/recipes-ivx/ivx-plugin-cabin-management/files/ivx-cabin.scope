@@ -1,5 +1,5 @@
 # What Cabin reads, made by tests/scopes.cpp of its signals.
-group:theia
+group:ivx-cabin-management
 read:Vehicle.Body.Hood.IsOpen
 read:Vehicle.Body.Hood.Switch
 read:Vehicle.Body.Lights.Beam.High.IsOn

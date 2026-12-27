@@ -1,5 +1,5 @@
 # What Cabin may ask for, made by tests/scopes.cpp of its signals.
-group:theia
+group:ivx-cabin-management
 actuate:Vehicle.Body.Hood.IsOpen
 actuate:Vehicle.Body.Hood.Switch
 actuate:Vehicle.Body.Trunk.Rear.IsLocked

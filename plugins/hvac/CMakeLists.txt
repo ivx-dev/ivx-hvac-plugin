@@ -27,7 +27,8 @@ ivx_plugin(hvac PACKAGE hvac NODE Hvac QML Hvac.View IMPORTS ivx_plugin
            SOURCES ${core} shared/kuksa.cpp INCLUDES core shared ENV ${IVX_HVAC_VEHICLE})
 target_link_libraries(hvac PRIVATE vehicle_link)
 target_include_directories(HvacView PRIVATE shared)
-qt_add_resources(HvacView hvac_more PREFIX /qt/qml/Hvac/View BASE qml FILES qml/Icons.js qml/air.vert.qsb qml/air.frag.qsb)    # ivx_plugin takes the QML alone
+ivx_plugin_version(version ${CMAKE_CURRENT_SOURCE_DIR}/plugin.yaml)
+qt_add_resources(HvacView hvac_more PREFIX /qt/qml/Hvac/View/${version} BASE qml FILES qml/Icons.js qml/air.vert.qsb qml/air.frag.qsb)    # ivx_plugin takes the QML alone
 # Climate's state as Nina reads it, one line of JSON, for a check in a guest (now/hvac_now.cc).
 add_executable(ivx-hvac-now now/hvac_now.cc)
 target_include_directories(ivx-hvac-now PRIVATE apps/HvacPlugin)
