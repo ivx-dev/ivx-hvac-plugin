@@ -24,4 +24,22 @@ QtObject {
     function request(part, seat = 0) { return now.requests?.[`${seat}.${part}`] ?? still }
     function move(part, to, seat = 0) { if (here) model.call("move", {part: part, seat: seat, to: to}) }
     function stop(part, seat = 0) { if (here) model.call("move", {part: part, seat: seat, stop: true}) }
+    // What begins to move, by a finger or by Nina's word, is shown: the full page asks for its node of the menu (model.askView,
+    // IVX-HMI-BAR), and the shell moves page and menu together. A door, the hood, the trunk or the locks: doors; a seat: its
+    // own. A window or the roof is under every page. Only where `follows` (the panel and the pane, not the card).
+    property bool follows: false
+    property var phases: ({})
+    onNowChanged: {
+        const now = root.now.requests ?? {}, was = phases
+        phases = Object.fromEntries(Object.entries(now).map(([key, r]) => [key, r.phase]))
+        if (!follows || !model?.askView || model.view === undefined) return
+        for (const key in now)
+            if (now[key].phase === Cabin.Moving && was[key] !== Cabin.Moving) show(key)
+    }
+    function show(key) {
+        const [seat, part] = key.split(".").map(Number)
+        const node = part === Cabin.Slide ? (seat === 2 ? "seats/passenger" : "seats/driver")
+                   : part >= Cabin.FrontLeftDoor && part <= Cabin.Locks ? "doors" : ""
+        if (node && String(model.view).split("/")[0] !== node.split("/")[0]) model.askView(node)
+    }
 }

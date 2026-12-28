@@ -12,4 +12,10 @@ view:
   qml: CabinManagement.View
   icon: app
   order: 36
+  menu:                    # the top bar's menu (ivx-docs IVX-HMI-BAR): the page shows the node it is told (model.view)
+    card: false
+    items:
+      - {id: seats, name: Seats, icon: seats, items: [{id: driver, name: Driver}, {id: passenger, name: Passenger}]}
+      - {id: doors, name: Doors, icon: doors}
+      - {id: charging, name: Charging, icon: charging}
   presentations: [{id: full, kind: full, head: false, edge: true}, {id: card, kind: card, compact: true}]

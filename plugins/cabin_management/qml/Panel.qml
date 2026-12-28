@@ -13,7 +13,7 @@ Item {
     readonly property bool dials: seats.dials
     function dial(which: string, by: int) { seats.dial(by) }
     implicitHeight: 326
-    Cabin { id: now; model: panel.model }
-    SeatView { id: seats; anchors.fill: parent; driver: now.driver; passenger: now.passenger; driverRight: now.car.driverRight; standIn: now.standIn; cabin: now }
+    Cabin { id: now; model: panel.model; follows: true }
+    SeatView { id: seats; anchors.fill: parent; driver: now.driver; passenger: now.passenger; driverRight: now.car.driverRight; standIn: now.standIn; cabin: now; menu: panel.model.view !== undefined; told: panel.model.view ?? "" }
     Sign { visible: panel.closable; anchors { right: parent.right; top: parent.top; margins: 1 } kind: "close"; onPressed: panel.close() }
 }

@@ -13,6 +13,19 @@ Item {
     property Cabin cabin: null      // whose windows and roof; none: the seats alone
     readonly property real strip: cabin ? 56 : 0
     property string page: "seats"   // or doors, or charging
+    // With the top bar's menu (IVX-HMI-BAR) the shell says the page, a node of the menu (model.view): seats, seats/driver,
+    // seats/passenger, doors, charging; its own keys are then not drawn. Without one (its own host) its keys choose.
+    property bool menu: false
+    property string told: ""
+    onToldChanged: follow()
+    onMenuChanged: follow()
+    Component.onCompleted: follow()
+    function follow() {
+        if (!menu || !told) return
+        const top = told.split("/")[0]
+        page = top === "doors" || top === "charging" ? top : "seats"
+        if (top === "seats" && told !== "seats") passengerLast = told === "seats/passenger"
+    }
     readonly property bool seats: page === "seats"
     readonly property bool doors: page === "doors"
     property bool footed: false     // signs are over the two lower corners
@@ -164,7 +177,7 @@ Item {
     }
     Row { // the pages; where there is one seat only, each has its own
         id: pages
-        visible: root.cabin
+        visible: root.cabin && !root.menu
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 5 }
         spacing: 4
         Repeater {

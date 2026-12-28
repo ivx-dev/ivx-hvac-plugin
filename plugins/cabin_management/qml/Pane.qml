@@ -9,8 +9,8 @@ Item {
     property alias page: view.page
     signal close
     signal fold
-    Cabin { id: now; model: pane.model }
-    SeatView { id: view; anchors.fill: parent; driver: now.driver; passenger: now.passenger; driverRight: now.car.driverRight; standIn: now.standIn; cabin: now; footed: pane.closable || pane.foldable }
+    Cabin { id: now; model: pane.model; follows: true }
+    SeatView { id: view; anchors.fill: parent; driver: now.driver; passenger: now.passenger; driverRight: now.car.driverRight; standIn: now.standIn; cabin: now; menu: pane.model.view !== undefined; told: pane.model.view ?? ""; footed: pane.closable || pane.foldable }
     Sign { visible: pane.foldable; anchors { left: parent.left; bottom: parent.bottom; margins: 1 } kind: "fold"; onPressed: pane.fold() }
     Sign { visible: pane.closable; anchors { right: parent.right; bottom: parent.bottom; margins: 1 } kind: "close"; onPressed: pane.close() }
 }
