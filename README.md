@@ -58,7 +58,7 @@ Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics cont
 | `climate`, `cabin` | both services with the simulated car |
 | `kuksa` | the same through a real Databroker |
 | `scopes` | the rights in `yocto/` are those of the signals in the code, no more |
-| `nina`, `shaders` | ivx-hmi's messages for Nina begin ours unchanged; the committed shaders are those of `shaders/` |
+| `nina`, `shaders` | ivx-hmi's messages for Nina begin ours unchanged; Cabin's tools name each window and the roof as its service does; the committed shaders are those of `shaders/` |
 | `views` | a finger and the dials on every view; at every width nothing lies on anything |
 
 The catalogue has one word for where the air goes; the words for more than one (`MIDDLE_DOWN` and so on) are ours, and the
