@@ -6,7 +6,7 @@ Item {
     id: root
     signal opened
     property var scheme: null       // the System UI's colours on Home (Card.qml), or none: the plugin's own
-    readonly property color words: scheme ? scheme.text : "#c9b8aa"
+    readonly property color calm: scheme ? scheme.text : "#c9b8aa"     // its words when all is as usual
     readonly property color heed: scheme ? scheme.warn : "#ffd9a8"      // something stands open
     required property CarState car
     required property SeatState driver
@@ -58,7 +58,7 @@ Item {
         width: root.width - 2 * (root.width < 300 ? 60 : 86)
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         wrapMode: Text.WordWrap; maximumLineCount: 2
-        text: root.words; color: root.open.length ? root.heed : root.words
+        text: root.words; color: root.open.length ? root.heed : root.calm
         font { family: "Roboto Flex"; pixelSize: root.width < 300 ? 14 : 16; weight: Font.Medium }
     }
     MouseArea { anchors.fill: parent; onClicked: root.opened() }
