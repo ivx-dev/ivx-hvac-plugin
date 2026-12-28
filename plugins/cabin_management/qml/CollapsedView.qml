@@ -5,6 +5,9 @@ import QtQuick
 Item {
     id: root
     signal opened
+    property var scheme: null       // the System UI's colours on Home (Card.qml), or none: the plugin's own
+    readonly property color words: scheme ? scheme.text : "#c9b8aa"
+    readonly property color heed: scheme ? scheme.warn : "#ffd9a8"      // something stands open
     required property CarState car
     required property SeatState driver
     required property SeatState passenger
@@ -55,7 +58,7 @@ Item {
         width: root.width - 2 * (root.width < 300 ? 60 : 86)
         horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         wrapMode: Text.WordWrap; maximumLineCount: 2
-        text: root.words; color: root.open.length ? "#ffd9a8" : "#c9b8aa"
+        text: root.words; color: root.open.length ? root.heed : root.words
         font { family: "Roboto Flex"; pixelSize: root.width < 300 ? 14 : 16; weight: Font.Medium }
     }
     MouseArea { anchors.fill: parent; onClicked: root.opened() }
