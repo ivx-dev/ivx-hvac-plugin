@@ -1,5 +1,5 @@
-// Cabin with Nina, all real but her language model and the car (scripts/with-nina cabin_management): she opens and closes the windows and
-// the roof, and what became of it is what the car reports. The file $TEST_TMPDIR/stand has "STAND_TEST SM VEHICLE-STANDIN"
+// Cabin with Nina, all real but her language model and the car (scripts/with-nina cabin_management): she opens and closes a window,
+// the roof and the trunk, and what became of it is what the car reports. The file $TEST_TMPDIR/stand has "STAND_TEST SM VEHICLE-STANDIN"
 // (//vehicle:stand_test, with State Management itself; scripts/cabin-with-nina writes it): without it nobody says that the car is parked,
 // so nothing can be opened, and that half is not run.
 #include "Rig.h"
@@ -16,9 +16,11 @@ int main(int argc, char** argv) {
     const QByteArray left = "Vehicle.Cabin.Door.Row1.DriverSide.Window.", right = "Vehicle.Cabin.Door.Row1.PassengerSide.Window.", roof = "Vehicle.Cabin.Sunroof.";
     const QByteArray rearLeft = "Vehicle.Cabin.Door.Row2.DriverSide.Window.", rearRight = "Vehicle.Cabin.Door.Row2.PassengerSide.Window.";
     std::map<QByteArray, int> at{{left, 60}, {right, 0}, {roof, 0}, {rearLeft, 0}, {rearRight, 30}};
-    QByteArray more;
+    const QByteArray trunk = "Vehicle.Body.Trunk.Rear.";
+    bool open = false, locked = false;      // the trunk
     const auto car = [&] {
-        QByteArray lines = more;
+        QByteArray lines = "takes " + trunk + "IsOpen\ntakes " + trunk + "Switch\n";
+        lines += "signal " + trunk + "IsOpen is " + (open ? "true" : "false") + "\nsignal " + trunk + "IsLocked is " + (locked ? "true" : "false") + "\n";
         for (const auto& [path, place] : at) {
             lines += "takes " + path + "Switch\n";
             if (path != roof) lines += "takes " + path + "Position\n";
@@ -40,6 +42,13 @@ int main(int argc, char** argv) {
             }
         };
     };
+    const auto reaches = [&](const QByteArray& asked, bool to) {        // the trunk: it is asked for, and done
+        return [&, asked, to, before = carried().size()] {
+            if (!Rig::wait([&] { return carried().mid(std::max<qsizetype>(0, before - 1)).contains(trunk + asked); }, 8000)) return void(qCritical() << "the car was not asked for" << trunk + asked << carried());
+            open = to;
+            car();
+        };
+    };
     CHECK(car() && rig.start() && rig.show(cabin, "full") && rig.attached(1));
     const auto now = [&](const char* line) { return rig.read(line, "cabin_now"); };
     const auto shown = [&](const char* part) -> QJsonValue { return rig.core->see("cabin-management")["state"].toObject()["car"].toObject().value(QLatin1String(part)); };
@@ -48,7 +57,8 @@ int main(int argc, char** argv) {
     const auto all = now("are the windows closed");
     CHECK(all.contains("rear left window") && all.contains("rear right window") && all.contains("\"open_percent\":[30]"));
     CHECK(all.contains("driver's window") && all.contains("passenger's window") && all.contains("\"roof\"") && all.contains("\"open_percent\":[60]") && all.contains("\"stand_in\":true"));
-    std::puts("PASS CN-01 she reads how the windows and the roof stand");
+    CHECK(all.contains("\"trunk\"") && all.contains("\"hood\"") && all.contains("driver's door") && all.contains("\"locked\":[false]"));
+    std::puts("PASS CN-01 she reads how the windows, the roof, the doors, the trunk and the hood stand");
 
     auto [good, said] = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "confirmed", "request", moves(left, "Switch ONE_SHOT_CLOSE", 0));
     CHECK(good && shown("leftWindow") == 0);
@@ -65,7 +75,9 @@ int main(int argc, char** argv) {
     std::tie(good, said) = rig.ask("open my window", "cabin_open", R"({"opening":"driver's window"})", "refused");
     CHECK(good && said.contains("I can't tell whether the car is parked, so I left it as it is."));
     std::tie(good, said) = rig.ask("open the trunk", "cabin_open", R"({"opening":"trunk"})", "refused");
-    CHECK(good && carried().size() == asked);
+    CHECK(good && said.contains("I can't tell whether the car is parked, so I left it as it is."));
+    std::tie(good, said) = rig.ask("open the door", "cabin_open", R"({"opening":"door"})", "refused");
+    CHECK(good && said.contains("driver's door") && carried().size() == asked);
     CHECK(rig.noTool("unlock the doors", "cabin_unlock", "{}"));
     std::puts("PASS CN-03 closed already, the car's state not known, no such thing, no such tool: said so, and nothing reaches the car");
 
@@ -100,5 +112,18 @@ int main(int argc, char** argv) {
     std::tie(good, said) = rig.ask("close the roof", "cabin_close", R"({"opening":"roof"})", "confirmed", "request", moves(roof, "Switch ONE_SHOT_CLOSE", 0));
     CHECK(good && shown("sunroof") == 0 && shown("rightWindow") == 100);
     std::puts("PASS CN-06 parked, by State Management itself: the roof and a window open and close, and nothing else moves");
+
+    const auto trunkIs = [&](const char* what, bool is) { return Rig::wait([&] { return rig.core->see("cabin-management")["state"].toObject()["body"].toObject()[QLatin1String(what)] == is; }); };
+    std::tie(good, said) = rig.ask("open the trunk", "cabin_open", R"({"opening":"trunk"})", "confirmed", "request", reaches("IsOpen true", true));
+    CHECK(good && trunkIs("trunk", true));
+    std::tie(good, said) = rig.ask("close the trunk", "cabin_close", R"({"opening":"trunk"})", "confirmed", "request", reaches("Switch ONE_SHOT_CLOSE", false));
+    CHECK(good && trunkIs("trunk", false) && !carried().contains(trunk + "IsOpen false"));
+    locked = true;
+    CHECK(car() && trunkIs("trunkLocked", true));
+    CHECK(Rig::wait([&] { return carried().contains(trunk + "Switch INACTIVE"); }));
+    const auto before = carried().size();
+    std::tie(good, said) = rig.ask("open the trunk", "cabin_open", R"({"opening":"trunk"})", "refused");
+    CHECK(good && said.contains("It is locked, so I left it.") && carried().size() == before);
+    std::puts("PASS CN-07 parked: the trunk opens, and closes by the one-shot switch only; locked, it stays, and she says so");
     return 0;
 }

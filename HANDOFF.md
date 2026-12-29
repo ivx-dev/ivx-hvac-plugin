@@ -11,7 +11,7 @@ nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-p
 | right to set | `ivx-hvac-system-set` (10 signals) | `ivx-cabin-management-system-set` (28 signals) |
 | reads | 28 signals | 74 signals |
 | takes the place of | `ivx-plugin-hvac` of ivx-hmi | nothing |
-| for Nina | ivx-hmi's messages and operations for `hvac`, unchanged, and after them all that the screen sets: air flow, recirculation, both defrosters, power, automatic, sync, maximum defrost. Her tools for these are not in ivx-hmi's `nina/` yet | `cabin_now`, `cabin_open`, `cabin_close`: the windows and the roof, all the way, and nothing else |
+| for Nina | ivx-hmi's messages and operations for `hvac`, unchanged, and after them all that the screen sets: air flow, recirculation, both defrosters, power, automatic, sync, maximum defrost. Her tools for these are not in ivx-hmi's `nina/` yet | `cabin_now`, `cabin_open`, `cabin_close`: the windows, the roof, and since 0.4.0 the doors, the trunk and the hood, all the way. The locks she only reads |
 
 **State:** the code is on `main`, tested on the build machine and in ivx-hmi's rig. **Bitbake has built neither with this commit as far as I
 know, and neither has run in a guest.** ivx-image began a build with an earlier commit and had "nothing against them" at ivx-hmi 9309b65.
@@ -97,7 +97,8 @@ Whatever can trap a hand is shut by its one-shot switch only, never by writing a
    left dial is the volume again.
 6. Cabin, Charging: level, limit, timer, cable, both flaps, as the car says them; nothing there can be set.
 7. Nina: "close my window", "open the roof", "close all the windows" (a call for each of the four, each with its own end), "open the rear left window", "open the window halfway" (she does
-   nothing and says that she can only open it all the way), "is the trunk open?" (she cannot see it). `barred` only while State Management is silent.
+   nothing and says that she can only open it all the way), "is the trunk open?". Parked: "open the door" (the driver's), "open the trunk", "close all the doors"; the page
+   Doors comes up by itself, with a Nina and an ivx-hmi that have `attention`. Then the trunk locked, driving, ready, and State Management silent: she says which it is and nothing moves.
 8. Nina with the new Climate, claudia's list on s-94d243f6: "fan to 40" is answered with 43, as the car has it (seven steps); a temperature
    goes in halves; the passenger's fan can be set now; the rear is refused.
 9. Memory: the image bounds each process at 64 MB, since neither asks for more. Measured in the rig, in tests of up to half a minute: at most
@@ -109,6 +110,8 @@ Tested at ivx-hmi `48d541e`: nine local tests (state machine, both services, a r
 view); in the rig with the real processes, IVI Core and Databroker the general test and one of our own for each plugin; the asking of the real State
 Management. With the real Nina (nina-car's main, her language model and the car played): the general checks for both plugins, `nina-check` for Cabin,
 and `scripts/cabin-with-nina`: with State Management itself she opens and closes the roof and a window, and says each refusal. The lint is clean for both.
+
+Since 0.4.0 (29 December 2026) `scripts/cabin-with-nina` has the trunk too, and has not been run with it.
 
 Not tested: the recipes and the CMake build, any guest, the board, a car. What Nina's own model makes of the words. Nina's deeds with this Climate: ivx-hmi's own test of
 them (`own/hvac_nina.cpp`) looks for a text of the old view and ends there. The shell's own dials (the

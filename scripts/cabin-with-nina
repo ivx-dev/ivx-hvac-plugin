@@ -1,5 +1,5 @@
 #!/bin/sh
-# Cabin with the real Nina and Theia's State Management (tests/rig/cabin_management_nina.cpp): she opens and closes the windows and the roof.
+# Cabin with the real Nina and Theia's State Management (tests/rig/cabin_management_nina.cpp): she opens and closes a window, the roof and the trunk.
 #   scripts/cabin-with-nina CHECKOUT      an ivx-hmi that has scripts/in-hmi behind it, and its scripts/with-nina cabin_management,
 #                                         which builds her programs (NINA_CACHE, else ~/.cache/ivx/nina)
 set -eu

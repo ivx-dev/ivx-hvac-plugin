@@ -3,7 +3,7 @@
 | | id | What |
 |---|---|---|
 | [`plugins/hvac`](plugins/hvac/README.md) | 3, `system.hvac` | Climate. It takes the place of ivx-hmi's simple one: same name, nodes, and messages for Nina, and for her besides all that the screen sets |
-| [`plugins/cabin_management`](plugins/cabin_management/README.md) | 25, `system.cabin_management` | Cabin: how the seats stand and what is open; windows, roof, doors, trunk, hood and locks to be moved, a seat back and forward; how it charges. Nina opens and closes the windows and the roof |
+| [`plugins/cabin_management`](plugins/cabin_management/README.md) | 25, `system.cabin_management` | Cabin: how the seats stand and what is open; windows, roof, doors, trunk, hood and locks to be moved, a seat back and forward; how it charges. Nina opens and closes the windows, the roof, the doors, the trunk and the hood |
 
 Each is a plugin as ivx-hmi's `plugins/README.md` has it: a process with the state, which talks to the KUKSA Databroker, and a view in
 IVI Core that shows that state and hands on what a finger asks.
@@ -17,7 +17,7 @@ IVI Core that shows that state and hands on what a finger asks.
 | `host/` | the application on the build machine: both views as they are, their services in the same process, and a simulated car (`sim.h`), also behind a real Databroker (`kuksa_car.*`) |
 | `tests/` | see below. `tests/rig` are the tests that run in ivx-hmi's rig |
 | `scripts/in-hmi` | puts both plugins into a checkout of ivx-hmi, uncommitted, to build and test them as the system does |
-| `scripts/cabin-with-nina` | there: Nina herself opens and closes the windows and the roof, with State Management and a played car |
+| `scripts/cabin-with-nina` | there: Nina herself opens and closes a window, the roof and the trunk, with State Management and a played car |
 | `scripts/generate` | after a change of a `package.art`: what is made of it, with ivx-hmi's generator |
 | `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`). Photograph and pieces are not in the repository: an image takes them of a folder on its build machine (`IVX_CLIMATE_CABIN` in the recipe), else Climate draws a plain cabin |
 | `tools/shaders` | makes `plugins/hvac/qml/air.*.qsb` |
@@ -58,7 +58,7 @@ Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics cont
 | `climate`, `cabin` | both services with the simulated car |
 | `kuksa` | the same through a real Databroker |
 | `scopes` | the rights in `yocto/` are those of the signals in the code, no more |
-| `nina`, `shaders` | ivx-hmi's messages for Nina begin ours unchanged; Cabin's tools name each window and the roof as its service does; the committed shaders are those of `shaders/` |
+| `nina`, `shaders` | ivx-hmi's messages for Nina begin ours unchanged; Cabin's tools name each thing she opens as its service does, and a door of them brings its page; the committed shaders are those of `shaders/` |
 | `views` | a finger and the dials on every view; at every width nothing lies on anything |
 
 The catalogue has one word for where the air goes; the words for more than one (`MIDDLE_DOWN` and so on) are ours, and the
