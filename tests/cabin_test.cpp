@@ -173,24 +173,24 @@ static void driving() {
     c.pass(3000); CHECK(opened() == 1 && !c.is().requests_count);
 }
 
-// What Nina may ask for: a window and the roof by name, all the way; each settled by what the car reports of it.
+// What Nina may ask for: a window, the roof, a door, the trunk and the hood by name, all the way; each settled by what the car reports of it.
 #define DEED(x) int(system_cabin_management_CabinDeed_CabinDeed_CABIN_DEED_##x)
 #define REACH(x) int(system_cabin_management_CabinReach_CabinReach_CABIN_##x)
 #define STANDS(x) int(system_cabin_management_CabinStands_CabinStands_CABIN_##x)
+static system_cabin_management_CabinOpening one(const Bench& b, const std::string& name) {
+    const auto all = b.cabin.openings();
+    for (size_t i = 0; i < all.openings_count; ++i) if (all.openings[i].name == name) return all.openings[i];
+    return {};
+}
+static int deed(const Bench& b, const std::string& name) { return int(one(b, name).deed); }
 static void nina() {
     const std::string left = Door + "Row1.DriverSide.Window.", driver = "driver's window", passenger = "passenger's window", roof = "roof";
-    const auto one = [](const Bench& b, const std::string& name) {
-        const auto all = b.cabin.openings();
-        for (size_t i = 0; i < all.openings_count; ++i) if (all.openings[i].name == name) return all.openings[i];
-        return system_cabin_management_CabinOpening{};
-    };
-    const auto deed = [&](const Bench& b, const std::string& name) { return int(one(b, name).deed); };
     {
         Bench b;
-        CHECK(b.cabin.openings().openings_count == 5 && b.cabin.openings().stand_in);
+        CHECK(b.cabin.openings().openings_count == 11 && b.cabin.openings().stand_in);
         auto w = one(b, driver);
         CHECK(int(w.stands) == STANDS(CLOSED) && int(w.open_reach) == REACH(FREE) && int(w.close_reach) == REACH(AT_END) && w.open_percent[0] == 0 && deed(b, driver) == DEED(NONE));
-        CHECK(b.cabin.open("trunk", b.now) == Answer::NoSuch && b.cabin.close("driver's door", b.now) == Answer::NoSuch && b.cabin.open("", b.now) == Answer::NoSuch);
+        CHECK(b.cabin.open("the door", b.now) == Answer::NoSuch && b.cabin.close("door", b.now) == Answer::NoSuch && b.cabin.open("", b.now) == Answer::NoSuch);
         b.stand(DRIVES);        // windows and the roof move while it drives
         CHECK(b.cabin.open(driver, b.now) == Answer::Ok && deed(b, driver) == DEED(ASKED) && b.cabin.open(roof, b.now) == Answer::Ok && deed(b, roof) == DEED(ASKED) && deed(b, passenger) == DEED(NONE));
         b.pass(1000); CHECK(deed(b, driver) == DEED(ASKED) && int(one(b, driver).stands) == STANDS(OPEN_PARTLY));
@@ -235,6 +235,69 @@ static void nina() {
     }
 }
 
+// Her doors, trunk and hood: only while the car is parked and what she asks for is not locked, and why it was not.
+static void ninasDoors() {
+    const std::string body = "Vehicle.Body.";
+    const struct { std::string name, path, lock; } all[] = {
+        {"driver's door", Door + "Row1.DriverSide.", Door + "Row1.DriverSide.IsLocked"}, {"passenger's door", Door + "Row1.PassengerSide.", Door + "Row1.PassengerSide.IsLocked"},
+        {"rear left door", Door + "Row2.DriverSide.", Door + "Row2.DriverSide.IsLocked"}, {"rear right door", Door + "Row2.PassengerSide.", Door + "Row2.PassengerSide.IsLocked"},
+        {"trunk", body + "Trunk.Rear.", body + "Trunk.Rear.IsLocked"}, {"hood", body + "Hood.", ""}};
+    for (const auto& d : all) {
+        const auto open = [&](Bench& b) { return b.cabin.open(d.name, b.now); };
+        const auto close = [&](Bench& b) { return b.cabin.close(d.name, b.now); };
+        {   // parked: this one and no other, and shut by the one-shot switch alone
+            Bench b;
+            auto is = one(b, d.name);
+            CHECK(int(is.stands) == STANDS(CLOSED) && !is.open_percent_count && int(is.open_reach) == REACH(FREE) && int(is.close_reach) == REACH(AT_END) && is.locked_count == !d.lock.empty() && !is.locked[0]);
+            CHECK(open(b) == Answer::Ok && deed(b, d.name) == DEED(ASKED)); b.pass(600); is = one(b, d.name);
+            CHECK(deed(b, d.name) == DEED(CONFIRMED) && int(is.stands) == STANDS(OPEN) && !is.open_percent_count && int(is.open_reach) == REACH(AT_END) && b.at(d.path + "IsOpen") == 1);
+            for (const auto& other : all) CHECK(other.name == d.name || (int(one(b, other.name).stands) == STANDS(CLOSED) && deed(b, other.name) == DEED(NONE)));
+            const auto before = b.car->log().size();
+            CHECK(close(b) == Answer::Ok && deed(b, d.name) == DEED(ASKED)); b.pass(1500);
+            CHECK(deed(b, d.name) == DEED(CONFIRMED) && int(one(b, d.name).stands) == STANDS(CLOSED) && b.at(d.path + "Switch") == 0);
+            for (size_t i = before; i < b.car->log().size(); ++i) CHECK(b.car->log()[i].first == d.path + "Switch");
+        }
+        for (const auto& [motion, why] : {std::pair{int(DRIVES), REACH(MOVES)}, {int(READY), REACH(NOT_PARKED)}, {int(NOT_KNOWN), REACH(BARRED)}}) {
+            for (const bool is : {false, true}) {       // neither opened nor shut, nothing reaches the car, and how it stands is still said
+                Bench b;
+                b.hand(d.path + "IsOpen", is); b.stand(motion); b.pass(100);
+                const auto before = b.car->log().size();
+                CHECK((is ? close(b) : open(b)) == Answer::Refused && deed(b, d.name) == DEED(REFUSED)); b.pass(300);
+                const auto now = one(b, d.name);
+                CHECK(int(is ? now.close_reach : now.open_reach) == why && int(now.stands) == (is ? STANDS(OPEN) : STANDS(CLOSED)) && b.car->log().size() == before);
+            }
+        }
+        if (!d.lock.empty()) {  // locked: not opened, and shut if it stands open; unlocked by a hand, it opens
+            Bench b;
+            b.hand(d.lock, 1); b.pass(100);
+            const auto before = b.car->log().size();
+            CHECK(one(b, d.name).locked[0] && int(one(b, d.name).open_reach) == REACH(LOCKED) && open(b) == Answer::Refused && deed(b, d.name) == DEED(REFUSED) && b.car->log().size() == before);
+            b.stand(DRIVES); CHECK(int(one(b, d.name).open_reach) == REACH(MOVES)); b.stand(PARKED);
+            b.hand(d.path + "IsOpen", 1); b.pass(100); CHECK(int(one(b, d.name).close_reach) == REACH(FREE) && close(b) == Answer::Ok); b.pass(1500); CHECK(deed(b, d.name) == DEED(CONFIRMED));
+            b.hand(d.lock, 0); b.pass(100); CHECK(open(b) == Answer::Ok); b.pass(600); CHECK(deed(b, d.name) == DEED(CONFIRMED));
+            b.car->unknown(d.lock, true); b.pass(100); CHECK(!one(b, d.name).locked_count);
+        }
+        {   // the car refuses, takes it and does nothing, or does not say how it stands
+            Bench b;
+            b.car->ways(Ways::Refuses); CHECK(open(b) == Answer::Ok); b.pass(300); CHECK(deed(b, d.name) == DEED(REFUSED)); b.pass(5000);
+            b.car->ways(Ways::Silent); CHECK(open(b) == Answer::Ok); b.pass(9000); CHECK(deed(b, d.name) == DEED(ASKED)); b.pass(2000);
+            CHECK(deed(b, d.name) == DEED(NOT_SEEN) && int(one(b, d.name).stands) == STANDS(CLOSED));
+            b.car->ways(Ways::Obeys); b.car->unknown(d.path + "IsOpen", true); b.pass(100);
+            CHECK(int(one(b, d.name).stands) == STANDS(STANDS_NOT_KNOWN) && int(one(b, d.name).open_reach) == REACH(REACH_NOT_KNOWN) && open(b) == Answer::Refused);
+        }
+    }
+    {   // a finger on the screen, while hers is on its way
+        Bench b;
+        CHECK(b.cabin.open("trunk", b.now) == Answer::Ok && b.move(PART(TRUNK), 0) == Answer::Ok && deed(b, "trunk") == DEED(OVERTAKEN));
+    }
+    {   // the driver at the right: a rear door is the car's left or right, a front one is whose it is
+        Bench b;
+        b.hand("Vehicle.Cabin.DriverPosition", 2); b.pass(100);
+        CHECK(b.cabin.open("rear left door", b.now) == Answer::Ok && b.cabin.open("driver's door", b.now) == Answer::Ok); b.pass(600);
+        CHECK(b.at(Door + "Row2.PassengerSide.IsOpen") == 1 && b.at(Door + "Row2.DriverSide.IsOpen") == 0 && b.at(Door + "Row1.DriverSide.IsOpen") == 1);
+    }
+}
+
 // Charging is read, and nobody can ask for it.
 static void charging() {
     Bench b;
@@ -272,6 +335,7 @@ int main() {
     driving();
     charging();
     nina();
+    ninasDoors();
     failing();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;

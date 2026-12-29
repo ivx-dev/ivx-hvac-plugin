@@ -109,8 +109,7 @@ struct Service::Impl {
         bool settling = false;              // the switch is let go; what is left of the way is opened when it stands
         int deed = DEED(NONE);              // Nina's last, and where it was to end
         float end = 0;
-        bool rear() const { return what->left == PART(REAR_LEFT_WINDOW); }
-        bool opening() const { return roof() || rear() || what->left == PART(LEFT_WINDOW); }
+        bool opening() const { return of == Of::Car && what->left != PART(LOCKS); }     // Nina's
         bool roof() const { return what->left == PART(ROOF); }
     };
     const std::vector<vehicle::Shown> all = rows();
@@ -191,15 +190,25 @@ struct Service::Impl {
     }
     // --- for Nina
     const char* called(const Way& w) const {
-        if (w.rear()) return part(w) == w.what->left ? "rear left window" : "rear right window";       // as on the screen
-        return w.roof() ? "roof" : w.side == Side::Driver ? "driver's window" : "passenger's window";
+        const bool left = part(w) == w.what->left, driver = w.side == Side::Driver;
+        switch (w.what->left) {
+            case PART(ROOF): return "roof";
+            case PART(TRUNK): return "trunk";
+            case PART(HOOD): return "hood";
+            case PART(REAR_LEFT_WINDOW): return left ? "rear left window" : "rear right window";       // as on the screen
+            case PART(REAR_LEFT_DOOR): return left ? "rear left door" : "rear right door";
+            case PART(FRONT_LEFT_DOOR): return driver ? "driver's door" : "passenger's door";
+            default: return driver ? "driver's window" : "passenger's window";
+        }
     }
     int reach(const Way& w, bool opens) const {
         const auto is = place(w.at);
         if (!link || !is) return REACH(REACH_NOT_KNOWN);
         if (std::abs(*is - (opens ? 100 : 0)) < 0.5f) return REACH(AT_END);
         if (!link->settable(w.roof() || !opens ? *w.by : w.at)) return REACH(FIXED);
-        return barred(w, opens) ? REACH(BARRED) : REACH(FREE);
+        if (barred(w, opens))
+            return motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES ? REACH(MOVES) : motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_READY ? REACH(NOT_PARKED) : REACH(BARRED);
+        return opens && locked(w) ? REACH(LOCKED) : REACH(FREE);
     }
     void settle() {     // what became of her deed, by where the car says it stands
         for (auto& w : ways) {
@@ -315,9 +324,10 @@ system_cabin_management_CabinOpenings Service::openings() const {
         std::string_view(s.called(w)).copy(one.name, sizeof one.name - 1);
         if (const auto is = s.place(w.at)) {
             const int percent = int(std::lround(*is));
-            one.stands = percent < 0 ? STANDS(TILTED) : percent == 0 ? STANDS(CLOSED) : percent >= 100 ? STANDS(OPEN_WHOLLY) : STANDS(OPEN_PARTLY);
-            if (percent >= 0) one.open_percent_count = 1, one.open_percent[0] = uint32_t(percent);
+            one.stands = s.two(w) ? (percent ? STANDS(OPEN) : STANDS(CLOSED)) : percent < 0 ? STANDS(TILTED) : percent == 0 ? STANDS(CLOSED) : percent >= 100 ? STANDS(OPEN_WHOLLY) : STANDS(OPEN_PARTLY);
+            if (percent >= 0 && !s.two(w)) one.open_percent_count = 1, one.open_percent[0] = uint32_t(percent);
         }
+        if (w.lock && s.report[*w.lock]) one.locked_count = 1, one.locked[0] = s.locked(w);
         one.open_reach = system_cabin_management_CabinReach(s.reach(w, true));
         one.close_reach = system_cabin_management_CabinReach(s.reach(w, false));
         one.deed = system_cabin_management_CabinDeed(w.deed);

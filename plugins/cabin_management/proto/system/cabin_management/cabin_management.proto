@@ -56,6 +56,7 @@ enum CabinStands {
     CabinStands_CABIN_OPEN_WHOLLY = 2;
     CabinStands_CABIN_OPEN_PARTLY = 3;
     CabinStands_CABIN_TILTED = 4;
+    CabinStands_CABIN_OPEN = 5;
 }
 
 enum CabinReach {
@@ -64,6 +65,9 @@ enum CabinReach {
     CabinReach_CABIN_AT_END = 2;
     CabinReach_CABIN_FIXED = 3;
     CabinReach_CABIN_BARRED = 4;
+    CabinReach_CABIN_MOVES = 5;
+    CabinReach_CABIN_NOT_PARKED = 6;
+    CabinReach_CABIN_LOCKED = 7;
 }
 
 enum CabinDeed {
@@ -183,6 +187,7 @@ message CabinOpening {
     CabinReach open_reach = 4;
     CabinReach close_reach = 5;
     CabinDeed deed = 6;
+    repeated bool locked = 7;
 }
 
 message CabinOpenings {

@@ -120,14 +120,24 @@ message CabinMove {
 }
 message CabinAnswer { PluginReason reason  CabinState state }
 
-// --- for Nina: the windows and the roof, to open and to close, all the way; the owner's word: these and nothing else
-enum CabinStands { CABIN_STANDS_NOT_KNOWN = 0  CABIN_CLOSED = 1  CABIN_OPEN_WHOLLY = 2  CABIN_OPEN_PARTLY = 3  CABIN_TILTED = 4 }
+// --- for Nina: the windows and the roof, the doors, trunk and hood, to open and to close, all the way. Their locks she only reads
+enum CabinStands {
+    CABIN_STANDS_NOT_KNOWN = 0
+    CABIN_CLOSED = 1
+    CABIN_OPEN_WHOLLY = 2
+    CABIN_OPEN_PARTLY = 3
+    CABIN_TILTED = 4
+    CABIN_OPEN = 5          // a door, the trunk or the hood: the car does not say how far
+}
 enum CabinReach {           // how a deed finds it
     CABIN_REACH_NOT_KNOWN = 0
     CABIN_FREE = 1
     CABIN_AT_END = 2        // it is so already
     CABIN_FIXED = 3         // the car lets nobody ask
-    CABIN_BARRED = 4        // not as the car is now
+    CABIN_BARRED = 4        // not now: nobody says whether the car is parked
+    CABIN_MOVES = 5         // not now: it drives
+    CABIN_NOT_PARKED = 6    // not now: it stands ready to drive
+    CABIN_LOCKED = 7        // not now: this door, or the trunk, is locked
 }
 enum CabinDeed {            // what became of the last one she asked for
     CABIN_DEED_NONE = 0
@@ -140,12 +150,13 @@ enum CabinDeed {            // what became of the last one she asked for
 message CabinOpening {
     string name [max_size:32]       // in the words a person has for it
     CabinStands stands
-    repeated uint32 open_percent [max_count:1]      // of a tilted roof, and where it is not known, none
+    repeated uint32 open_percent [max_count:1]      // of a window or the roof; tilted, and where it is not known, none
     CabinReach open_reach
     CabinReach close_reach
     CabinDeed deed
+    repeated bool locked [max_count:1]              // of a door and the trunk; where it is not known, none
 }
-message CabinOpenings { PluginStamp stamp  bool stand_in  repeated CabinOpening openings [max_count:8] }
+message CabinOpenings { PluginStamp stamp  bool stand_in  repeated CabinOpening openings [max_count:12] }
 message CabinOpeningsNow { }
 message CabinOpen { string opening [max_size:32] }
 message CabinClose { string opening [max_size:32] }
