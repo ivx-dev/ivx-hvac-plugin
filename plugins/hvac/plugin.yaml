@@ -1,6 +1,6 @@
 name: hvac
 id: 3                      # ivx manifests/addresses.yaml
-version: 0.3.2
+version: 0.3.3
 category: management/devices
 description: the climate, each front seat its own, with what the car reports of the cabin
 avatar: avatar.webp
@@ -15,4 +15,4 @@ view:
   qml: Hvac.View
   icon: thermometer
   order: 35
-  presentations: [{id: full, kind: full, head: false, edge: true}, {id: card, kind: card, compact: true}]
+  presentations: [{id: full, kind: full, head: false, edge: true}, {id: card, kind: card, compact: true}, {id: pane, kind: pane, folded: stays, reach: full, head: false, edge: true}]     # opens with all that is free; two fingers to the left: a third, at the left. No priority: it takes that place from nobody

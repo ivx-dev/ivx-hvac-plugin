@@ -36,7 +36,8 @@ Item {
         ["recline", qsTr("Backrest")], ["backSides", qsTr("Backrest sides")],
         ["lumbarHeight", qsTr("Lumbar height")], ["lumbar", qsTr("Lumbar depth")], ["headrest", qsTr("Headrest")]]
     property int chosen: 0          // whose seat has the dials: Cabin's number of it
-    readonly property bool dials: chosen > 0 && seats && visible && (cabin?.can(Cabin.Slide, chosen) ?? false)
+    property bool turns: true       // the shell gives the car's dials to what is in the middle, not to the left window
+    readonly property bool dials: turns && chosen > 0 && seats && visible && (cabin?.can(Cabin.Slide, chosen) ?? false)
     function choose(who) { chosen = who; dialsRest.restart() }
     function dial(by) {             // a notch, or 0: a press
         if (!dials || by === 0) { chosen = 0; return }

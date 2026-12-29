@@ -1,6 +1,6 @@
 name: cabin-management
 id: 25                     # ivx manifests/addresses.yaml
-version: 0.4.3
+version: 0.4.4
 category: management/devices
 description: the front seats, windows, roof, doors and locks, how they stand and to move them
 avatar: avatar.webp
@@ -24,4 +24,4 @@ view:
       - {id: seats, name: Seats, icon: seats, items: [{id: driver, name: Driver}, {id: passenger, name: Passenger}]}
       - {id: doors, name: Doors, icon: doors}
       - {id: charging, name: Charging, icon: charging}
-  presentations: [{id: full, kind: full, head: false, edge: true}, {id: card, kind: card, compact: true}]
+  presentations: [{id: full, kind: full, head: false, edge: true}, {id: card, kind: card, compact: true}, {id: pane, kind: pane, folded: stays, reach: full, head: false, edge: true}]     # opens with all that is free; two fingers to the left: a third, at the left. No priority: it takes that place from nobody

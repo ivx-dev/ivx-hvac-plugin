@@ -22,16 +22,19 @@ IVI Core that shows that state and hands on what a finger asks.
 | `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`). Photograph and pieces are not in the repository: an image takes them of a folder on its build machine (`IVX_CLIMATE_CABIN` in the recipe), else Climate draws a plain cabin |
 | `tools/shaders` | makes `plugins/hvac/qml/air.*.qsb` |
 
-The plugin's place on the car's screen (1280 by 400; tabs 62 high, Nina 370 wide; ivx-hmi `system-ui/LayoutManager.h`):
+The plugin's place on the car's screen (1280 by 400; tabs 62 high, Nina 320 wide; ivx-hmi `system-ui/LayoutManager.h`):
 
 | | Beside Nina | Nina small | |
 |---|---|---|---|
-| opened, the left window is free | 910 by 338 | 1280 by 338 | expanded: full |
-| opened, navigation or a film on the left | 455 by 338 | 640 by 338 | expanded: simple |
-| a card on Home | 215 to 894 wide, 56 high | | collapsed |
+| opened, the left window is free | 960 by 338 | 1280 by 338 | expanded: full |
+| opened, navigation or a film on the left | 480 by 338 | 640 by 338 | expanded: simple |
+| moved to the left by two fingers | 480 by 400 | 640 by 400 | expanded: simple; of Cabin one seat, or Doors, or Charging |
+| a card on Home | 215 to 944 wide, 56 high | | collapsed |
 
-Both plugins open as a full view (`plugin.yaml`: `full`, no `pane`); IVI Core decides how much room there is, and may change it while
-the view is open. The root item says in `view` which one it shows, "simple" or "full". `Pane` is not opened by the shell now. In the host the window's side is drawn, or a
+Both plugins open as a full view, and two fingers to the left on it move it to the left window (`plugin.yaml`: a `pane` with `reach: full`, no `priority`: it takes that
+place from nobody, and navigation, a film and the radio take it from it; `folded: stays`: swiped away it stays so until its tab); to the right it is whole again. `reach` needs an ivx-hmi that knows
+it: an older one refuses the plugin. IVI Core decides how much room there is, and may change it while
+the view is open. The root item says in `view` which one it shows, "simple" or "full". In the host the window's side is drawn, or a
 size chosen.
 
 The shell gives the car's two dials to an expanded view that asks for them. Cabin does when a finger touches a seat, until a press

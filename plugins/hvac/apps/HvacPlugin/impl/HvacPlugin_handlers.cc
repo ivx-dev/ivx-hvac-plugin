@@ -52,7 +52,7 @@ void HvacPlugin::init(HvacPluginState& s) {
     const auto vehicle = vehicle::image();
     if (!vehicle) log().warn("no Databroker is named (IVX_VEHICLE_BROKER): nothing is known of the climate");
     s.climate = std::make_unique<Climate>(vehicle, ivx::plugin::folder(ivx::plugin::Folder::State, "hvac") + "/climate", vehicle::isReal());
-    const ivx::plugin::Identity me{tipc_instance(), "hvac", start, "0.3.2", ivx::plugin::Model};
+    const ivx::plugin::Identity me{tipc_instance(), "hvac", start, "0.3.3", ivx::plugin::Model};
     s.core = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Core, me);
     s.nina = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Nina, me);
     rt::post_info(*this, "look");

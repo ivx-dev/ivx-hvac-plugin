@@ -16,6 +16,7 @@ Item {
     }
     Component { id: host; Host {} }
     Component { id: cabin; Cabin { follows: true } }
+    Component { id: pane; Pane { width: 480 } }
     Component { id: panel; Panel { width: 1280 } }
 
     TestCase {
@@ -40,8 +41,10 @@ Item {
             model.state = {}; model.state = moving(data.part, data.seat); compare(model.asked, data.asked.concat(data.asked))
         }
         function test_the_page_asks_too() {
-            const model = createTemporaryObject(host, root), page = createTemporaryObject(panel, root, {model: model})
-            verify(page); model.state = moving(Cabin.FrontLeftDoor); compare(model.asked, ["doors"])
+            for (const place of [panel, pane]) {     // in the middle, and in the left window
+                const model = createTemporaryObject(host, root), page = createTemporaryObject(place, root, {model: model})
+                verify(page); model.state = moving(Cabin.FrontLeftDoor); compare(model.asked, ["doors"])
+            }
         }
         function test_the_card_asks_nothing() {
             const model = createTemporaryObject(host, root), now = createTemporaryObject(cabin, root, {model: model, follows: false})

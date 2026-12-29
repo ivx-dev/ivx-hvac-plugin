@@ -94,11 +94,54 @@ Item {
             }
         }
         // opened as the full view, the shell gives it 338 of the height and any of its four widths; it reads there which view that is
-        function test_says_which_view_data() { return [{tag: "Climate", of: panel}, {tag: "Cabin", of: seatPanel}] }
+        function test_says_which_view_data() { return [{tag: "Climate", of: panel}, {tag: "Cabin", of: seatPanel}, {tag: "Climate at the left", of: pane}, {tag: "Cabin at the left", of: seatPane}] }
         function test_says_which_view(data) {
             const view = createTemporaryObject(data.of, root, {height: 338})
-            for (const [width, is] of [[455, "simple"], [640, "simple"], [910, "full"], [1280, "full"], [455, "simple"]]) { view.width = width; compare(view.view, is, width) }
+            for (const [width, is] of [[455, "simple"], [480, "simple"], [640, "simple"], [910, "full"], [960, "full"], [1280, "full"], [480, "simple"]]) { view.width = width; compare(view.view, is, width) }
             view.destroy(); wait(0)
+        }
+        // moved to the left window by two fingers (ivx-hmi system-ui/README.md): 480 of the width beside an open Nina, 640 beside a small one,
+        // the whole height, and the shell's two signs in its lower corners
+        function test_climate_at_the_left() {
+            const view = createTemporaryObject(pane, root)
+            for (const width of [480, 640]) {
+                view.width = width; waitForRendering(view)
+                verify(all(view, i => i instanceof SimpleView).length === 1 && !all(view, i => i instanceof FullView).length, width)
+                const seen = keys(view, k => k.visible)
+                for (const glyph of ["plus", "minus", "power", "front", "rear"]) verify(seen.some(k => k.glyph === glyph), glyph)
+                compare(all(view, i => i instanceof Track && i.visible).length, 1)
+            }
+            const [minus] = keys(view, k => k.glyph === "minus"); mouseClick(minus); compare(Presenter.left.temperature, 21.5)
+            const [rear] = keys(view, k => k.glyph === "rear"), was = Presenter.rearDefrost; mouseClick(rear); tryVerify(() => Presenter.rearDefrost === !was)
+        }
+        Component { id: shown; QtObject {       // the cabin's model with what the shell says: which node of the menu
+            property string view: "seats/driver"
+            readonly property bool available: Car.cabin.available
+            readonly property string link: Car.cabin.link
+            property var state: Car.cabin.state
+            function call(operation, values) { return Car.cabin.call(operation, values) }
+            function askView(node) { view = node }
+        } }
+        // Cabin there: one seat, the driver's, the one the menu says, or the one that moved last; Doors and Charging are whole; no keys
+        // of its own, for the shell's top bar has them, and no dials, which are the middle's
+        function test_cabin_at_the_left() {
+            const model = createTemporaryObject(shown, root), view = createTemporaryObject(seatPane, root, {model: model, width: 480})
+            const inside = name => { const i = findChild(view, name), r = i.mapToItem(view, Qt.rect(0, 0, i.width, i.height)); return i.visible && r.x >= 0 && r.y >= 0 && r.x + r.width <= view.width && r.y + r.height <= view.height }
+            const seat = () => [1, 2].filter(n => findChild(view, "seat" + n).visible).join()
+            for (const width of [480, 640]) {
+                view.width = width; waitForRendering(view)
+                model.view = "seats/driver"; compare(seat(), "1"); model.view = "seats/passenger"; compare(seat(), "2")
+                Car.set("driver.recline", 80); tryVerify(() => seat() === "1", 4000); Car.set("driver.recline", 40)
+                verify(!findChild(view, "page doors").visible && inside("window1") && inside("window2") && inside("roof0"))
+                mouseClick(findChild(view, "seat1")); verify(!all(view, i => i.text !== undefined && i.visible && /dial/.test(i.text)).length)
+                model.view = "charging"; compare(seat(), ""); for (const n of ["percent", "charging", "fact0", "fact1", "fact2", "fact3", "fact4"]) verify(inside(n), n)
+                model.view = "doors"; compare(seat(), ""); for (let part = 4; part <= 10; ++part) verify(inside("door" + part), part)
+                for (const i of all(view, i => i.text !== undefined && i.visible && i.text !== "")) verify(i.contentWidth <= i.parent.width + 0.5 || i.parent.width === 0, i.text)
+            }
+            // a door that begins to move, by whomever: its page
+            model.view = "seats/driver"; waitForRendering(view); compare(seat(), "1")
+            const now = createTemporaryObject(cabinNow, root); now.move(CabinPlugin.Cabin.FrontLeftDoor, 100)
+            tryCompare(model, "view", "doors"); compare(seat(), ""); tryVerify(() => now.body.frontLeftDoor, 4000)
         }
         // the shell takes or gives room under a finger, for a call: what it held stays as it was last, and nothing more is set
         function test_a_finger_while_the_room_changes() {

@@ -67,8 +67,8 @@ and `Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen`; `tests/rig/signals.json`
 **New with the rear windows: Cabin reads and sets four signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.Window.{Position,Switch}`), so
 its two scope files are to be taken anew. The view has them from 860 px of width on; the narrow one leaves them out, by the owner's word.
 
-**New with the layout (IVX-HMI 20.11c):** both plugins open as a full view (`plugin.yaml`: `full` with `head: false`, `edge: true`, and no `pane`). IVI Core
-gives them their room, and each says in the property `view` of its root item what it shows, "simple" or "full"; the shell's line `layout` in the
+**New with the layout (IVX-HMI 20.11c):** both plugins open as a full view (`plugin.yaml`: `full` with `head: false`, `edge: true`), and since Climate 0.3.3 and Cabin 0.4.4
+have a `pane` too, with `reach: full`: a swipe to the left brings it there. **These need an ivx-hmi with `reach` (`ivi-core/README.md`); an older IVI Core refuses both plugins, "unknown key".** IVI Core gives them their room, and each says in the property `view` of its root item what it shows, "simple" or "full"; the shell's line `layout` in the
 journal has it. Climate's full view needs 320 of height, the shell gives it 338; with the bench's arrows (`IVX_POINTER=1`) it is 287, and there
 the driver's fan keys lie on the power key.
 
