@@ -1,6 +1,6 @@
-display: the windows
-line: "cabin: the car's windows and its roof"
+display: the windows and doors
+line: "cabin: the car's windows, roof, doors, trunk and hood"
 voice: line
 program: cabin_management.llp
 clock: {beats: 1}
-world: {in: [], out: [cmd, reach]}
+world: {in: [], out: [cmd, reach, because]}

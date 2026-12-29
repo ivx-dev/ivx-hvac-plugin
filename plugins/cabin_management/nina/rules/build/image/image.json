@@ -14,17 +14,17 @@
       "name": "cabin_management",
       "role": "package",
       "bundle": "members/cabin_management",
-      "bundle_key": "b4352d8051cd",
-      "wire_key": "c07a9f48dc5d4364c36a8a1cc1720291d804eed0c249719781ea515700d53de0",
-      "source_key": "a1f0f09d8f60b4c5bee876e5e4d94661e750a05d9da4c4fbd27ae7cf2b494781",
+      "bundle_key": "e7ec242a79e8",
+      "wire_key": "8449b6a1970a9ac9f9813d04b0b96e5d1efb1a0c462d3b48fbce05afefb42cf1",
+      "source_key": "8c94d7851c3bd3b7a2119ce2999bbb9608728cfea8826c697caf677ec0b2ca17",
       "program": "cabin_management.llp",
       "extensions": [],
       "host": null,
       "clock": {
         "beats": "1"
       },
-      "display": "the windows",
-      "line": "cabin: the car's windows and its roof",
+      "display": "the windows and doors",
+      "line": "cabin: the car's windows, roof, doors, trunk and hood",
       "voice": "line"
     }
   ],

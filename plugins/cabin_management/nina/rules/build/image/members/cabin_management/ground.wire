@@ -12,5 +12,11 @@ E 0 -1 1 close_fixed ; c cmd(close) 1 ; o refused(close) 1 ; p reach(fixed) 1
 E 0 -1 1 close_barred ; c cmd(close) 1 ; o refused(close) 1 ; p reach(barred) 1
 E 0 -1 1 close_absent ; c cmd(close) 1 ; o refused(close) 1 ; p reach(absent) 1
 E 0 -1 1 close_unseen ; c cmd(close) 1 ; o refused(close) 1 ; p reach(unseen) 1
+E 0 -1 1 barred_moves[V=open] ; c because(moves) 1 refused(open) 1 ; o refused(open) 1
+E 0 -1 1 barred_moves[V=close] ; c because(moves) 1 refused(close) 1 ; o refused(close) 1
+E 0 -1 1 barred_ready[V=open] ; c because(ready) 1 refused(open) 1 ; o refused(open) 1
+E 0 -1 1 barred_ready[V=close] ; c because(ready) 1 refused(close) 1 ; o refused(close) 1
+E 0 -1 1 barred_locked[V=open] ; c because(locked) 1 refused(open) 1 ; o refused(open) 1
+E 0 -1 1 barred_locked[V=close] ; c because(locked) 1 refused(close) 1 ; o refused(close) 1
 I 
 S 0

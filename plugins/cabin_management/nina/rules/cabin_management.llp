@@ -1,5 +1,5 @@
 catalog cabin_management 1.
-provenance text "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp" "2026-12-25".
+provenance text "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; 2026-12-29: 'ask Nina to open a door - Nina should open door'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp" "2026-12-29".
 layers (dyn).
 stages (serve).
 namespace cabin_management produce (dyn).
@@ -7,6 +7,9 @@ type verb {open close}.
 pred cmd(verb) : cabin_management.
 % Reading of the one asked about, of the way the deed moves it: reach(R), exactly one with each asking.
 include "interfaces/car/car_reach.llp".
+% Beside reach(barred): what bars it, where that is known.
+type reason {moves ready locked}.
+pred because(reason) : cabin_management.
 pred done(verb) : cabin_management.
 pred refused(verb) : cabin_management.
 stage serve {
@@ -28,10 +31,17 @@ stage serve {
   close_end [dyn] : cmd(close) * $reach(at_end) -o refused(close).
   %% This car does not let it be closed from here.
   close_fixed [dyn] : cmd(close) * $reach(fixed) -o refused(close).
-  %% It cannot be closed from here as the car is now.
+  %% I can't tell whether the car is parked, so I left it as it is.
   close_barred [dyn] : cmd(close) * $reach(barred) -o refused(close).
   %% This car has none like that to close.
   close_absent [dyn] : cmd(close) * $reach(absent) -o refused(close).
   %% The car does not say how it stands, so I left it.
   close_unseen [dyn] : cmd(close) * $reach(unseen) -o refused(close).
+  % What bars it is known: she says that, for the last sentence of a refusal is hers to say.
+  %% The car is moving, and this is opened and closed only while it is parked.
+  barred_moves [dyn] : refused(V) * because(moves) -o refused(V).
+  %% The car is not parked, and this is opened and closed only while it is.
+  barred_ready [dyn] : refused(V) * because(ready) -o refused(V).
+  %% It is locked, so I left it. A person unlocks it on Cabin's Doors page; I cannot.
+  barred_locked [dyn] : refused(V) * because(locked) -o refused(V).
 }

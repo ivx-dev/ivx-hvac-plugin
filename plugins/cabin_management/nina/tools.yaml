@@ -1,6 +1,7 @@
 form: 2   # of nina/, as the specification of her plugins counts them (8.11)
-# Nina's tools of the windows and the roof. A deed says which one it is about and is settled against that one's part
-# of the state. Doors, locks, seats, lamps, wipers and charging have no tool.
+# Nina's tools of the windows, the roof, the doors, the trunk and the hood. One tool opens and one closes, whatever it is: which one is
+# a word of the deed, and the deed is settled against that one's part of the state. The locks are only read. Seats, lamps, wipers and
+# charging have no tool.
 state: {request: CabinOpeningsNow, reply: CabinOpenings}
 things: {field: openings, key: name, kind: cabin_opening}
 tools:
@@ -8,16 +9,17 @@ tools:
     request: CabinOpeningsNow
     reply: CabinOpenings
     description: >-
-      How the four windows and the roof stand now: closed, open
-      wholly or partly, or (the roof) tilted. What is not known is said so.
+      How the four windows, the roof, the four doors, the trunk and the hood
+      stand now: closed or open, a window or the roof also partly or (the roof)
+      tilted; and whether a door or the trunk is locked. What is not known is said so.
     deadline_ms: 1000
   - name: cabin_open
     request: CabinOpen
     reply: CabinOpeningsAnswer
-    description: Open one window, or the roof, all the way.
+    description: Open one window, the roof, one door, the trunk or the hood, all the way.
     thing: opening
     fields:
-      opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, or roof. The window and no more: driver's window"}
+      opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, roof, driver's door, passenger's door, rear left door, rear right door, trunk, or hood. The window and no more: driver's window; the door, or a door, and no more: driver's door"}
     deadline_ms: 1000
     sent: &moved
       while: {deed: [CabinDeed_CABIN_DEED_ASKED]}
@@ -28,9 +30,9 @@ tools:
   - name: cabin_close
     request: CabinClose
     reply: CabinOpeningsAnswer
-    description: Close one window, or the roof.
+    description: Close one window, the roof, one door, the trunk or the hood.
     thing: opening
     fields:
-      opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, or roof. The window and no more: driver's window"}
+      opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, roof, driver's door, passenger's door, rear left door, rear right door, trunk, or hood. The window and no more: driver's window; the door, or a door, and no more: driver's door"}
     deadline_ms: 1000
     sent: *moved

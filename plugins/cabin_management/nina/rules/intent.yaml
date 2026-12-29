@@ -1,6 +1,6 @@
 verbs:
-  - {verb: CABIN_OPEN, meaning: "open a window or the roof (opening)"}
-  - {verb: CABIN_CLOSE, meaning: "close a window or the roof (opening)"}
+  - {verb: CABIN_OPEN, meaning: "open a window, the roof, a door, the trunk or the hood (opening)"}
+  - {verb: CABIN_CLOSE, meaning: "close a window, the roof, a door, the trunk or the hood (opening)"}
 slots:
   opening: string
 map:

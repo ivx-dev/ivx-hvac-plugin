@@ -1,12 +1,12 @@
 catalog cabin_management_port 1.
 include "ontology/port/terms.llp".
-% A window of the car, and its roof: to her both are windows, opened and shut.
+% A window of the car, its roof, a door, the trunk, the hood: a plugin's things are all of one kind to her, so all are openings.
 type cabin_opening < individual open.
-is_a(X, window) :- X : cabin_opening.
+is_a(X, opening) :- X : cabin_opening.
 type cabin_verb < offered {cabin_open cabin_close}.
 does(cabin_open, open, X) :- X : cabin_opening.
 does(cabin_close, shut, X) :- X : cabin_opening.
-persons(cabin_open).                    % a person's only: she moves no window on an idea of her own
+persons(cabin_open).                    % a person's only: she moves none of them on an idea of her own
 persons(cabin_close).
 type cabin_command < command {open close}.
 runs(cabin_open, open).

@@ -1,8 +1,9 @@
 #!/bin/sh
 # What Nina has of the climate in ivx-climate is here word for word: each of its messages and enums begins here as it is there, so her tools
 # there read the same fields by the same numbers. Ours may have more after them, and more messages, for what she has here besides. And
-# no `nina/` committed here. And of Cabin: every name that its service has for a window or the roof is written where she fills it in, in both
-# tools, or her model makes one up; and the prompt's own is one of them.   nina CHECKOUT-OF-IVX-CLIMATE
+# no `nina/` committed here. And of Cabin: every name that its service has for what she opens is written where she fills it in, in both
+# tools, or her model makes one up; and the prompt's own is one of them. And her deed on a door, the trunk or the hood brings the page of
+# the menu that shows it (plugin.yaml attention).   nina CHECKOUT-OF-IVX-CLIMATE
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
 [ -z "$(git -C "$here" ls-files plugins/hvac/nina)" ] || { echo "nina/ is ivx-climate's" >&2; exit 1; }
@@ -17,13 +18,17 @@ wrong = [name for name, body in theirs.items() if not begins(ours.get(name), bod
 sys.exit(f"changed for Nina: {', '.join(wrong)}" if wrong or not theirs else 0)
 P
 python3 - "$here/plugins/cabin_management" <<'P'
-import re, sys
+import re, sys, yaml
 read = lambda name: open(f"{sys.argv[1]}/{name}").read()
-name = r"[a-z' ]*window|roof"
+name = r"[a-z' ]*(?:window|door)|roof|trunk|hood"
 names = set(re.findall(rf'(?:return|[?:]) "({name})"', read("core/service.cpp")))
 fields = re.findall(r'^ +opening: \{.*description: "(.*)"\}$', read("nina/tools.yaml"), re.M)
 missing = [one for text in fields for one in sorted(names) if one not in text]
 called = set(re.findall(rf'call it with "({name})"', read("nina/prompt.md")))
+plugin = yaml.safe_load(read("plugin.yaml"))
+shown = {one: "doors" for one in names if one.endswith("door") or one in ("trunk", "hood")}
+if plugin["attention"] != {tool: {"opening": shown} for tool in ("cabin_open", "cabin_close")} or "doors" not in [one["id"] for one in plugin["view"]["menu"]["items"]]:
+    sys.exit(f"Cabin's attention: {plugin['attention']}")
 sys.exit(f"Cabin's names for Nina: {len(names)} in the service, {len(fields)} tools, not said: {missing}, in the prompt: {called}"
-         if len(names) != 5 or len(fields) != 2 or missing or not called or not called <= names else 0)
+         if len(names) != 11 or len(fields) != 2 or missing or not called or not called <= names else 0)
 P

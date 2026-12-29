@@ -1,4 +1,24 @@
-# What her rules read of the one a deed is about, before it is sent: how far it can still go that way. Exactly one atom
+# What her rules read of the one a deed is about, before it is sent: how far it can still go that way. Exactly one reach
 # for each verb; "not known" is an atom of its own. The words are the car's one vocabulary (nina-narratives car_reach).
-CABIN_OPEN:  {field: open_reach, atoms: {CabinReach_CABIN_REACH_NOT_KNOWN: ["reach(unseen)"], CabinReach_CABIN_FREE: ["reach(free)"], CabinReach_CABIN_AT_END: ["reach(at_end)"], CabinReach_CABIN_FIXED: ["reach(fixed)"], CabinReach_CABIN_BARRED: ["reach(barred)"]}}
-CABIN_CLOSE: {field: close_reach, atoms: {CabinReach_CABIN_REACH_NOT_KNOWN: ["reach(unseen)"], CabinReach_CABIN_FREE: ["reach(free)"], CabinReach_CABIN_AT_END: ["reach(at_end)"], CabinReach_CABIN_FIXED: ["reach(fixed)"], CabinReach_CABIN_BARRED: ["reach(barred)"]}}
+# What bars it stands beside it, where it is known.
+CABIN_OPEN:
+  field: open_reach
+  atoms:
+    CabinReach_CABIN_REACH_NOT_KNOWN: ["reach(unseen)"]
+    CabinReach_CABIN_FREE: ["reach(free)"]
+    CabinReach_CABIN_AT_END: ["reach(at_end)"]
+    CabinReach_CABIN_FIXED: ["reach(fixed)"]
+    CabinReach_CABIN_BARRED: ["reach(barred)"]
+    CabinReach_CABIN_MOVES: ["reach(barred)", "because(moves)"]
+    CabinReach_CABIN_NOT_PARKED: ["reach(barred)", "because(ready)"]
+    CabinReach_CABIN_LOCKED: ["reach(barred)", "because(locked)"]
+CABIN_CLOSE:
+  field: close_reach
+  atoms:
+    CabinReach_CABIN_REACH_NOT_KNOWN: ["reach(unseen)"]
+    CabinReach_CABIN_FREE: ["reach(free)"]
+    CabinReach_CABIN_AT_END: ["reach(at_end)"]
+    CabinReach_CABIN_FIXED: ["reach(fixed)"]
+    CabinReach_CABIN_BARRED: ["reach(barred)"]
+    CabinReach_CABIN_MOVES: ["reach(barred)", "because(moves)"]
+    CabinReach_CABIN_NOT_PARKED: ["reach(barred)", "because(ready)"]

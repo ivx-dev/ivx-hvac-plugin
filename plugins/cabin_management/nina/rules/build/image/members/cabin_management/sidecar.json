@@ -1,7 +1,7 @@
 {
  "format": "metis-sidecar/1",
  "catalog": "cabin_management",
- "key": "c07a9f48dc5d4364c36a8a1cc1720291d804eed0c249719781ea515700d53de0",
+ "key": "8449b6a1970a9ac9f9813d04b0b96e5d1efb1a0c462d3b48fbce05afefb42cf1",
  "extensions": [],
  "init": {},
  "steps": 0,
@@ -11,7 +11,7 @@
  "events": [
   {
    "i": 0,
-   "canon": 6,
+   "canon": 12,
    "name": "open",
    "rule": "open",
    "kind": "clause",
@@ -20,7 +20,7 @@
   },
   {
    "i": 1,
-   "canon": 8,
+   "canon": 14,
    "name": "open_end",
    "rule": "open_end",
    "kind": "clause",
@@ -29,7 +29,7 @@
   },
   {
    "i": 2,
-   "canon": 10,
+   "canon": 16,
    "name": "open_fixed",
    "rule": "open_fixed",
    "kind": "clause",
@@ -38,7 +38,7 @@
   },
   {
    "i": 3,
-   "canon": 9,
+   "canon": 15,
    "name": "open_barred",
    "rule": "open_barred",
    "kind": "clause",
@@ -47,7 +47,7 @@
   },
   {
    "i": 4,
-   "canon": 7,
+   "canon": 13,
    "name": "open_absent",
    "rule": "open_absent",
    "kind": "clause",
@@ -56,7 +56,7 @@
   },
   {
    "i": 5,
-   "canon": 11,
+   "canon": 17,
    "name": "open_unseen",
    "rule": "open_unseen",
    "kind": "clause",
@@ -65,7 +65,7 @@
   },
   {
    "i": 6,
-   "canon": 0,
+   "canon": 6,
    "name": "close",
    "rule": "close",
    "kind": "clause",
@@ -74,7 +74,7 @@
   },
   {
    "i": 7,
-   "canon": 2,
+   "canon": 8,
    "name": "close_end",
    "rule": "close_end",
    "kind": "clause",
@@ -83,7 +83,7 @@
   },
   {
    "i": 8,
-   "canon": 4,
+   "canon": 10,
    "name": "close_fixed",
    "rule": "close_fixed",
    "kind": "clause",
@@ -92,16 +92,16 @@
   },
   {
    "i": 9,
-   "canon": 3,
+   "canon": 9,
    "name": "close_barred",
    "rule": "close_barred",
    "kind": "clause",
    "stage": "serve",
-   "line": "It cannot be closed from here as the car is now."
+   "line": "I can't tell whether the car is parked, so I left it as it is."
   },
   {
    "i": 10,
-   "canon": 1,
+   "canon": 7,
    "name": "close_absent",
    "rule": "close_absent",
    "kind": "clause",
@@ -110,23 +110,78 @@
   },
   {
    "i": 11,
-   "canon": 5,
+   "canon": 11,
    "name": "close_unseen",
    "rule": "close_unseen",
    "kind": "clause",
    "stage": "serve",
    "line": "The car does not say how it stands, so I left it."
+  },
+  {
+   "i": 12,
+   "canon": 3,
+   "name": "barred_moves[V=open]",
+   "rule": "barred_moves",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "The car is moving, and this is opened and closed only while it is parked."
+  },
+  {
+   "i": 13,
+   "canon": 2,
+   "name": "barred_moves[V=close]",
+   "rule": "barred_moves",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "The car is moving, and this is opened and closed only while it is parked."
+  },
+  {
+   "i": 14,
+   "canon": 5,
+   "name": "barred_ready[V=open]",
+   "rule": "barred_ready",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "The car is not parked, and this is opened and closed only while it is."
+  },
+  {
+   "i": 15,
+   "canon": 4,
+   "name": "barred_ready[V=close]",
+   "rule": "barred_ready",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "The car is not parked, and this is opened and closed only while it is."
+  },
+  {
+   "i": 16,
+   "canon": 1,
+   "name": "barred_locked[V=open]",
+   "rule": "barred_locked",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It is locked, so I left it. A person unlocks it on Cabin's Doors page; I cannot."
+  },
+  {
+   "i": 17,
+   "canon": 0,
+   "name": "barred_locked[V=close]",
+   "rule": "barred_locked",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "It is locked, so I left it. A person unlocks it on Cabin's Doors page; I cannot."
   }
  ],
  "cards": [
   {
    "name": "cabin_management",
-   "text": "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp",
+   "text": "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; 2026-12-29: 'ask Nina to open a door - Nina should open door'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp",
    "relation": "served",
    "moves": [],
    "effects": [],
    "slots": [
-    "verb"
+    "verb",
+    "reason"
    ]
   }
  ],
@@ -135,7 +190,7 @@
   {
    "name": "cabin_management",
    "relation": "served",
-   "text": "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp",
+   "text": "the owner, 2026-12-25: 'Nina able to open and close windows and the roof'; 2026-12-29: 'ask Nina to open a door - Nina should open door'; the form is nina-narratives interfaces/car/testdata/reach/opening.llp",
    "clauses": [
     {
      "name": "open",
@@ -365,7 +420,7 @@
     {
      "name": "close_barred",
      "stage": "serve",
-     "doc": "It cannot be closed from here as the car is now.",
+     "doc": "I can't tell whether the car is parked, so I left it as it is.",
      "premises": [
       {
        "atom": "cmd(close)",
@@ -436,6 +491,81 @@
       }
      ],
      "target": null
+    },
+    {
+     "name": "barred_moves",
+     "stage": "serve",
+     "doc": "The car is moving, and this is opened and closed only while it is parked.",
+     "premises": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "because(moves)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "barred_ready",
+     "stage": "serve",
+     "doc": "The car is not parked, and this is opened and closed only while it is.",
+     "premises": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "because(ready)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "barred_locked",
+     "stage": "serve",
+     "doc": "It is locked, so I left it. A person unlocks it on Cabin's Doors page; I cannot.",
+     "premises": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "because(locked)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
     }
    ],
    "atoms": [
@@ -461,6 +591,13 @@
      ]
     },
     {
+     "name": "because",
+     "doc": "",
+     "args": [
+      "reason"
+     ]
+    },
+    {
      "name": "done",
      "doc": "",
      "args": [
@@ -481,6 +618,7 @@
      "cmd",
      "reach",
      "outcome",
+     "because",
      "done",
      "refused"
     ]
