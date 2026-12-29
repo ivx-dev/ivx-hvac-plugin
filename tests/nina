@@ -24,14 +24,17 @@ name = r"[a-z' ]*(?:window|door)|roof|trunk|hood"
 names = set(re.findall(rf'(?:return|[?:]) "({name})"', read("core/service.cpp")))
 fields = re.findall(r'^ +opening: \{.*description: "(.*)"\}$', read("nina/tools.yaml"), re.M)
 missing = [one for text in fields for one in sorted(names) if one not in text]
-# Of her words for four at once she has those that the service lists (cabin_test: the message has room for one), in both tools and the prompt.
-four = re.findall(r'\{"(all \w+)", PART', read("core/service.cpp"))
-for text in (*fields, *re.findall(r"^    description: (.* window, .*)$", read("nina/tools.yaml"), re.M), read("nina/prompt.md").split("one call: ")[-1][:20]):
-    if four[:1] != ["all windows"] or "all windows" not in text or "all doors" in text: sys.exit(f"Cabin's words for four at once, {four}, and she has: {text}")
+# Her words for four at once, as the service has them: each in the tools that take it, and in the prompt; and all doors are never opened.
+four = dict(re.findall(r'\{"(all \w+)", PART.*?, (true|false)\}', read("core/service.cpp")))
+tools = {one["name"]: one["description"] + one.get("fields", {}).get("opening", {}).get("description", "") for one in yaml.safe_load(read("nina/tools.yaml"))["tools"]}
+if four != {"all windows": "true", "all doors": "false"}: sys.exit(f"Cabin's words for four at once: {four}")
+for one, opens in four.items():
+    if f", {one}, " not in tools["cabin_close"] or (one in tools["cabin_open"]) != (opens == "true") or f'"{one}"' not in read("nina/prompt.md").split(" are one call:")[-1].split(".")[0]: sys.exit(f"Cabin's {one}: not in her words as in the service")
+if len(read("nina/prompt.md").encode()) > 2048: sys.exit("Cabin's prompt.md: more than the 2048 bytes that she takes")
 called = set(re.findall(rf'call it with "({name})"', read("nina/prompt.md")))
 plugin = yaml.safe_load(read("plugin.yaml"))
 shown = {one: "doors" for one in names if one.endswith("door") or one in ("trunk", "hood")}
-if plugin["attention"] != {tool: {"opening": shown} for tool in ("cabin_open", "cabin_close")} or "doors" not in [one["id"] for one in plugin["view"]["menu"]["items"]]:
+if plugin["attention"] != {"cabin_open": {"opening": shown}, "cabin_close": {"opening": shown | {"all doors": "doors"}}} or "doors" not in [one["id"] for one in plugin["view"]["menu"]["items"]]:
     sys.exit(f"Cabin's attention: {plugin['attention']}")
 sys.exit(f"Cabin's names for Nina: {len(names)} in the service, {len(fields)} tools, not said: {missing}, in the prompt: {called}"
          if len(names) != 11 or len(fields) != 2 or missing or not called or not called <= names else 0)

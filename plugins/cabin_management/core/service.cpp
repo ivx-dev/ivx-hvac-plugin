@@ -400,8 +400,7 @@ system_cabin_management_CabinOpenings Service::openings() const {
         one.close_reach = system_cabin_management_CabinReach(s.reach(w, false));
         one.deed = system_cabin_management_CabinDeed(w.deed);
     }
-    // Her port lets a deed through only on what is listed here, and settles it by that. The message has room for twelve: the eleven and
-    // all windows. All doors come with a greater max_count in package.art, and until then she shuts the doors one by one.
+    // Her port lets a deed through only on what is listed here, and settles it by that: the eleven, and her two words for four.
     for (const auto& all : s.alls) {
         if (m.openings_count == std::size(m.openings)) break;
         auto& one = m.openings[m.openings_count++];

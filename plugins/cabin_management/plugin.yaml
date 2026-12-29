@@ -10,7 +10,7 @@ attention:                 # what the screen shows after a deed of Nina's (ivx-h
   cabin_open:
     opening: {"driver's door": doors, "passenger's door": doors, rear left door: doors, rear right door: doors, trunk: doors, hood: doors}
   cabin_close:
-    opening: {"driver's door": doors, "passenger's door": doors, rear left door: doors, rear right door: doors, trunk: doors, hood: doors}
+    opening: {"driver's door": doors, "passenger's door": doors, rear left door: doors, rear right door: doors, all doors: doors, trunk: doors, hood: doors}
 view:
   look: own
   title: Cabin

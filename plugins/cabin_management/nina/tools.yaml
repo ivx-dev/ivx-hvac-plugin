@@ -1,7 +1,7 @@
 form: 2   # of nina/, as the specification of her plugins counts them (8.11)
 # Nina's tools of the windows, the roof, the doors, the trunk and the hood. One tool opens and one closes, whatever it is: which one is
-# a word of the deed, and the deed is settled against that one's part of the state. "all windows" is one of them there: the four in one
-# deed, done when each is. The locks are only read. Seats, lamps, wipers and charging have no tool.
+# a word of the deed, and the deed is settled against that one's part of the state. "all windows" and "all doors" are of them there: four
+# in one deed, done when each is; doors are only closed so. The locks are only read. Seats, lamps, wipers and charging have no tool.
 state: {request: CabinOpeningsNow, reply: CabinOpenings}
 things: {field: openings, key: name, kind: cabin_opening}
 tools:
@@ -30,9 +30,9 @@ tools:
   - name: cabin_close
     request: CabinClose
     reply: CabinOpeningsAnswer
-    description: Close one window, all windows at once, the roof, one door, the trunk or the hood.
+    description: Close one window, all windows at once, the roof, one door, all four doors at once, the trunk or the hood.
     thing: opening
     fields:
-      opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, all windows, roof, driver's door, passenger's door, rear left door, rear right door, trunk, or hood. The windows, or all of them: all windows, in one call. The window and no more: driver's window; the door, or a door, and no more: driver's door"}
+      opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, all windows, roof, driver's door, passenger's door, rear left door, rear right door, all doors, trunk, or hood. The windows, or all of them: all windows, in one call; all of the doors: all doors, in one call. The window and no more: driver's window; the door, or a door, and no more: driver's door"}
     deadline_ms: 1000
     sent: *moved

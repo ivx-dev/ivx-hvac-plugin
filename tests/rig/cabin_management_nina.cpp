@@ -121,7 +121,7 @@ int main(int argc, char** argv) {
     std::tie(good, said) = rig.ask("open all the windows", "cabin_open", R"({"opening":"all windows"})", "refused");
     CHECK(good && said.contains("I can't tell whether the car is parked, so I left it as it is."));
     std::tie(good, said) = rig.ask("open all the doors", "cabin_open", R"({"opening":"all doors"})", "refused");
-    CHECK(good && said.contains("all windows"));
+    CHECK(good && said.contains("does not let it be opened from here"));
     at[left] = 60, at[rearLeft] = 40, at[rearRight] = -1000;
     CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 60; }) && readable("\"name\":\"rear right window\"}"));
     std::tie(good, said) = rig.ask("close all the windows", "cabin_close", R"({"opening":"all windows"})", "failed", "request", shuts({left, rearLeft}));
