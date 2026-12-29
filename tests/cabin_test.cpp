@@ -3,6 +3,7 @@
 #include "service.h"
 #include "sim.h"
 
+#include <array>
 #include <cstdio>
 
 using namespace std::chrono_literals;
@@ -187,7 +188,7 @@ static void nina() {
     const std::string left = Door + "Row1.DriverSide.Window.", driver = "driver's window", passenger = "passenger's window", roof = "roof";
     {
         Bench b;
-        CHECK(b.cabin.openings().openings_count == 11 && b.cabin.openings().stand_in);
+        CHECK(b.cabin.openings().openings_count == 12 && b.cabin.openings().stand_in);
         auto w = one(b, driver);
         CHECK(int(w.stands) == STANDS(CLOSED) && int(w.open_reach) == REACH(FREE) && int(w.close_reach) == REACH(AT_END) && w.open_percent[0] == 0 && deed(b, driver) == DEED(NONE));
         CHECK(b.cabin.open("the door", b.now) == Answer::NoSuch && b.cabin.close("door", b.now) == Answer::NoSuch && b.cabin.open("", b.now) == Answer::NoSuch);
@@ -298,6 +299,87 @@ static void ninasDoors() {
     }
 }
 
+// Four in one deed of hers: each by its own rules and by its own way, and what became of each is said.
+static void ninasFour() {
+    const std::string windows = "all windows", doors = "all doors";
+    const std::string window[] = {"driver's window", "passenger's window", "rear left window", "rear right window"}, door[] = {"driver's door", "passenger's door", "rear left door", "rear right door"};
+    const std::string at[] = {Door + "Row1.DriverSide.", Door + "Row1.PassengerSide.", Door + "Row2.DriverSide.", Door + "Row2.PassengerSide."};
+    const auto deeds = [](const Bench& b, const std::string (&names)[4], std::array<int, 4> are) { for (int i = 0; i < 4; ++i) if (deed(b, names[i]) != are[i]) return false; return true; };
+    const auto stand = [&](Bench& b, std::array<float, 4> are) { for (int i = 0; i < 4; ++i) b.hand(at[i] + "Window.Position", are[i]); b.pass(100); };
+    const auto asked = [](const Bench& b, size_t from) { std::vector<std::string> paths; for (size_t i = from; i < b.car->log().size(); ++i) paths.push_back(b.car->log()[i].first); return paths; };
+    {   // all four by one call, by the switch alone, and nothing else moves; and opened by one
+        Bench b;
+        stand(b, {60, 100, 30, 100});
+        CHECK(int(one(b, windows).stands) == STANDS(OPEN_PARTLY) && int(one(b, windows).close_reach) == REACH(FREE) && !one(b, windows).open_percent_count && deed(b, windows) == DEED(NONE));
+        const auto before = b.car->log().size();
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok && deed(b, windows) == DEED(ASKED) && deeds(b, window, {DEED(ASKED), DEED(ASKED), DEED(ASKED), DEED(ASKED)}));
+        b.pass(1500); CHECK(deed(b, window[2]) == DEED(CONFIRMED) && deed(b, windows) == DEED(ASKED));      // not before the last
+        b.pass(5000);
+        CHECK(deed(b, windows) == DEED(CONFIRMED) && deeds(b, window, {DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED)}) && int(one(b, windows).stands) == STANDS(CLOSED) && int(one(b, windows).close_reach) == REACH(AT_END));
+        for (const auto& path : asked(b, before)) CHECK(path.ends_with(".Window.Switch"));
+        CHECK(deed(b, "roof") == DEED(NONE));
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok && deed(b, windows) == DEED(CONFIRMED));       // they are there
+        b.stand(DRIVES); CHECK(b.cabin.open(windows, b.now) == Answer::Ok); b.pass(6000);
+        CHECK(deed(b, windows) == DEED(CONFIRMED) && int(one(b, windows).stands) == STANDS(OPEN_WHOLLY) && int(one(b, windows).open_reach) == REACH(AT_END));
+    }
+    {   // one stands closed: the car is not asked for it
+        Bench b;
+        stand(b, {60, 0, 30, 100});
+        const auto before = b.car->log().size();
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok && deeds(b, window, {DEED(ASKED), DEED(CONFIRMED), DEED(ASKED), DEED(ASKED)}) && deed(b, windows) == DEED(ASKED));
+        b.pass(6000); CHECK(deed(b, windows) == DEED(CONFIRMED));
+        for (const auto& path : asked(b, before)) CHECK(!path.starts_with(at[1]));
+    }
+    {   // one is refused among good ones: they close, that one is left, and the four are not said to be done
+        Bench b;
+        stand(b, {60, 0, 30, 100}); b.car->unknown(at[3] + "Window.Position", true); b.pass(100);
+        const auto before = b.car->log().size();
+        CHECK(int(one(b, windows).stands) == STANDS(STANDS_NOT_KNOWN) && int(one(b, windows).close_reach) == REACH(FREE));
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok && deeds(b, window, {DEED(ASKED), DEED(CONFIRMED), DEED(ASKED), DEED(REFUSED)}) && deed(b, windows) == DEED(ASKED));
+        CHECK(int(one(b, window[3]).close_reach) == REACH(REACH_NOT_KNOWN));
+        b.pass(6000);
+        CHECK(deed(b, windows) == DEED(REFUSED) && deeds(b, window, {DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED), DEED(REFUSED)}) && int(one(b, windows).close_reach) == REACH(REACH_NOT_KNOWN));
+        for (const auto& path : asked(b, before)) CHECK(!path.starts_with(at[3]));
+        const auto then = b.car->log().size();      // and now none of them can go
+        CHECK(b.cabin.close(windows, b.now) == Answer::Refused && deed(b, windows) == DEED(REFUSED) && b.car->log().size() == then);
+    }
+    {   // the car's state is not known: none is opened, and they are shut
+        Bench b;
+        stand(b, {60, 0, 30, 100}); b.stand(NOT_KNOWN);
+        const auto before = b.car->log().size();
+        CHECK(int(one(b, windows).open_reach) == REACH(BARRED) && b.cabin.open(windows, b.now) == Answer::Refused && deed(b, windows) == DEED(REFUSED) && b.car->log().size() == before);
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok); b.pass(6000); CHECK(deed(b, windows) == DEED(CONFIRMED));
+    }
+    {   // a finger on one, and a later deed of hers on one: they are not hers any more, and a silent car did nothing that was seen
+        Bench b;
+        CHECK(b.cabin.open(windows, b.now) == Answer::Ok); b.pass(500); CHECK(b.move(PART(LEFT_WINDOW), 40) == Answer::Ok); b.pass(6000);
+        CHECK(deed(b, windows) == DEED(OVERTAKEN) && deeds(b, window, {DEED(OVERTAKEN), DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED)}));
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok); b.pass(500); CHECK(b.cabin.open(window[1], b.now) == Answer::Ok); b.pass(6000);
+        CHECK(deed(b, windows) == DEED(OVERTAKEN) && deed(b, window[1]) == DEED(CONFIRMED) && int(one(b, window[1]).stands) == STANDS(OPEN_WHOLLY) && int(one(b, window[0]).stands) == STANDS(CLOSED));
+        b.car->ways(Ways::Silent); CHECK(b.cabin.open(windows, b.now) == Answer::Ok); b.pass(5000); CHECK(deed(b, windows) == DEED(NOT_SEEN) && deed(b, window[1]) == DEED(CONFIRMED));
+    }
+    // The doors: parked only, never opened together, and neither the trunk nor the hood is one of them.
+    const std::string others[] = {"Vehicle.Body.Trunk.Rear.", "Vehicle.Body.Hood."};
+    const auto open = [&](Bench& b) { for (const auto& path : at) b.hand(path + "IsOpen", 1); for (const auto& path : others) b.hand(path + "IsOpen", 1); b.pass(100); };
+    {
+        Bench b;
+        open(b); b.hand(at[2] + "IsOpen", 0); b.hand(at[0] + "IsLocked", 1); b.pass(100);     // one is closed, and what is locked is shut all the same
+        const auto before = b.car->log().size();
+        CHECK(b.cabin.close(doors, b.now) == Answer::Ok && deeds(b, door, {DEED(ASKED), DEED(ASKED), DEED(CONFIRMED), DEED(ASKED)})); b.pass(2000);
+        CHECK(deeds(b, door, {DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED)}) && b.at(others[0] + "IsOpen") == 1 && b.at(others[1] + "IsOpen") == 1 && deed(b, "trunk") == DEED(NONE) && deed(b, "hood") == DEED(NONE));
+        for (const auto& path : asked(b, before)) CHECK(path.starts_with(Door) && path.ends_with("Side.Switch") && !path.starts_with(at[2]));
+        const auto then = b.car->log().size();
+        CHECK(b.cabin.open(doors, b.now) == Answer::NoSuch && b.car->log().size() == then && deed(b, door[0]) == DEED(CONFIRMED));
+    }
+    for (const auto& [motion, why] : {std::pair{int(DRIVES), REACH(MOVES)}, {int(READY), REACH(NOT_PARKED)}, {int(NOT_KNOWN), REACH(BARRED)}}) {     // a moving car: none of them, and why
+        Bench b;
+        open(b); b.stand(motion); b.pass(100);
+        const auto before = b.car->log().size();
+        CHECK(b.cabin.close(doors, b.now) == Answer::Refused && deeds(b, door, {DEED(REFUSED), DEED(REFUSED), DEED(REFUSED), DEED(REFUSED)}) && b.car->log().size() == before);
+        for (const auto& name : door) CHECK(int(one(b, name).close_reach) == why);
+    }
+}
+
 // Charging is read, and nobody can ask for it.
 static void charging() {
     Bench b;
@@ -336,6 +418,7 @@ int main() {
     charging();
     nina();
     ninasDoors();
+    ninasFour();
     failing();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;

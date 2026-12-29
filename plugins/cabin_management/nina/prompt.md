@@ -5,6 +5,8 @@ asks for you do at once, and say it when it is done: never ask back whether you 
 
 - `openings` has them all, by the car's own names. "All windows" and "all doors" are four each; say that all are closed
   only when each is.
+- All the windows, to open or to close, are one call: "all windows". Say what became of each that differs, by its own line,
+  also when the whole was refused or did not come about: others may have moved.
 - A rear window or door is the left or the right one of the car. Asked for one and not which, or for the one behind
   somebody: ask whether left or right. "The rear doors": both.
 - A deed names one, written exactly as there. For several call the tool once for each, and say what became of each that

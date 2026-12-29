@@ -26,7 +26,8 @@ public:
     void stand(system_cabin_management_CabinMotion now);    // what State Management says; until then not known
     Answer move(const system_cabin_management_CabinMove& m, Time now);
     system_cabin_management_CabinState state() const;       // without a stamp
-    // For Nina: a window, the roof, a door, the trunk or the hood by its name, all the way.
+    // For Nina: a window, the roof, a door, the trunk or the hood by its name, all the way; or "all windows", and to close "all doors":
+    // each by its own rules. Of these it is Ok if one moves or all are there already; what became of each is in openings().
     Answer open(std::string_view opening, Time now);
     Answer close(std::string_view opening, Time now);
     system_cabin_management_CabinOpenings openings() const; // without a stamp

@@ -36,6 +36,10 @@ constexpr Movable Sided[] = {{PART(LEFT_WINDOW), PART(RIGHT_WINDOW), "Window", "
     {PART(FRONT_LEFT_DOOR), PART(FRONT_RIGHT_DOOR), "FrontDoor", "FrontDoorSwitch"},
     {PART(REAR_LEFT_DOOR), PART(REAR_RIGHT_DOOR), "RearDoor", "RearDoorSwitch"}, {PART(LOCKS), PART(LOCKS), "FrontLocked"}, {PART(LOCKS), PART(LOCKS), "RearLocked"}};
 constexpr Movable Body[] = {{PART(ROOF), PART(ROOF), "sunroof", "sunroofSwitch"}, {PART(HOOD), PART(HOOD), "hood", "hoodSwitch"}, {PART(TRUNK), PART(TRUNK), "trunk", "trunkSwitch"}, {PART(LOCKS), PART(LOCKS), "trunkLocked"}};
+// Nina's word for four at once: each of the four goes the way that it goes alone. All doors are only shut together. Neither the trunk
+// nor the hood is one of the doors.
+struct Every { const char* name; Part front, rear; bool opens; };
+constexpr Every Four[] = {{"all windows", PART(LEFT_WINDOW), PART(REAR_LEFT_WINDOW), true}, {"all doors", PART(FRONT_LEFT_DOOR), PART(REAR_LEFT_DOOR), false}};
 
 }  // namespace
 
@@ -109,6 +113,7 @@ struct Service::Impl {
         bool settling = false;              // the switch is let go; what is left of the way is opened when it stands
         int deed = DEED(NONE);              // Nina's last, and where it was to end
         float end = 0;
+        uint32_t deeds = 0;                 // how many there were of hers
         bool opening() const { return of == Of::Car && what->left != PART(LOCKS); }     // Nina's
         bool roof() const { return what->left == PART(ROOF); }
     };
@@ -117,6 +122,13 @@ struct Service::Impl {
     std::unique_ptr<vehicle::Link> link;
     vehicle::Report report = vehicle::Report(all.size());
     std::vector<Way> ways;
+    struct All {                            // her deed on four at once
+        const Every* what;
+        struct One { size_t way; uint32_t number; };     // and which deed of that one is of this
+        std::vector<One> ones{};
+        int deed = DEED(NONE);
+    };
+    std::vector<All> alls;
 
     explicit Impl(bool is) : real(is) {
         const auto add = [this](const Movable& m, Of of, Side side) {
@@ -131,6 +143,10 @@ struct Service::Impl {
         for (const auto& m : Sided) for (const auto side : {Side::Driver, Side::Passenger}) add(m, Of::Car, side);
         for (const auto& m : Body) add(m, Of::Car, Side::None);
         for (const auto who : {Of::Driver, Of::Passenger}) add(Seat, who, Side::None);
+        for (const auto& four : Four) {
+            auto& all = alls.emplace_back(All{&four});
+            for (size_t i = 0; i < ways.size(); ++i) if (ways[i].what->left == four.front || ways[i].what->left == four.rear) all.ones.push_back({i, 0});
+        }
     }
     std::optional<size_t> row(Of of, std::string_view name, Side side = Side::None) const {
         for (size_t i = 0; i < all.size(); ++i) if (all[i].of == of && all[i].side == side && all[i].name == name) return i;
@@ -210,6 +226,55 @@ struct Service::Impl {
             return motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES ? REACH(MOVES) : motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_READY ? REACH(NOT_PARKED) : REACH(BARRED);
         return opens && locked(w) ? REACH(LOCKED) : REACH(FREE);
     }
+    int reach(const All& all, bool opens) const {       // free if one of them can go; else why not, of the first that is not there
+        if (opens && !all.what->opens) return REACH(FIXED);
+        int why = REACH(AT_END);
+        for (const auto& one : all.ones) {
+            const int is = reach(ways[one.way], opens);
+            if (is == REACH(FREE)) return is;
+            if (why == REACH(AT_END)) why = is;
+        }
+        return why;
+    }
+    int stands(const Way& w) const {
+        const auto is = place(w.at);
+        if (!is) return STANDS(STANDS_NOT_KNOWN);
+        const int percent = int(std::lround(*is));
+        return two(w) ? (percent ? STANDS(OPEN) : STANDS(CLOSED)) : percent < 0 ? STANDS(TILTED) : percent == 0 ? STANDS(CLOSED) : percent >= 100 ? STANDS(OPEN_WHOLLY) : STANDS(OPEN_PARTLY);
+    }
+    int stands(const All& all) const {      // as they all stand; else partly open, or not known if it is not of one
+        const int first = stands(ways[all.ones[0].way]);
+        bool same = true;
+        for (const auto& one : all.ones) {
+            const int is = stands(ways[one.way]);
+            if (is == STANDS(STANDS_NOT_KNOWN)) return is;
+            same = same && is == first;
+        }
+        return same ? first : STANDS(OPEN_PARTLY);
+    }
+    Answer ask(size_t which, bool opens, Time now) {        // her deed on one, alone or as one of four
+        auto& w = ways[which];
+        ++w.deeds;
+        const int is = reach(w, opens);
+        if (is != REACH(FREE) && is != REACH(AT_END)) return w.deed = DEED(REFUSED), Answer::Refused;
+        w.deed = DEED(ASKED), w.end = opens ? 100 : 0;
+        go(which, w.end, now);
+        settle();         // where it is there already
+        return Answer::Ok;
+    }
+    Answer ask(All& all, bool opens, Time now) {
+        if (opens && !all.what->opens) return Answer::NoSuch;
+        bool refused = false, moves = false;
+        all.deed = DEED(NONE);
+        for (auto& one : all.ones) {
+            refused |= ask(one.way, opens, now) != Answer::Ok;
+            moves |= ways[one.way].phase == PHASE(MOVING);
+            one.number = ways[one.way].deeds;
+        }
+        all.deed = DEED(ASKED);
+        settle();
+        return moves || !refused ? Answer::Ok : Answer::Refused;
+    }
     void settle() {     // what became of her deed, by where the car says it stands
         for (auto& w : ways) {
             if (w.deed != DEED(ASKED)) continue;
@@ -217,6 +282,15 @@ struct Service::Impl {
             if (w.phase == PHASE(REFUSED)) w.deed = DEED(REFUSED);
             else if (w.phase == PHASE(NOT_DONE)) w.deed = DEED(NOT_SEEN);
             else if (w.phase == PHASE(STILL)) w.deed = !is ? DEED(NOT_SEEN) : std::abs(*is - w.end) <= 1 ? DEED(CONFIRMED) : DEED(OVERTAKEN);
+        }
+        // Four are done when each is; and not before the last has ended. A later deed on one of them has overtaken this one.
+        for (auto& all : alls) {
+            if (all.deed != DEED(ASKED)) continue;
+            for (const int worst : {DEED(ASKED), DEED(REFUSED), DEED(NOT_SEEN), DEED(OVERTAKEN), DEED(CONFIRMED)}) {
+                if (std::none_of(all.ones.begin(), all.ones.end(), [&](const auto& one) { return (ways[one.way].deeds == one.number ? ways[one.way].deed : DEED(OVERTAKEN)) == worst; })) continue;
+                all.deed = worst;
+                break;
+            }
         }
     }
     void follow(size_t which, Time now) {
@@ -303,15 +377,9 @@ Service::Answer Service::close(std::string_view opening, Time now) { return deed
 Service::Answer Service::deed(std::string_view opening, bool opens, Time now) {
     auto& s = *impl_;
     for (size_t i = 0; i < s.ways.size(); ++i) {
-        auto& w = s.ways[i];
-        if (!w.opening() || opening != s.called(w)) continue;
-        const int reach = s.reach(w, opens);
-        if (reach != REACH(FREE) && reach != REACH(AT_END)) return w.deed = DEED(REFUSED), Answer::Refused;
-        w.deed = DEED(ASKED), w.end = opens ? 100 : 0;
-        s.go(i, w.end, now);
-        s.settle();         // where it is there already
-        return Answer::Ok;
+        if (s.ways[i].opening() && opening == s.called(s.ways[i])) return s.ask(i, opens, now);
     }
+    for (auto& all : s.alls) if (opening == all.what->name) return s.ask(all, opens, now);
     return Answer::NoSuch;
 }
 system_cabin_management_CabinOpenings Service::openings() const {
@@ -322,15 +390,26 @@ system_cabin_management_CabinOpenings Service::openings() const {
         if (!w.opening()) continue;
         auto& one = m.openings[m.openings_count++];
         std::string_view(s.called(w)).copy(one.name, sizeof one.name - 1);
+        one.stands = system_cabin_management_CabinStands(s.stands(w));
         if (const auto is = s.place(w.at)) {
             const int percent = int(std::lround(*is));
-            one.stands = s.two(w) ? (percent ? STANDS(OPEN) : STANDS(CLOSED)) : percent < 0 ? STANDS(TILTED) : percent == 0 ? STANDS(CLOSED) : percent >= 100 ? STANDS(OPEN_WHOLLY) : STANDS(OPEN_PARTLY);
             if (percent >= 0 && !s.two(w)) one.open_percent_count = 1, one.open_percent[0] = uint32_t(percent);
         }
         if (w.lock && s.report[*w.lock]) one.locked_count = 1, one.locked[0] = s.locked(w);
         one.open_reach = system_cabin_management_CabinReach(s.reach(w, true));
         one.close_reach = system_cabin_management_CabinReach(s.reach(w, false));
         one.deed = system_cabin_management_CabinDeed(w.deed);
+    }
+    // Her port lets a deed through only on what is listed here, and settles it by that. The message has room for twelve: the eleven and
+    // all windows. All doors come with a greater max_count in package.art, and until then she shuts the doors one by one.
+    for (const auto& all : s.alls) {
+        if (m.openings_count == std::size(m.openings)) break;
+        auto& one = m.openings[m.openings_count++];
+        std::string_view(all.what->name).copy(one.name, sizeof one.name - 1);
+        one.stands = system_cabin_management_CabinStands(s.stands(all));
+        one.open_reach = system_cabin_management_CabinReach(s.reach(all, true));
+        one.close_reach = system_cabin_management_CabinReach(s.reach(all, false));
+        one.deed = system_cabin_management_CabinDeed(all.deed);
     }
     return m;
 }

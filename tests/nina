@@ -24,6 +24,10 @@ name = r"[a-z' ]*(?:window|door)|roof|trunk|hood"
 names = set(re.findall(rf'(?:return|[?:]) "({name})"', read("core/service.cpp")))
 fields = re.findall(r'^ +opening: \{.*description: "(.*)"\}$', read("nina/tools.yaml"), re.M)
 missing = [one for text in fields for one in sorted(names) if one not in text]
+# Of her words for four at once she has those that the service lists (cabin_test: the message has room for one), in both tools and the prompt.
+four = re.findall(r'\{"(all \w+)", PART', read("core/service.cpp"))
+for text in (*fields, *re.findall(r"^    description: (.* window, .*)$", read("nina/tools.yaml"), re.M), read("nina/prompt.md").split("one call: ")[-1][:20]):
+    if four[:1] != ["all windows"] or "all windows" not in text or "all doors" in text: sys.exit(f"Cabin's words for four at once, {four}, and she has: {text}")
 called = set(re.findall(rf'call it with "({name})"', read("nina/prompt.md")))
 plugin = yaml.safe_load(read("plugin.yaml"))
 shown = {one: "doors" for one in names if one.endswith("door") or one in ("trunk", "hood")}

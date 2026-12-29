@@ -6,7 +6,9 @@
 
 #include <QElapsedTimer>
 
+#include <algorithm>
 #include <map>
+#include <vector>
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
@@ -93,6 +95,40 @@ int main(int argc, char** argv) {
     std::tie(good, said) = rig.ask("close my window", "cabin_close", R"({"opening":"driver's window"})", "unknown");
     CHECK(good && shown("leftWindow") == 50);
     std::puts("PASS CN-05 the car took it and nothing moves: not said to be done");
+
+    // All windows are one call. The car shuts those of `these` that it is asked for; the others it must not be asked for.
+    bool others = false;
+    const auto shuts = [&](const std::vector<QByteArray>& these) {
+        return [&, these, before = carried().size()] {
+            const auto since = [&] { return carried().mid(std::max<qsizetype>(0, before - 1)); };
+            for (const auto& path : these)
+                if (!Rig::wait([&] { return since().contains(path + "Switch ONE_SHOT_CLOSE"); }, 8000)) return void(qCritical() << "the car was not asked for" << path << carried());
+            for (int i = 1; i <= 4; ++i) {
+                for (const auto& path : these) at[path] -= at[path] / (5 - i);
+                car();
+            }
+            for (const auto& path : {left, right, rearLeft, rearRight})
+                others |= since().contains(path + "Switch ONE_SHOT_CLOSE") != (std::find(these.begin(), these.end(), path) != these.end());
+        };
+    };
+    const auto readable = [&](const QString& what) { return Rig::wait([&] { return rig.read("how do the windows stand", "cabin_now").contains(what); }, 15000); };
+    at[left] = 60, at[right] = 0, at[rearLeft] = 40, at[rearRight] = 100;
+    CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 60 && shown("rightWindow") == 0; }) && readable("\"open_percent\":[40]"));
+    std::tie(good, said) = rig.ask("close all the windows", "cabin_close", R"({"opening":"all windows"})", "confirmed", "request", shuts({left, rearLeft, rearRight}));
+    CHECK(good && !others && shown("leftWindow") == 0 && at[rearLeft] == 0 && at[rearRight] == 0);
+    std::tie(good, said) = rig.ask("close all the windows", "cabin_close", R"({"opening":"all windows"})", "refused");
+    CHECK(good && said.contains("closed already"));
+    std::tie(good, said) = rig.ask("open all the windows", "cabin_open", R"({"opening":"all windows"})", "refused");
+    CHECK(good && said.contains("I can't tell whether the car is parked, so I left it as it is."));
+    std::tie(good, said) = rig.ask("open all the doors", "cabin_open", R"({"opening":"all doors"})", "refused");
+    CHECK(good && said.contains("all windows"));
+    at[left] = 60, at[rearLeft] = 40, at[rearRight] = -1000;
+    CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 60; }) && readable("\"name\":\"rear right window\"}"));
+    std::tie(good, said) = rig.ask("close all the windows", "cabin_close", R"({"opening":"all windows"})", "failed", "request", shuts({left, rearLeft}));
+    CHECK(good && !others && shown("leftWindow") == 0 && at[rearLeft] == 0);
+    std::puts("PASS CN-08 all windows by one call: those that can close do, one that is closed is left, and with one that is not known it is not said to be done");
+    at[left] = 50, at[rearRight] = 0;
+    CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 50; }));
 
     QFile parts(qEnvironmentVariable("TEST_TMPDIR") + "/stand");
     const auto stand = parts.open(QIODevice::ReadOnly) ? QString::fromUtf8(parts.readAll()).split(' ', Qt::SkipEmptyParts) : QStringList();
