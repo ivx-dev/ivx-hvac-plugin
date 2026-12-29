@@ -1,6 +1,6 @@
 name: cabin-management
 id: 25                     # ivx manifests/addresses.yaml
-version: 0.4.4
+version: 0.4.5
 category: management/devices
 description: the front seats, windows, roof, doors and locks, how they stand and to move them
 avatar: avatar.webp
@@ -16,7 +16,7 @@ view:
   title: Cabin
   library: libCabinManagementView.so
   qml: CabinManagement.View
-  icon: app
+  icon: car
   order: 36
   menu:                    # the top bar's menu (ivx-docs IVX-HMI-BAR): the page shows the node it is told (model.view)
     card: false
