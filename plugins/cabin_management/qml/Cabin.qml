@@ -31,7 +31,9 @@ QtObject {
     property var phases: ({})
     onNowChanged: {
         const now = root.now.requests ?? {}, was = phases
-        phases = Object.fromEntries(Object.entries(now).map(([key, r]) => [key, r.phase]))
+        const heard = {}                                 // Qt's engine has no Object.fromEntries
+        for (const key in now) heard[key] = now[key].phase
+        phases = heard
         if (!follows || !model?.askView || model.view === undefined) return
         for (const key in now)
             if (now[key].phase === Cabin.Moving && was[key] !== Cabin.Moving) show(key)
