@@ -1,12 +1,12 @@
 name: cabin-management
 id: 25                     # ivx manifests/addresses.yaml
-version: 0.4.2
+version: 0.4.3
 category: management/devices
 description: the front seats, windows, roof, doors and locks, how they stand and to move them
 avatar: avatar.webp
 targets: [ivx]
 needs: [ivx-view/2]
-attention:                 # what the screen shows after a deed of Nina's (ivx-hmi plugins/common/README.md): a window, all windows or the roof, the page as it stands
+attention:                 # what the screen shows after a deed of Nina's (ivx-hmi plugins/common/README.md): a window, several or the roof, the page as it stands
   cabin_open:
     opening: {"driver's door": doors, "passenger's door": doors, rear left door: doors, rear right door: doors, trunk: doors, hood: doors}
   cabin_close:

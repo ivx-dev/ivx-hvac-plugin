@@ -126,8 +126,12 @@ int main(int argc, char** argv) {
     CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 60; }) && readable("\"name\":\"rear right window\"}"));
     std::tie(good, said) = rig.ask("close all the windows", "cabin_close", R"({"opening":"all windows"})", "failed", "request", shuts({left, rearLeft}));
     CHECK(good && !others && shown("leftWindow") == 0 && at[rearLeft] == 0);
+    at[left] = 60, at[right] = 50, at[rearLeft] = 40, at[rearRight] = 30;
+    CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 60 && shown("rightWindow") == 50; }) && readable("\"open_percent\":[30]"));
+    std::tie(good, said) = rig.ask("close the front windows", "cabin_close", R"({"opening":"front windows"})", "confirmed", "request", shuts({left, right}));
+    CHECK(good && !others && shown("leftWindow") == 0 && shown("rightWindow") == 0 && at[rearLeft] == 40);
     std::puts("PASS CN-08 all windows by one call: those that can close do, one that is closed is left, and with one that is not known it is not said to be done");
-    at[left] = 50, at[rearRight] = 0;
+    at[left] = 50, at[rearLeft] = 0, at[rearRight] = 0;
     CHECK(car() && Rig::wait([&] { return shown("leftWindow") == 50; }));
 
     QFile parts(qEnvironmentVariable("TEST_TMPDIR") + "/stand");

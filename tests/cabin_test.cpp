@@ -188,7 +188,7 @@ static void nina() {
     const std::string left = Door + "Row1.DriverSide.Window.", driver = "driver's window", passenger = "passenger's window", roof = "roof";
     {
         Bench b;
-        CHECK(b.cabin.openings().openings_count == 13 && b.cabin.openings().stand_in);
+        CHECK(b.cabin.openings().openings_count == 15 && b.cabin.openings().stand_in);
         auto w = one(b, driver);
         CHECK(int(w.stands) == STANDS(CLOSED) && int(w.open_reach) == REACH(FREE) && int(w.close_reach) == REACH(AT_END) && w.open_percent[0] == 0 && deed(b, driver) == DEED(NONE));
         CHECK(b.cabin.open("the door", b.now) == Answer::NoSuch && b.cabin.close("door", b.now) == Answer::NoSuch && b.cabin.open("", b.now) == Answer::NoSuch);
@@ -299,7 +299,7 @@ static void ninasDoors() {
     }
 }
 
-// Four in one deed of hers: each by its own rules and by its own way, and what became of each is said.
+// Several in one deed of hers: each by its own rules and by its own way, and what became of each is said.
 static void ninasFour() {
     const std::string windows = "all windows", doors = "all doors";
     const std::string window[] = {"driver's window", "passenger's window", "rear left window", "rear right window"}, door[] = {"driver's door", "passenger's door", "rear left door", "rear right door"};
@@ -357,6 +357,37 @@ static void ninasFour() {
         CHECK(b.cabin.close(windows, b.now) == Answer::Ok); b.pass(500); CHECK(b.cabin.open(window[1], b.now) == Answer::Ok); b.pass(6000);
         CHECK(deed(b, windows) == DEED(OVERTAKEN) && deed(b, window[1]) == DEED(CONFIRMED) && int(one(b, window[1]).stands) == STANDS(OPEN_WHOLLY) && int(one(b, window[0]).stands) == STANDS(CLOSED));
         b.car->ways(Ways::Silent); CHECK(b.cabin.open(windows, b.now) == Answer::Ok); b.pass(5000); CHECK(deed(b, windows) == DEED(NOT_SEEN) && deed(b, window[1]) == DEED(CONFIRMED));
+    }
+    // A pair is as all four are: these two and no other.
+    for (const int first : {0, 2}) {
+        const std::string pair = first ? "rear windows" : "front windows", rest = first ? "front windows" : "rear windows";
+        Bench b;
+        stand(b, {60, 100, 30, 100});
+        CHECK(int(one(b, pair).close_reach) == REACH(FREE) && int(one(b, pair).stands) == STANDS(OPEN_PARTLY));
+        auto before = b.car->log().size();
+        CHECK(b.cabin.close(pair, b.now) == Answer::Ok && deed(b, pair) == DEED(ASKED) && deed(b, rest) == DEED(NONE) && deed(b, windows) == DEED(NONE)); b.pass(6000);
+        CHECK(deed(b, pair) == DEED(CONFIRMED) && deed(b, window[first]) == DEED(CONFIRMED) && deed(b, window[first + 1]) == DEED(CONFIRMED) && deed(b, window[2 - first]) == DEED(NONE) && deed(b, window[3 - first]) == DEED(NONE));
+        CHECK(int(one(b, pair).stands) == STANDS(CLOSED) && int(one(b, pair).close_reach) == REACH(AT_END) && int(one(b, windows).stands) == STANDS(OPEN_PARTLY));
+        CHECK(b.car->log().size() > before);
+        for (const auto& path : asked(b, before)) CHECK((path == at[first] + "Window.Switch" || path == at[first + 1] + "Window.Switch"));
+        CHECK(b.cabin.open(pair, b.now) == Answer::Ok); b.pass(6000); CHECK(deed(b, pair) == DEED(CONFIRMED) && int(one(b, pair).stands) == STANDS(OPEN_WHOLLY));
+        b.car->unknown(at[first] + "Window.Position", true); b.pass(100);       // one is not known: the other goes, and the pair is not said to be done
+        CHECK(b.cabin.close(pair, b.now) == Answer::Ok && deed(b, window[first]) == DEED(REFUSED)); b.pass(6000); CHECK(deed(b, pair) == DEED(REFUSED) && deed(b, window[first + 1]) == DEED(CONFIRMED));
+        b.stand(NOT_KNOWN); before = b.car->log().size();
+        CHECK(b.cabin.open(pair, b.now) == Answer::Refused && deed(b, pair) == DEED(REFUSED) && b.car->log().size() == before);
+    }
+    {   // all are being closed, and the front ones are to open: the front ones are of the later deed, and the rear ones go on
+        Bench b;
+        stand(b, {80, 80, 80, 80});
+        CHECK(b.cabin.close(windows, b.now) == Answer::Ok); b.pass(700);
+        CHECK(b.cabin.open("front windows", b.now) == Answer::Ok && deed(b, "front windows") == DEED(ASKED)); b.pass(100);
+        CHECK(deed(b, windows) == DEED(ASKED));     // for the rear ones
+        b.pass(8000);
+        CHECK(deed(b, windows) == DEED(OVERTAKEN) && deed(b, "front windows") == DEED(CONFIRMED) && deeds(b, window, {DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED), DEED(CONFIRMED)}));
+        CHECK(int(one(b, "front windows").stands) == STANDS(OPEN_WHOLLY) && int(one(b, "rear windows").stands) == STANDS(CLOSED) && deed(b, "rear windows") == DEED(NONE));
+        // and the other way round: all of them after a pair
+        CHECK(b.cabin.open("rear windows", b.now) == Answer::Ok); b.pass(700); CHECK(b.cabin.close(windows, b.now) == Answer::Ok); b.pass(100); CHECK(deed(b, "rear windows") == DEED(OVERTAKEN)); b.pass(8000);
+        CHECK(deed(b, windows) == DEED(CONFIRMED) && int(one(b, windows).stands) == STANDS(CLOSED));
     }
     // The doors: parked only, never opened together, and neither the trunk nor the hood is one of them.
     const std::string others[] = {"Vehicle.Body.Trunk.Rear.", "Vehicle.Body.Hood."};

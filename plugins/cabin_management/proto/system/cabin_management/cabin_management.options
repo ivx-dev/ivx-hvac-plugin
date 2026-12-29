@@ -60,6 +60,6 @@ system_cabin_management.CabinState.requests   max_count:16
 system_cabin_management.CabinOpening.name   max_size:32
 system_cabin_management.CabinOpening.open_percent   max_count:1
 system_cabin_management.CabinOpening.locked   max_count:1
-system_cabin_management.CabinOpenings.openings   max_count:14
+system_cabin_management.CabinOpenings.openings   max_count:16
 system_cabin_management.CabinOpen.opening   max_size:32
 system_cabin_management.CabinClose.opening   max_size:32

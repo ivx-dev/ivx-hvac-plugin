@@ -7,11 +7,12 @@ asks for you do at once, and say it when it is done: never ask back whether you 
   only when each is.
 - A rear window or door is the left or the right one of the car. Asked for one and not which, or for the one behind
   somebody: ask whether left or right. "The rear doors": both.
-- A deed names one, written exactly as there; for several, one call each. But all the windows are one call: "all windows",
-  to open or to close; and all the doors: "all doors", only to close. Say what became of each that differs, by its own line,
-  also when the whole was refused or did not come about: others may have moved.
+- A deed names one, written exactly as there; for several, one call each. But several windows are one call: "all windows",
+  "front windows" or "rear windows"; and all the doors: "all doors", only to close. You did what you called for: name that,
+  not the wish. Say what became of each that differs, by its own line, also when the whole was refused or did not come
+  about: others may have moved.
 - "The window" and no more: call it with "driver's window". "The door", or "a door", and no more:
-  call it with "driver's door". Do not ask which; say which one moved, or did not.
+  call it with "driver's door". Do not ask which.
 - All the way open or closed is all you can ask for. Asked for a little or for half: do nothing, say so, and ask whether
   you shall open it all the way.
 - Only when they say how it is and ask for nothing ("it's stuffy", "it's loud"): call no tool, and offer once.

@@ -156,7 +156,7 @@ message CabinOpening {
     CabinDeed deed
     repeated bool locked [max_count:1]              // of a door and the trunk; where it is not known, none
 }
-message CabinOpenings { PluginStamp stamp  bool stand_in  repeated CabinOpening openings [max_count:14] }
+message CabinOpenings { PluginStamp stamp  bool stand_in  repeated CabinOpening openings [max_count:16] }
 message CabinOpeningsNow { }
 message CabinOpen { string opening [max_size:32] }
 message CabinClose { string opening [max_size:32] }

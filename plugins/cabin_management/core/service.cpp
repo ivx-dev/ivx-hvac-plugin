@@ -36,10 +36,11 @@ constexpr Movable Sided[] = {{PART(LEFT_WINDOW), PART(RIGHT_WINDOW), "Window", "
     {PART(FRONT_LEFT_DOOR), PART(FRONT_RIGHT_DOOR), "FrontDoor", "FrontDoorSwitch"},
     {PART(REAR_LEFT_DOOR), PART(REAR_RIGHT_DOOR), "RearDoor", "RearDoorSwitch"}, {PART(LOCKS), PART(LOCKS), "FrontLocked"}, {PART(LOCKS), PART(LOCKS), "RearLocked"}};
 constexpr Movable Body[] = {{PART(ROOF), PART(ROOF), "sunroof", "sunroofSwitch"}, {PART(HOOD), PART(HOOD), "hood", "hoodSwitch"}, {PART(TRUNK), PART(TRUNK), "trunk", "trunkSwitch"}, {PART(LOCKS), PART(LOCKS), "trunkLocked"}};
-// Nina's word for four at once: each of the four goes the way that it goes alone. All doors are only shut together. Neither the trunk
-// nor the hood is one of the doors.
-struct Every { const char* name; Part front, rear; bool opens; };
-constexpr Every Four[] = {{"all windows", PART(LEFT_WINDOW), PART(REAR_LEFT_WINDOW), true}, {"all doors", PART(FRONT_LEFT_DOOR), PART(REAR_LEFT_DOOR), false}};
+// Nina's word for several at once, a pair of the two sides or both pairs: each goes the way that it goes alone. All doors are only shut
+// together. Neither the trunk nor the hood is one of the doors.
+struct Every { const char* name; Part pair, other; bool opens; };
+constexpr Every Sets[] = {{"all windows", PART(LEFT_WINDOW), PART(REAR_LEFT_WINDOW), true}, {"front windows", PART(LEFT_WINDOW), PART(LEFT_WINDOW), true},
+    {"rear windows", PART(REAR_LEFT_WINDOW), PART(REAR_LEFT_WINDOW), true}, {"all doors", PART(FRONT_LEFT_DOOR), PART(REAR_LEFT_DOOR), false}};
 
 }  // namespace
 
@@ -122,7 +123,7 @@ struct Service::Impl {
     std::unique_ptr<vehicle::Link> link;
     vehicle::Report report = vehicle::Report(all.size());
     std::vector<Way> ways;
-    struct All {                            // her deed on four at once
+    struct All {                            // her deed on several at once
         const Every* what;
         struct One { size_t way; uint32_t number; };     // and which deed of that one is of this
         std::vector<One> ones{};
@@ -143,9 +144,9 @@ struct Service::Impl {
         for (const auto& m : Sided) for (const auto side : {Side::Driver, Side::Passenger}) add(m, Of::Car, side);
         for (const auto& m : Body) add(m, Of::Car, Side::None);
         for (const auto who : {Of::Driver, Of::Passenger}) add(Seat, who, Side::None);
-        for (const auto& four : Four) {
-            auto& all = alls.emplace_back(All{&four});
-            for (size_t i = 0; i < ways.size(); ++i) if (ways[i].what->left == four.front || ways[i].what->left == four.rear) all.ones.push_back({i, 0});
+        for (const auto& set : Sets) {
+            auto& all = alls.emplace_back(All{&set});
+            for (size_t i = 0; i < ways.size(); ++i) if (ways[i].what->left == set.pair || ways[i].what->left == set.other) all.ones.push_back({i, 0});
         }
     }
     std::optional<size_t> row(Of of, std::string_view name, Side side = Side::None) const {
@@ -252,7 +253,7 @@ struct Service::Impl {
         }
         return same ? first : STANDS(OPEN_PARTLY);
     }
-    Answer ask(size_t which, bool opens, Time now) {        // her deed on one, alone or as one of four
+    Answer ask(size_t which, bool opens, Time now) {        // her deed on one, alone or as one of several
         auto& w = ways[which];
         ++w.deeds;
         const int is = reach(w, opens);
@@ -283,7 +284,7 @@ struct Service::Impl {
             else if (w.phase == PHASE(NOT_DONE)) w.deed = DEED(NOT_SEEN);
             else if (w.phase == PHASE(STILL)) w.deed = !is ? DEED(NOT_SEEN) : std::abs(*is - w.end) <= 1 ? DEED(CONFIRMED) : DEED(OVERTAKEN);
         }
-        // Four are done when each is; and not before the last has ended. A later deed on one of them has overtaken this one.
+        // Several are done when each is; and not before the last has ended. A later deed on one of them, whichever, has overtaken this one.
         for (auto& all : alls) {
             if (all.deed != DEED(ASKED)) continue;
             for (const int worst : {DEED(ASKED), DEED(REFUSED), DEED(NOT_SEEN), DEED(OVERTAKEN), DEED(CONFIRMED)}) {
@@ -400,7 +401,7 @@ system_cabin_management_CabinOpenings Service::openings() const {
         one.close_reach = system_cabin_management_CabinReach(s.reach(w, false));
         one.deed = system_cabin_management_CabinDeed(w.deed);
     }
-    // Her port lets a deed through only on what is listed here, and settles it by that: the eleven, and her two words for four.
+    // Her port lets a deed through only on what is listed here, and settles it by that: the eleven, and her words for several.
     for (const auto& all : s.alls) {
         if (m.openings_count == std::size(m.openings)) break;
         auto& one = m.openings[m.openings_count++];

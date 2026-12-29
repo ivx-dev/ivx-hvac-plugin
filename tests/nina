@@ -24,11 +24,11 @@ name = r"[a-z' ]*(?:window|door)|roof|trunk|hood"
 names = set(re.findall(rf'(?:return|[?:]) "({name})"', read("core/service.cpp")))
 fields = re.findall(r'^ +opening: \{.*description: "(.*)"\}$', read("nina/tools.yaml"), re.M)
 missing = [one for text in fields for one in sorted(names) if one not in text]
-# Her words for four at once, as the service has them: each in the tools that take it, and in the prompt; and all doors are never opened.
-four = dict(re.findall(r'\{"(all \w+)", PART.*?, (true|false)\}', read("core/service.cpp")))
+# Her words for several at once, as the service has them: each in the tools that take it, and in the prompt; and all doors are never opened.
+sets = dict(re.findall(r'\{"(\w+ \w+)", PART.*?, (true|false)\}', read("core/service.cpp")))
 tools = {one["name"]: one["description"] + one.get("fields", {}).get("opening", {}).get("description", "") for one in yaml.safe_load(read("nina/tools.yaml"))["tools"]}
-if four != {"all windows": "true", "all doors": "false"}: sys.exit(f"Cabin's words for four at once: {four}")
-for one, opens in four.items():
+if sets != {"all windows": "true", "front windows": "true", "rear windows": "true", "all doors": "false"}: sys.exit(f"Cabin's words for several at once: {sets}")
+for one, opens in sets.items():
     if f", {one}, " not in tools["cabin_close"] or (one in tools["cabin_open"]) != (opens == "true") or f'"{one}"' not in read("nina/prompt.md").split(" are one call:")[-1].split(".")[0]: sys.exit(f"Cabin's {one}: not in her words as in the service")
 if len(read("nina/prompt.md").encode()) > 2048: sys.exit("Cabin's prompt.md: more than the 2048 bytes that she takes")
 called = set(re.findall(rf'call it with "({name})"', read("nina/prompt.md")))
