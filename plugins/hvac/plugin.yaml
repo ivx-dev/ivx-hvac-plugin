@@ -1,8 +1,9 @@
 name: hvac
 id: 3                      # ivx manifests/addresses.yaml
-version: 0.3.1
+version: 0.3.2
 category: management/devices
 description: the climate, each front seat its own, with what the car reports of the cabin
+avatar: avatar.webp
 targets: [ivx]
 needs: [ivx-view/2]
 system:
