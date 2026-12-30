@@ -24,11 +24,13 @@ read:Vehicle.Cabin.Door.Row1.PassengerSide.IsOpen
 read:Vehicle.Cabin.Door.Row1.PassengerSide.Switch
 read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Position
 read:Vehicle.Cabin.Door.Row1.PassengerSide.Window.Switch
+read:Vehicle.Cabin.Door.Row2.DriverSide.IsChildLockActive
 read:Vehicle.Cabin.Door.Row2.DriverSide.IsLocked
 read:Vehicle.Cabin.Door.Row2.DriverSide.IsOpen
 read:Vehicle.Cabin.Door.Row2.DriverSide.Switch
 read:Vehicle.Cabin.Door.Row2.DriverSide.Window.Position
 read:Vehicle.Cabin.Door.Row2.DriverSide.Window.Switch
+read:Vehicle.Cabin.Door.Row2.PassengerSide.IsChildLockActive
 read:Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked
 read:Vehicle.Cabin.Door.Row2.PassengerSide.IsOpen
 read:Vehicle.Cabin.Door.Row2.PassengerSide.Switch

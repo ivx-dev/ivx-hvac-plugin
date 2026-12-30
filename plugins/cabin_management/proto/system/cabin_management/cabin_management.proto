@@ -68,6 +68,7 @@ enum CabinReach {
     CabinReach_CABIN_MOVES = 5;
     CabinReach_CABIN_NOT_PARKED = 6;
     CabinReach_CABIN_LOCKED = 7;
+    CabinReach_CABIN_CHILD_LOCK = 8;
 }
 
 enum CabinDeed {

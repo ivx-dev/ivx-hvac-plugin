@@ -138,6 +138,7 @@ enum CabinReach {           // how a deed finds it
     CABIN_MOVES = 5         // not now: it drives
     CABIN_NOT_PARKED = 6    // not now: it stands ready to drive
     CABIN_LOCKED = 7        // not now: this door, or the trunk, is locked
+    CABIN_CHILD_LOCK = 8    // not for her: this rear door's child lock is on
 }
 enum CabinDeed {            // what became of the last one she asked for
     CABIN_DEED_NONE = 0

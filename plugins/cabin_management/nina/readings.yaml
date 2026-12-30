@@ -12,6 +12,7 @@ CABIN_OPEN:
     CabinReach_CABIN_MOVES: ["reach(barred)", "because(moves)"]
     CabinReach_CABIN_NOT_PARKED: ["reach(barred)", "because(ready)"]
     CabinReach_CABIN_LOCKED: ["reach(barred)", "because(locked)"]
+    CabinReach_CABIN_CHILD_LOCK: ["reach(barred)", "because(child_lock)"]
 CABIN_CLOSE:
   field: close_reach
   atoms:

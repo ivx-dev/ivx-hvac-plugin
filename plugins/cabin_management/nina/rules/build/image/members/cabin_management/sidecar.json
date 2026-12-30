@@ -1,7 +1,7 @@
 {
  "format": "metis-sidecar/1",
  "catalog": "cabin_management",
- "key": "8449b6a1970a9ac9f9813d04b0b96e5d1efb1a0c462d3b48fbce05afefb42cf1",
+ "key": "9550e2dac5f0bef60c2f17f96711bda901c7eb06b1dd71bc901c1ec6b9cc686e",
  "extensions": [],
  "init": {},
  "steps": 0,
@@ -11,7 +11,7 @@
  "events": [
   {
    "i": 0,
-   "canon": 12,
+   "canon": 14,
    "name": "open",
    "rule": "open",
    "kind": "clause",
@@ -20,7 +20,7 @@
   },
   {
    "i": 1,
-   "canon": 14,
+   "canon": 16,
    "name": "open_end",
    "rule": "open_end",
    "kind": "clause",
@@ -29,7 +29,7 @@
   },
   {
    "i": 2,
-   "canon": 16,
+   "canon": 18,
    "name": "open_fixed",
    "rule": "open_fixed",
    "kind": "clause",
@@ -38,7 +38,7 @@
   },
   {
    "i": 3,
-   "canon": 15,
+   "canon": 17,
    "name": "open_barred",
    "rule": "open_barred",
    "kind": "clause",
@@ -47,7 +47,7 @@
   },
   {
    "i": 4,
-   "canon": 13,
+   "canon": 15,
    "name": "open_absent",
    "rule": "open_absent",
    "kind": "clause",
@@ -56,7 +56,7 @@
   },
   {
    "i": 5,
-   "canon": 17,
+   "canon": 19,
    "name": "open_unseen",
    "rule": "open_unseen",
    "kind": "clause",
@@ -65,7 +65,7 @@
   },
   {
    "i": 6,
-   "canon": 6,
+   "canon": 8,
    "name": "close",
    "rule": "close",
    "kind": "clause",
@@ -74,7 +74,7 @@
   },
   {
    "i": 7,
-   "canon": 8,
+   "canon": 10,
    "name": "close_end",
    "rule": "close_end",
    "kind": "clause",
@@ -83,7 +83,7 @@
   },
   {
    "i": 8,
-   "canon": 10,
+   "canon": 12,
    "name": "close_fixed",
    "rule": "close_fixed",
    "kind": "clause",
@@ -92,7 +92,7 @@
   },
   {
    "i": 9,
-   "canon": 9,
+   "canon": 11,
    "name": "close_barred",
    "rule": "close_barred",
    "kind": "clause",
@@ -101,7 +101,7 @@
   },
   {
    "i": 10,
-   "canon": 7,
+   "canon": 9,
    "name": "close_absent",
    "rule": "close_absent",
    "kind": "clause",
@@ -110,7 +110,7 @@
   },
   {
    "i": 11,
-   "canon": 11,
+   "canon": 13,
    "name": "close_unseen",
    "rule": "close_unseen",
    "kind": "clause",
@@ -119,7 +119,7 @@
   },
   {
    "i": 12,
-   "canon": 3,
+   "canon": 5,
    "name": "barred_moves[V=open]",
    "rule": "barred_moves",
    "kind": "clause",
@@ -128,7 +128,7 @@
   },
   {
    "i": 13,
-   "canon": 2,
+   "canon": 4,
    "name": "barred_moves[V=close]",
    "rule": "barred_moves",
    "kind": "clause",
@@ -137,7 +137,7 @@
   },
   {
    "i": 14,
-   "canon": 5,
+   "canon": 7,
    "name": "barred_ready[V=open]",
    "rule": "barred_ready",
    "kind": "clause",
@@ -146,7 +146,7 @@
   },
   {
    "i": 15,
-   "canon": 4,
+   "canon": 6,
    "name": "barred_ready[V=close]",
    "rule": "barred_ready",
    "kind": "clause",
@@ -155,7 +155,7 @@
   },
   {
    "i": 16,
-   "canon": 1,
+   "canon": 3,
    "name": "barred_locked[V=open]",
    "rule": "barred_locked",
    "kind": "clause",
@@ -164,12 +164,30 @@
   },
   {
    "i": 17,
-   "canon": 0,
+   "canon": 2,
    "name": "barred_locked[V=close]",
    "rule": "barred_locked",
    "kind": "clause",
    "stage": "serve",
    "line": "It is locked, so I left it. A person unlocks it on Cabin's Doors page; I cannot."
+  },
+  {
+   "i": 18,
+   "canon": 1,
+   "name": "barred_child_lock[V=open]",
+   "rule": "barred_child_lock",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "Its child lock is on, so I left it. A person opens it from outside."
+  },
+  {
+   "i": 19,
+   "canon": 0,
+   "name": "barred_child_lock[V=close]",
+   "rule": "barred_child_lock",
+   "kind": "clause",
+   "stage": "serve",
+   "line": "Its child lock is on, so I left it. A person opens it from outside."
   }
  ],
  "cards": [
@@ -554,6 +572,31 @@
       },
       {
        "atom": "because(locked)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "effects": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      }
+     ],
+     "target": null
+    },
+    {
+     "name": "barred_child_lock",
+     "stage": "serve",
+     "doc": "Its child lock is on, so I left it. A person opens it from outside.",
+     "premises": [
+      {
+       "atom": "refused(V)",
+       "n": 1,
+       "kept": false
+      },
+      {
+       "atom": "because(child_lock)",
        "n": 1,
        "kept": false
       }

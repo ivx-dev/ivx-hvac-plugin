@@ -299,6 +299,47 @@ static void ninasDoors() {
     }
 }
 
+// A rear door whose child lock is on is not hers to open: a child on the back seat asks her as anybody does. Whoever touches the page sits in front.
+static void childLock() {
+    const std::string name[] = {"rear left door", "rear right door"}, at[] = {Door + "Row2.DriverSide.", Door + "Row2.PassengerSide."};
+    for (const int i : {0, 1}) {
+        const auto& mine = name[i];
+        const auto& other = name[1 - i];
+        Bench b;
+        CHECK(int(one(b, mine).open_reach) == REACH(FREE));
+        b.hand(at[i] + "IsChildLockActive", 1); b.pass(100);
+        const auto before = b.car->log().size();
+        CHECK(b.cabin.open(mine, b.now) == Answer::Refused && deed(b, mine) == DEED(REFUSED) && int(one(b, mine).open_reach) == REACH(CHILD_LOCK)); b.pass(600);
+        CHECK(b.car->log().size() == before && b.at(at[i] + "IsOpen") == 0 && !b.is().requests_count);
+        // the other rear door, a front one, a window and the trunk go as ever
+        CHECK(int(one(b, other).open_reach) == REACH(FREE) && b.cabin.open(other, b.now) == Answer::Ok); b.pass(600); CHECK(deed(b, other) == DEED(CONFIRMED) && b.at(at[1 - i] + "IsOpen") == 1);
+        for (const std::string one : {"driver's door", "passenger's door", "trunk", "hood", i ? "rear right window" : "rear left window"}) { CHECK(b.cabin.open(one, b.now) == Answer::Ok); b.pass(5000); CHECK(deed(b, one) == DEED(CONFIRMED)); }
+        CHECK(b.at(at[i] + "IsOpen") == 0 && b.cabin.open("all doors", b.now) == Answer::NoSuch && int(one(b, "all doors").open_reach) == REACH(FIXED));
+        // what bars every door is said before it, and so is the lock
+        b.stand(DRIVES); CHECK(int(one(b, mine).open_reach) == REACH(MOVES)); b.stand(PARKED);
+        b.hand(at[i] + "IsLocked", 1); b.pass(100); CHECK(int(one(b, mine).open_reach) == REACH(LOCKED) && b.cabin.open(mine, b.now) == Answer::Refused);
+        b.hand(at[i] + "IsLocked", 0); b.pass(100); CHECK(int(one(b, mine).open_reach) == REACH(CHILD_LOCK));
+        // a touch on the page opens it, and she shuts it
+        CHECK(b.is().can & 1u << (i ? PART(REAR_RIGHT_DOOR) : PART(REAR_LEFT_DOOR)));
+        CHECK(b.move(i ? PART(REAR_RIGHT_DOOR) : PART(REAR_LEFT_DOOR), 100) == Answer::Ok); b.pass(600); CHECK(b.at(at[i] + "IsOpen") == 1 && int(one(b, mine).open_reach) == REACH(AT_END));
+        CHECK(int(one(b, mine).close_reach) == REACH(FREE) && b.cabin.close(mine, b.now) == Answer::Ok); b.pass(1500); CHECK(deed(b, mine) == DEED(CONFIRMED) && b.at(at[i] + "IsOpen") == 0);
+        // off, or not said: it opens
+        b.hand(at[i] + "IsChildLockActive", 0); b.pass(100); CHECK(b.cabin.open(mine, b.now) == Answer::Ok); b.pass(600); CHECK(deed(b, mine) == DEED(CONFIRMED));
+        CHECK(b.cabin.close(mine, b.now) == Answer::Ok); b.pass(1500); b.hand(at[i] + "IsChildLockActive", 1); b.car->unknown(at[i] + "IsChildLockActive", true); b.pass(100);
+        CHECK(int(one(b, mine).open_reach) == REACH(FREE) && b.cabin.open(mine, b.now) == Answer::Ok); b.pass(600); CHECK(deed(b, mine) == DEED(CONFIRMED));
+    }
+    {   // the driver at the right: "left" is the car's, and so is its lock
+        Bench b;
+        b.hand("Vehicle.Cabin.DriverPosition", 2); b.hand(at[1] + "IsChildLockActive", 1); b.pass(100);
+        CHECK(b.cabin.open(name[0], b.now) == Answer::Refused && b.cabin.open(name[1], b.now) == Answer::Ok); b.pass(600); CHECK(b.at(at[0] + "IsOpen") == 1 && b.at(at[1] + "IsOpen") == 0);
+    }
+    {   // only read
+        int read = 0;
+        for (const auto& one : cabin::rows()) if (one.row.path.ends_with("IsChildLockActive")) { ++read; CHECK(!one.row.settable && one.row.path.starts_with("Vehicle.Cabin.Door.Row2.")); }
+        CHECK(read == 2);
+    }
+}
+
 // Several in one deed of hers: each by its own rules and by its own way, and what became of each is said.
 static void ninasFour() {
     const std::string windows = "all windows", doors = "all doors";
@@ -452,6 +493,7 @@ int main() {
     charging();
     nina();
     ninasDoors();
+    childLock();
     ninasFour();
     failing();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);

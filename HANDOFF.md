@@ -9,7 +9,7 @@ nothing else can go on. Two plugins, one private repository, `ivx-dev/ivx-hvac-p
 | recipe | `ivx-plugin-hvac` | `ivx-plugin-cabin-management` |
 | from the bundle alone, never from the marketplace: what it may read, and the cabin's picture | `ivx-hvac-system` | `ivx-cabin-management-system` |
 | right to set | `ivx-hvac-system-set` (10 signals) | `ivx-cabin-management-system-set` (28 signals) |
-| reads | 28 signals | 74 signals |
+| reads | 28 signals | 76 signals |
 | takes the place of | `ivx-plugin-hvac` of ivx-hmi | nothing |
 | for Nina | ivx-hmi's messages and operations for `hvac`, unchanged, and after them all that the screen sets: air flow, recirculation, both defrosters, power, automatic, sync, maximum defrost. Her tools for these are not in ivx-hmi's `nina/` yet | `cabin_now`, `cabin_open`, `cabin_close`: the windows, the roof, and since 0.4.0 the doors, the trunk and the hood, all the way. The locks she only reads |
 
@@ -66,6 +66,9 @@ and `Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen`; `tests/rig/signals.json`
 
 **New with the rear windows: Cabin reads and sets four signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.Window.{Position,Switch}`), so
 its two scope files are to be taken anew. The view has them from 860 px of width on; the narrow one leaves them out, by the owner's word.
+
+**New with the child lock (Cabin 0.4.6): Cabin reads two signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.IsChildLockActive`): `ivx-cabin.scope` is to be
+taken anew, and the car has to say them. Until then they are "not known", and Nina opens a rear door as if it had no child lock.
 
 **New with the layout (IVX-HMI 20.11c):** both plugins open as a full view (`plugin.yaml`: `full` with `head: false`, `edge: true`), and since Climate 0.3.3 and Cabin 0.4.4
 have a `pane` too, with `reach: full`: a swipe to the left brings it there. **These need an ivx-hmi with `reach` (`ivi-core/README.md`); an older IVI Core refuses both plugins, "unknown key".** IVI Core gives them their room, and each says in the property `view` of its root item what it shows, "simple" or "full"; the shell's line `layout` in the

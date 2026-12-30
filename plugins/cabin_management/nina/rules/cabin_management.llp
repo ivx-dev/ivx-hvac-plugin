@@ -8,7 +8,7 @@ pred cmd(verb) : cabin_management.
 % Reading of the one asked about, of the way the deed moves it: reach(R), exactly one with each asking.
 include "interfaces/car/car_reach.llp".
 % Beside reach(barred): what bars it, where that is known.
-type reason {moves ready locked}.
+type reason {moves ready locked child_lock}.
 pred because(reason) : cabin_management.
 pred done(verb) : cabin_management.
 pred refused(verb) : cabin_management.
@@ -44,4 +44,6 @@ stage serve {
   barred_ready [dyn] : refused(V) * because(ready) -o refused(V).
   %% It is locked, so I left it. A person unlocks it on Cabin's Doors page; I cannot.
   barred_locked [dyn] : refused(V) * because(locked) -o refused(V).
+  %% Its child lock is on, so I left it. A person opens it from outside.
+  barred_child_lock [dyn] : refused(V) * because(child_lock) -o refused(V).
 }

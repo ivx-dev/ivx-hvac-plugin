@@ -61,6 +61,8 @@ std::vector<vehicle::Shown> rows() {
     add(Of::Car, Side::Passenger, "FrontLocked", "Vehicle.Cabin.Door.Row1.PassengerSide.IsLocked");
     add(Of::Car, Side::Driver, "RearLocked", "Vehicle.Cabin.Door.Row2.DriverSide.IsLocked");
     add(Of::Car, Side::Passenger, "RearLocked", "Vehicle.Cabin.Door.Row2.PassengerSide.IsLocked");
+    all.push_back({Of::Car, Side::Driver, "RearChildLock", {"Vehicle.Cabin.Door.Row2.DriverSide.IsChildLockActive", Kind::Switch}});      // only read
+    all.push_back({Of::Car, Side::Passenger, "RearChildLock", {"Vehicle.Cabin.Door.Row2.PassengerSide.IsChildLockActive", Kind::Switch}});
     add(Of::Car, Side::None, "trunk", "Vehicle.Body.Trunk.Rear.IsOpen");
     add(Of::Car, Side::None, "trunkLocked", "Vehicle.Body.Trunk.Rear.IsLocked");
     add(Of::Car, Side::None, "hood", "Vehicle.Body.Hood.IsOpen");
@@ -106,6 +108,7 @@ struct Service::Impl {
         size_t at;                          // the row of its place
         std::optional<size_t> by{};         // and of its switch
         std::optional<size_t> lock{};
+        std::optional<size_t> childLock{};  // a rear door's
         Phase phase = PHASE(STILL);
         float to = 0, last = 0, nearest = 0;
         Time asked{}, since{};              // `since`: it last moved, or it failed
@@ -137,7 +140,7 @@ struct Service::Impl {
             if (m.by) w.by = row(of, m.by, side);
             const std::string_view name = m.place;
             if (name == "FrontDoor") w.lock = row(of, "FrontLocked", side);
-            if (name == "RearDoor") w.lock = row(of, "RearLocked", side);
+            if (name == "RearDoor") w.lock = row(of, "RearLocked", side), w.childLock = row(of, "RearChildLock", side);
             if (name == "trunk") w.lock = row(of, "trunkLocked");
             ways.push_back(w);
         };
@@ -175,7 +178,8 @@ struct Service::Impl {
         return link && report[w.at] && (!w.by || link->settable(*w.by)) && (w.roof() || link->settable(w.at)) && !(barred(w, true) && barred(w, false));
     }
     bool two(const Way& w) const { return all[w.at].row.kind == Kind::Switch; }      // open or not
-    bool locked(const Way& w) const { return w.lock && report[*w.lock] && report[*w.lock]->value != 0; }
+    bool on(std::optional<size_t> i) const { return i && report[*i] && report[*i]->value != 0; }        // where the car does not say, it is not
+    bool locked(const Way& w) const { return on(w.lock); }
 
     void send(size_t which, size_t row, float value, uint32_t number) {
         link->set(row, value, [this, which, number](vehicle::Sent sent) {
@@ -225,7 +229,8 @@ struct Service::Impl {
         if (!link->settable(w.roof() || !opens ? *w.by : w.at)) return REACH(FIXED);
         if (barred(w, opens))
             return motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES ? REACH(MOVES) : motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_READY ? REACH(NOT_PARKED) : REACH(BARRED);
-        return opens && locked(w) ? REACH(LOCKED) : REACH(FREE);
+        // Its child lock holds her alone: a child on the back seat can ask her, and a finger on the page is not a child's.
+        return !opens ? REACH(FREE) : locked(w) ? REACH(LOCKED) : on(w.childLock) ? REACH(CHILD_LOCK) : REACH(FREE);
     }
     int reach(const All& all, bool opens) const {       // free if one of them can go; else why not, of the first that is not there
         if (opens && !all.what->opens) return REACH(FIXED);
