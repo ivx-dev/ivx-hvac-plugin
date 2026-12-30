@@ -180,6 +180,7 @@ struct Service::Impl {
     bool two(const Way& w) const { return all[w.at].row.kind == Kind::Switch; }      // open or not
     bool on(std::optional<size_t> i) const { return i && report[*i] && report[*i]->value != 0; }        // where the car does not say, it is not
     bool locked(const Way& w) const { return on(w.lock); }
+    bool unsure(const Way& w) const { return w.lock && !report[*w.lock]; }      // its lock is not told: it may be on
 
     void send(size_t which, size_t row, float value, uint32_t number) {
         link->set(row, value, [this, which, number](vehicle::Sent sent) {
@@ -230,7 +231,7 @@ struct Service::Impl {
         if (barred(w, opens))
             return motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_DRIVES ? REACH(MOVES) : motion == system_cabin_management_CabinMotion_CabinMotion_CABIN_READY ? REACH(NOT_PARKED) : REACH(BARRED);
         // Its child lock holds her alone: a child on the back seat can ask her, and a finger on the page is not a child's.
-        return !opens ? REACH(FREE) : locked(w) ? REACH(LOCKED) : on(w.childLock) ? REACH(CHILD_LOCK) : REACH(FREE);
+        return !opens ? REACH(FREE) : unsure(w) ? REACH(REACH_NOT_KNOWN) : locked(w) ? REACH(LOCKED) : on(w.childLock) ? REACH(CHILD_LOCK) : REACH(FREE);
     }
     int reach(const All& all, bool opens) const {       // free if one of them can go; else why not, of the first that is not there
         if (opens && !all.what->opens) return REACH(FIXED);
@@ -312,6 +313,8 @@ struct Service::Impl {
         if (w.settling) {
             if (now - w.since < Settling || !is) return;
             w.settling = w.shutting = false;
+            // locked while it came to a stand: it stays shut (its child lock and a lock that is not told hold her alone)
+            if (std::abs(*is - w.to) >= 0.5f && (locked(w) || (w.deed == DEED(ASKED) && (unsure(w) || on(w.childLock))))) { w.phase = PHASE(REFUSED), w.since = now; return; }
             if (barred(w, true) || (!two(w) && w.to - *is <= 2)) { w.phase = PHASE(STILL); return; }
             w.asked = w.since = now, w.nearest = std::abs(*is - w.to);
             return send(which, w.at, reported(w.at, w.to), ++w.number);         // this only opens

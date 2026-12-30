@@ -17,7 +17,7 @@ against a trapped hand works on the switch; the roof goes by its switch both way
 While the car moves, doors, trunk and locks can be changed by the car's own controls only and are read-only here: the owner's rule. The
 hood is held to it as well, and so is a car that stands ready to drive, or of which it is not known; and while it is not known, no window
 and no roof is opened. The table is the system's (ivx-hmi `vehicle/link/Conditions.h`), and Theia's State Management says how the car is
-(`shared/stand.h`). A seat has no such condition. A locked door or trunk is not opened. A rear door whose child lock is on is not opened by Nina, whom a child can ask;
+(`shared/stand.h`). A seat has no such condition. A locked door or trunk is not opened; where the car does not say whether it is locked, Nina leaves it shut. A door that was being shut is opened only after a second look at its locks. A rear door whose child lock is on is not opened by Nina, whom a child can ask;
 a finger on the page opens it, and where the car does not say that lock it does not count. The vehicle and its tokens have the last word.
 
 | Written by hand | What |

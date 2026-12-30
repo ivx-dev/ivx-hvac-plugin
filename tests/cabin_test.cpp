@@ -276,7 +276,30 @@ static void ninasDoors() {
             b.stand(DRIVES); CHECK(int(one(b, d.name).open_reach) == REACH(MOVES)); b.stand(PARKED);
             b.hand(d.path + "IsOpen", 1); b.pass(100); CHECK(int(one(b, d.name).close_reach) == REACH(FREE) && close(b) == Answer::Ok); b.pass(1500); CHECK(deed(b, d.name) == DEED(CONFIRMED));
             b.hand(d.lock, 0); b.pass(100); CHECK(open(b) == Answer::Ok); b.pass(600); CHECK(deed(b, d.name) == DEED(CONFIRMED));
-            b.car->unknown(d.lock, true); b.pass(100); CHECK(!one(b, d.name).locked_count);
+            // its lock is not told: it may be on, so she leaves it shut; and she shuts it as ever
+            b.car->unknown(d.lock, true); b.pass(100); CHECK(!one(b, d.name).locked_count && close(b) == Answer::Ok); b.pass(1500);
+            const auto then = b.car->log().size();
+            CHECK(deed(b, d.name) == DEED(CONFIRMED) && int(one(b, d.name).open_reach) == REACH(REACH_NOT_KNOWN) && open(b) == Answer::Refused && deed(b, d.name) == DEED(REFUSED) && b.car->log().size() == then);
+            // She is asked to open it while it is being shut, and it falls shut in the half second before it is opened again. What comes on in
+            // between holds it: a lock always, one that is not told and a child lock for her alone, not for a finger on the page.
+            enum { Nothing, Locked, NotTold, ChildLocked };
+            const std::string child = d.path + "IsChildLockActive";
+            const auto turned = [&](int what, bool hers) {
+                Bench c;
+                c.hand(d.path + "IsOpen", 1); c.pass(100); CHECK(close(c) == Answer::Ok);      // the simulated door shuts at the next step
+                const auto part = d.name == "trunk" ? PART(TRUNK) : d.name == "driver's door" ? PART(FRONT_LEFT_DOOR) : d.name == "passenger's door" ? PART(FRONT_RIGHT_DOOR) : d.name == "rear left door" ? PART(REAR_LEFT_DOOR) : PART(REAR_RIGHT_DOOR);
+                CHECK((hers ? open(c) : c.move(part, 100)) == Answer::Ok);
+                c.hand(d.path + "IsOpen", 0);
+                if (what == NotTold) c.car->unknown(d.lock, true); else if (what) c.hand(what == Locked ? d.lock : child, 1);
+                c.pass(3000);
+                const bool isOpen = c.at(d.path + "IsOpen") == 1;
+                CHECK(!hers || deed(c, d.name) == (isOpen ? DEED(CONFIRMED) : DEED(REFUSED)));
+                return isOpen;
+            };
+            CHECK(turned(Nothing, true) && turned(Nothing, false));
+            CHECK(!turned(Locked, true) && !turned(Locked, false));
+            CHECK(!turned(NotTold, true) && turned(NotTold, false));
+            if (d.path.find("Row2") != std::string::npos) CHECK(!turned(ChildLocked, true) && turned(ChildLocked, false));
         }
         {   // the car refuses, takes it and does nothing, or does not say how it stands
             Bench b;
