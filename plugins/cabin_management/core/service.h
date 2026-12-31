@@ -28,12 +28,13 @@ public:
     system_cabin_management_CabinState state() const;       // without a stamp
     // For Nina: a window, the roof, a door, the trunk or the hood by its name, all the way; or "all windows", "front windows", "rear windows", and to close "all doors":
     // each by its own rules. Of these it is Ok if one moves or all are there already; what became of each is in openings().
-    Answer open(std::string_view opening, Time now);
-    Answer close(std::string_view opening, Time now);
+    // A window, or several, also a part of the way: `percent` is how far open it stands at the end, whichever way that is; 0: all the way.
+    Answer open(std::string_view opening, Time now, unsigned percent = 0);
+    Answer close(std::string_view opening, Time now, unsigned percent = 0);
     system_cabin_management_CabinOpenings openings() const; // without a stamp
 
 private:
-    Answer deed(std::string_view opening, bool opens, Time now);
+    Answer deed(std::string_view opening, bool opens, unsigned percent, Time now);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

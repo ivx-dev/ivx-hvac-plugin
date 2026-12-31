@@ -147,6 +147,12 @@ int main(int argc, char** argv) {
     CHECK(good && shown("sunroof") == 100);
     std::tie(good, said) = rig.ask("open the other window", "cabin_open", R"({"opening":"passenger's window"})", "confirmed", "request", moves(right, "Position 100", 100));
     CHECK(good && shown("rightWindow") == 100 && shown("leftWindow") == 50);
+    std::tie(good, said) = rig.ask("open my window to 70 percent", "cabin_open", R"({"opening":"driver's window","to_percent":70})", "confirmed", "request", moves(left, "Position 70", 70));
+    CHECK(good && shown("leftWindow") == 70 && shown("rightWindow") == 100);
+    std::tie(good, said) = rig.ask("open my window to 50 percent", "cabin_open", R"({"opening":"driver's window","to_percent":50})", "confirmed", "request", moves(left, "Switch ONE_SHOT_CLOSE", 50));
+    CHECK(good && shown("leftWindow") == 50);       // as before: less open is by the switch
+    std::tie(good, said) = rig.ask("open the trunk halfway", "cabin_open", R"({"opening":"trunk","to_percent":50})", "failed");
+    CHECK(good);
     std::tie(good, said) = rig.ask("open the roof", "cabin_open", R"({"opening":"roof"})", "refused");
     CHECK(good && said.contains("open already"));
     std::tie(good, said) = rig.ask("close the roof", "cabin_close", R"({"opening":"roof"})", "confirmed", "request", moves(roof, "Switch ONE_SHOT_CLOSE", 0));

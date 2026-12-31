@@ -79,11 +79,11 @@ CabinAnswer CabinManagementPlugin::handle_call(const CabinMove& m, CabinManageme
 CabinOpenings CabinManagementPlugin::handle_call(const CabinOpeningsNow&, CabinManagementPluginState& s) { return s.openings->now(); }
 CabinOpeningsAnswer CabinManagementPlugin::handle_call(const CabinOpen& m, CabinManagementPluginState& s) {
     s.cabin->stand(static_cast<system_cabin_management_CabinMotion>(s.stands.load()));
-    return answer(*this, s, s.cabin->open(m.opening, now()));
+    return answer(*this, s, s.cabin->open(m.opening, now(), m.to_percent));
 }
 CabinOpeningsAnswer CabinManagementPlugin::handle_call(const CabinClose& m, CabinManagementPluginState& s) {
     s.cabin->stand(static_cast<system_cabin_management_CabinMotion>(s.stands.load()));
-    return answer(*this, s, s.cabin->close(m.opening, now()));
+    return answer(*this, s, s.cabin->close(m.opening, now(), m.to_percent));
 }
 
 }  // namespace system_cabin_management

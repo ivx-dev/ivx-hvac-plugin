@@ -259,22 +259,25 @@ struct Service::Impl {
         }
         return same ? first : STANDS(OPEN_PARTLY);
     }
-    Answer ask(size_t which, bool opens, Time now) {        // her deed on one, alone or as one of several
+    static bool partly(float to) { return to > 0 && to < 100; }
+    bool window(const Way& w) const { return !w.roof() && !two(w); }
+    Answer ask(size_t which, bool opens, float to, Time now) {        // her deed on one, alone or as one of several
         auto& w = ways[which];
         ++w.deeds;
+        if (const auto is = place(w.at); is && partly(to)) opens = to > *is;     // how far it is to stand open, and not the verb, says which way
         const int is = reach(w, opens);
         if (is != REACH(FREE) && is != REACH(AT_END)) return w.deed = DEED(REFUSED), Answer::Refused;
-        w.deed = DEED(ASKED), w.end = opens ? 100 : 0;
+        w.deed = DEED(ASKED), w.end = to;
         go(which, w.end, now);
         settle();         // where it is there already
         return Answer::Ok;
     }
-    Answer ask(All& all, bool opens, Time now) {
+    Answer ask(All& all, bool opens, float to, Time now) {
         if (opens && !all.what->opens) return Answer::NoSuch;
         bool refused = false, moves = false;
         all.deed = DEED(NONE);
         for (auto& one : all.ones) {
-            refused |= ask(one.way, opens, now) != Answer::Ok;
+            refused |= ask(one.way, opens, to, now) != Answer::Ok;
             moves |= ways[one.way].phase == PHASE(MOVING);
             one.number = ways[one.way].deeds;
         }
@@ -288,7 +291,7 @@ struct Service::Impl {
             const auto is = place(w.at);
             if (w.phase == PHASE(REFUSED)) w.deed = DEED(REFUSED);
             else if (w.phase == PHASE(NOT_DONE)) w.deed = DEED(NOT_SEEN);
-            else if (w.phase == PHASE(STILL)) w.deed = !is ? DEED(NOT_SEEN) : std::abs(*is - w.end) <= 1 ? DEED(CONFIRMED) : DEED(OVERTAKEN);
+            else if (w.phase == PHASE(STILL)) w.deed = !is ? DEED(NOT_SEEN) : std::abs(*is - w.end) <= (partly(w.end) ? 2.5f : 1) ? DEED(CONFIRMED) : DEED(OVERTAKEN);
         }
         // Several are done when each is; and not before the last has ended. A later deed on one of them, whichever, has overtaken this one.
         for (auto& all : alls) {
@@ -381,14 +384,17 @@ Service::Answer Service::move(const system_cabin_management_CabinMove& m, Time n
     return Answer::Ok;
 }
 
-Service::Answer Service::open(std::string_view opening, Time now) { return deed(opening, true, now); }
-Service::Answer Service::close(std::string_view opening, Time now) { return deed(opening, false, now); }
-Service::Answer Service::deed(std::string_view opening, bool opens, Time now) {
+Service::Answer Service::open(std::string_view opening, Time now, unsigned percent) { return deed(opening, true, percent, now); }
+Service::Answer Service::close(std::string_view opening, Time now, unsigned percent) { return deed(opening, false, percent, now); }
+Service::Answer Service::deed(std::string_view opening, bool opens, unsigned percent, Time now) {
     auto& s = *impl_;
+    if (percent > 100 || (percent == 100 && !opens)) return Answer::Invalid;
+    const float to = percent ? float(percent) : opens ? 100 : 0;
+    const bool partly = Impl::partly(to);       // a window's only: the roof goes by its switch, and a door is open or not
     for (size_t i = 0; i < s.ways.size(); ++i) {
-        if (s.ways[i].opening() && opening == s.called(s.ways[i])) return s.ask(i, opens, now);
+        if (s.ways[i].opening() && opening == s.called(s.ways[i])) return partly && !s.window(s.ways[i]) ? Answer::Invalid : s.ask(i, opens, to, now);
     }
-    for (auto& all : s.alls) if (opening == all.what->name) return s.ask(all, opens, now);
+    for (auto& all : s.alls) if (opening == all.what->name) return partly && !s.window(s.ways[all.ones[0].way]) ? Answer::Invalid : s.ask(all, opens, to, now);
     return Answer::NoSuch;
 }
 system_cabin_management_CabinOpenings Service::openings() const {

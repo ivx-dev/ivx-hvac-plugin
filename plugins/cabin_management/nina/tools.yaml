@@ -17,10 +17,11 @@ tools:
   - name: cabin_open
     request: CabinOpen
     reply: CabinOpeningsAnswer
-    description: Open one window, the front, the rear or all windows at once, the roof, one door, the trunk or the hood, all the way.
+    description: Open one window, the front, the rear or all windows at once, the roof, one door, the trunk or the hood, all the way; or a window as far as to_percent says.
     thing: opening
     fields:
       opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, front windows, rear windows, all windows, roof, driver's door, passenger's door, rear left door, rear right door, trunk, or hood. The two in front: front windows; the two behind: rear windows; the windows, or all of them: all windows; each in one call. The window and no more: driver's window; the door, or a door, and no more: driver's door"}
+      to_percent: {description: "a window or windows only: how far open it stands at the end, 1 to 99: a bit 10, partway or half 50, or the number they say. Leave it out for all the way"}
     deadline_ms: 1000
     sent: &moved
       while: {deed: [CabinDeed_CABIN_DEED_ASKED]}
@@ -31,9 +32,10 @@ tools:
   - name: cabin_close
     request: CabinClose
     reply: CabinOpeningsAnswer
-    description: Close one window, the front, the rear or all windows at once, the roof, one door, all four doors at once, the trunk or the hood.
+    description: Close one window, the front, the rear or all windows at once, the roof, one door, all four doors at once, the trunk or the hood; a window also only as far as to_percent says.
     thing: opening
     fields:
       opening: {required: true, description: "which one, written exactly so: driver's window, passenger's window, rear left window, rear right window, front windows, rear windows, all windows, roof, driver's door, passenger's door, rear left door, rear right door, all doors, trunk, or hood. The two in front: front windows; the two behind: rear windows; the windows, or all of them: all windows; each in one call; all of the doors: all doors, in one call. The window and no more: driver's window; the door, or a door, and no more: driver's door"}
+      to_percent: {description: "a window or windows only: how far open it stands at the end, 1 to 99. Leave it out for closed"}
     deadline_ms: 1000
     sent: *moved

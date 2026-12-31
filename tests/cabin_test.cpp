@@ -4,6 +4,7 @@
 #include "sim.h"
 
 #include <array>
+#include <cmath>
 #include <cstdio>
 
 using namespace std::chrono_literals;
@@ -364,6 +365,57 @@ static void childLock() {
 }
 
 // Several in one deed of hers: each by its own rules and by its own way, and what became of each is said.
+// "Open the window a bit", "10%", "halfway" (the owner, 31 December 2026): how far open it stands at the end, whichever way that is.
+static void partway() {
+    const std::string driver = "driver's window", rear = "rear left window", windows = "all windows";
+    const std::string at[] = {Door + "Row1.DriverSide.Window.", Door + "Row1.PassengerSide.Window.", Door + "Row2.DriverSide.Window.", Door + "Row2.PassengerSide.Window."};
+    for (const int motion : {PARKED, DRIVES}) {
+        Bench b;
+        b.stand(motion);
+        CHECK(b.cabin.open(rear, b.now, 10) == Answer::Ok && deed(b, rear) == DEED(ASKED)); b.pass(6000);
+        CHECK(deed(b, rear) == DEED(CONFIRMED) && b.at(at[2] + "Position") == 10 && int(one(b, rear).stands) == STANDS(OPEN_PARTLY) && one(b, rear).open_percent[0] == 10);
+        CHECK(b.at(at[0] + "Position") == 0 && deed(b, driver) == DEED(NONE));
+        CHECK(b.cabin.open(rear, b.now, 10) == Answer::Ok); b.pass(300); CHECK(deed(b, rear) == DEED(CONFIRMED));     // it is there
+        CHECK(b.cabin.open(rear, b.now, 50) == Answer::Ok); b.pass(6000); CHECK(deed(b, rear) == DEED(CONFIRMED) && b.at(at[2] + "Position") == 50);
+        // less open than it is: by the switch that the car's protection works on, never by a position, whichever tool was called
+        for (const bool byOpen : {false, true}) {
+            b.hand(at[2] + "Position", 80); b.pass(100);
+            const auto before = b.car->log().size();
+            CHECK((byOpen ? b.cabin.open(rear, b.now, 30) : b.cabin.close(rear, b.now, 30)) == Answer::Ok && deed(b, rear) == DEED(ASKED)); b.pass(8000);
+            CHECK(deed(b, rear) == DEED(CONFIRMED) && std::abs(b.at(at[2] + "Position") - 30) <= 2.5f && b.at(at[2] + "Switch") == 0);
+            bool shut = false;
+            for (size_t i = before; i < b.car->log().size(); ++i) {
+                shut |= b.car->log()[i].first == at[2] + "Switch" && b.car->log()[i].second == 3;
+                CHECK(b.car->log()[i].first != at[2] + "Position" || (shut && b.car->log()[i].second == 30));      // only to open what it went too far
+            }
+            CHECK(shut);
+        }
+        CHECK(b.cabin.close(rear, b.now) == Answer::Ok); b.pass(6000); CHECK(b.at(at[2] + "Position") == 0 && deed(b, rear) == DEED(CONFIRMED));
+    }
+    {   // several at once, each from where it stands
+        Bench b;
+        b.hand(at[0] + "Position", 90); b.hand(at[1] + "Position", 20); b.pass(100);
+        CHECK(b.cabin.open(windows, b.now, 20) == Answer::Ok); b.pass(8000); CHECK(deed(b, windows) == DEED(CONFIRMED) && int(one(b, windows).stands) == STANDS(OPEN_PARTLY));
+        for (const auto& path : at) CHECK(std::abs(b.at(path + "Position") - 20) <= 2.5f);
+        // another place asked on the screen overtakes it
+        CHECK(b.cabin.open(driver, b.now, 60) == Answer::Ok); b.pass(300); CHECK(b.move(PART(LEFT_WINDOW), 40) == Answer::Ok && deed(b, driver) == DEED(OVERTAKEN));
+    }
+    {   // a window only, and a place there is
+        Bench b;
+        const auto before = b.car->log().size();
+        for (const std::string other : {"roof", "driver's door", "rear left door", "trunk", "hood", "all doors"}) CHECK(b.cabin.open(other, b.now, 10) == Answer::Invalid && b.cabin.close(other, b.now, 10) == Answer::Invalid);
+        CHECK(b.cabin.open(driver, b.now, 101) == Answer::Invalid && b.cabin.close(driver, b.now, 100) == Answer::Invalid && deed(b, driver) == DEED(NONE) && b.car->log().size() == before);
+        CHECK(b.cabin.open(driver, b.now, 100) == Answer::Ok); b.pass(6000); CHECK(b.at(at[0] + "Position") == 100);     // all the way, by its number
+        // CONTROL: not known where the car stands, nothing is opened, a little neither; it is closed as ever
+        b.stand(NOT_KNOWN); CHECK(b.cabin.open("passenger's window", b.now, 10) == Answer::Refused && b.at(at[1] + "Position") == 0);
+        CHECK(b.cabin.close("passenger's window", b.now, 10) == Answer::Refused && b.at(at[1] + "Position") == 0);      // that opens it, whatever the tool is called
+        const auto then = b.car->log().size();
+        CHECK(b.cabin.close(driver, b.now, 40) == Answer::Ok); b.pass(8000); CHECK(b.at(at[0] + "Position") <= 42.5f && b.at(at[0] + "Position") > 20);
+        for (size_t i = then; i < b.car->log().size(); ++i) CHECK(b.car->log()[i].first != at[0] + "Position");       // it went a little too far, and that is not opened now
+        b.car->unknown(at[0] + "Position", true); b.pass(100); CHECK(b.cabin.open(driver, b.now, 50) == Answer::Refused);
+    }
+}
+
 static void ninasFour() {
     const std::string windows = "all windows", doors = "all doors";
     const std::string window[] = {"driver's window", "passenger's window", "rear left window", "rear right window"}, door[] = {"driver's door", "passenger's door", "rear left door", "rear right door"};
@@ -518,6 +570,7 @@ int main() {
     ninasDoors();
     childLock();
     ninasFour();
+    partway();
     failing();
     std::printf("%s, %d failures\n", failures ? "FAILED" : "passed", failures);
     return failures ? 1 : 0;

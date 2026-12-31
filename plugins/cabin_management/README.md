@@ -5,9 +5,9 @@ doors, trunk and hood, and their locks. A seat goes back and forward from here, 
 touched; the rest of it has controls at the seat and is only shown. So are wipers, mirrors, lamps and seat heating, and on a page of its own
 how the car charges, with its cable and the two flaps.
 
-Nina reads, opens and closes the windows, the roof, the doors, the trunk and the hood (`CabinOpeningControl`, `nina/`), all the way, when a
-person asks, by the same rules as a finger; all windows, the front or the rear ones in one deed too, and all four doors to close, each by its own rules and with its own end in the answer. Whether a door or the trunk is locked she only reads; locks, seats and charging are not hers to
-move. Each of her deeds is settled by what the car reports, and a finger or a hand at the car's own switch overtakes it. When it is not to be
+Nina reads, opens and closes the windows, the roof, the doors, the trunk and the hood (`CabinOpeningControl`, `nina/`), all the way or a window partway ("a bit", "10%"), when a
+person asks, by the same rules as a finger; all windows, the front or the rear ones in one deed too, and all four doors to close, each by its own rules and with its own end in the answer. Whether a door or the trunk is locked she only reads; locks and charging are not hers to
+move, and a seat never is: it presses on a person who may then not be able to say stop (the owner, 31 December 2026). Each of her deeds is settled by what the car reports, and a finger or a hand at the car's own switch overtakes it. When it is not to be
 she is told why: the car moves, is not parked, or nobody says whether it is; it is locked; its child lock is on; the car did not do it. Her deed on a door, the
 trunk or the hood brings the page Doors onto the screen (`attention` in `plugin.yaml`; an older Nina leaves it out).
 

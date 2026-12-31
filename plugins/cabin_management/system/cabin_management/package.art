@@ -159,8 +159,14 @@ message CabinOpening {
 }
 message CabinOpenings { PluginStamp stamp  bool stand_in  repeated CabinOpening openings [max_count:16] }
 message CabinOpeningsNow { }
-message CabinOpen { string opening [max_size:32] }
-message CabinClose { string opening [max_size:32] }
+message CabinOpen {
+    string opening [max_size:32]
+    uint32 to_percent           // a window, or several: how far open it is to stand at the end, 1 to 99; 0: all the way
+}
+message CabinClose {
+    string opening [max_size:32]
+    uint32 to_percent           // the same; 0: closed
+}
 message CabinOpeningsAnswer { PluginReason reason  CabinOpenings state }
 
 interface clientServer CabinOpeningControl {

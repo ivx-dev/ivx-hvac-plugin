@@ -67,6 +67,9 @@ and `Vehicle.Powertrain.FuelSystem.IsFuelPortFlapOpen`; `tests/rig/signals.json`
 **New with the rear windows: Cabin reads and sets four signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.Window.{Position,Switch}`), so
 its two scope files are to be taken anew. The view has them from 860 px of width on; the narrow one leaves them out, by the owner's word.
 
+**Cabin 0.4.8:** Nina opens and closes a window partway (`to_percent` of `CabinOpen` and `CabinClose`); no signal is new. Less open than it is goes by
+the one-shot switch, never by a position. A seat is never moved by voice: the owner's rule.
+
 **New with the child lock (Cabin 0.4.6): Cabin reads two signals more** (`Vehicle.Cabin.Door.Row2.{DriverSide,PassengerSide}.IsChildLockActive`): `ivx-cabin.scope` is to be
 taken anew, and the car has to say them. Until then they are "not known", and Nina opens a rear door as if it had no child lock.
 
