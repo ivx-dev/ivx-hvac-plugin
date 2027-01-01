@@ -4,6 +4,8 @@ NODE = "hvac"
 SCOPE = "ivx-climate"
 require recipes-ivx/ivx-climate-source.inc
 PV = "0.2+git"
+# r1: the system part says the rights it was built with, and the plugin asks for them: 0.3.3 was on a unit without that word.
+PR = "r1"
 
 EXTRA_OECMAKE += "'-DIVX_HVAC_VEHICLE=${IVX_CLIMATE_VEHICLE}'"
 
