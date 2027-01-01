@@ -72,3 +72,27 @@ The cushion's own angle, a seat's memory and its easy entry are not in VSS 6.0: 
 
 Not there yet: the vehicle's own bounds and travels (`plugins/hvac/core/state.h` and `shared/cabin.h` have stand-ins), the vehicle's own
 automatic.
+
+## Their packages
+
+What the image's recipes make of them as `ivx-plugin-hvac` and `ivx-plugin-cabin-management` (the plugins' own places; not
+`ivx-hvac-system` or `ivx-cabin-management-system`, which a bundle brings), made with the [ivx-sdk](https://github.com/ivx-dev/ivx-sdk)
+that belongs to the car's software, and not signed: the fleet's release key signs them when they are published to its depot. One
+`packaging/` serves both; SOURCE is the plugin's folder. ivx-hmi: `d744caa` or later (vehicle/link's search for Protobuf's files).
+
+```sh
+packaging/climate.sh /path/to/ivx-climate         # Nina's part of the climate, from the commit the recipe pins; nothing in git
+packaging/package.sh SDK/environment-setup-corei7-64-agl-linux "$PWD/plugins/hvac" /path/to/ivx-hmi /path/to/build-hvac \
+    hvac VERSION corei7_64 x86_64 "$(cat packaging/needs-hvac)" /path/to/out \
+    "-DIVX_HVAC_VEHICLE=$(cat packaging/vehicle-hvac)" -DIVX_HVAC_NOW=OFF \
+    --scope="$PWD/yocto/recipes-ivx/ivx-plugin-hvac/files/ivx-climate.scope"
+packaging/package.sh SDK/environment-setup-corei7-64-agl-linux "$PWD/plugins/cabin_management" /path/to/ivx-hmi /path/to/build-cabin \
+    cabin-management VERSION corei7_64 x86_64 "$(cat packaging/needs-cabin-management)" /path/to/out \
+    "-DIVX_CABIN_VEHICLE=$(cat packaging/vehicle-cabin-management)" \
+    --scope="$PWD/yocto/recipes-ivx/ivx-plugin-cabin-management/files/ivx-cabin.scope"
+```
+
+For the Raspberry Pi 4: `environment-setup-aarch64-agl-linux` and `aarch64 aarch64`. `VERSION` is the plugin's `plugin.yaml`'s.
+`needs-*` is what the car must have, by the image's package names; `vehicle-*` is the recipes' `IVX_CLIMATE_VEHICLE` for each;
+`--scope` gives each package its rights, the same word as the image's (`ivx-plugin-rights(hvac.…)`, `(cabin-management.…)`; not the
+`-set` lists, which a car may be without). `-DIVX_HVAC_NOW=OFF`: `ivx-hvac-now` is `ivx-hvac-system`'s.

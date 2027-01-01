@@ -33,4 +33,8 @@ qt_add_resources(HvacView hvac_more PREFIX /qt/qml/Hvac/View/${version} BASE qml
 add_executable(ivx-hvac-now now/hvac_now.cc)
 target_include_directories(ivx-hvac-now PRIVATE apps/HvacPlugin)
 target_link_libraries(ivx-hvac-now PRIVATE hvac_pb theia::runtime)
-install(TARGETS ivx-hvac-now RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+# It is ivx-hvac-system's, which a bundle brings: the plugin's own package (packaging/, -DIVX_HVAC_NOW=OFF) has the plugin's places alone.
+option(IVX_HVAC_NOW "install ivx-hvac-now, for the image's ivx-hvac-system" ON)
+if(IVX_HVAC_NOW)
+    install(TARGETS ivx-hvac-now RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
