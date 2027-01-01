@@ -18,7 +18,7 @@ SRC_URI = "git://${IVX_CLIMATE_GIT};protocol=${IVX_CLIMATE_PROTOCOL};branch=main
 SRCREV_FORMAT = "own_hmi_ivxclimate"
 # What Nina has of the climate (its messages and nina/) is ivx-climate's, public; since 26 December 2026 no longer ivx-hmi's.
 # Not SRCREV_climate: ivx's build-image gives that name to this repository's own commit.
-SRCREV_ivxclimate ??= "783cab048ca7c0bb7099afe258f1cf59e67de6ce"
+SRCREV_ivxclimate ??= "6cf4ea4a93af4939ac78bbab5bf7b138782838bb"
 S = "${UNPACKDIR}/own"
 OECMAKE_SOURCEPATH = "${S}/plugins/${OWN}"
 
