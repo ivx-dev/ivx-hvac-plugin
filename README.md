@@ -96,3 +96,5 @@ For the Raspberry Pi 4: `environment-setup-aarch64-agl-linux` and `aarch64 aarch
 `needs-*` is what the car must have, by the image's package names; `vehicle-*` is the recipes' `IVX_CLIMATE_VEHICLE` for each;
 `--scope` gives each package its rights, the same word as the image's (`ivx-plugin-rights(hvac.…)`, `(cabin-management.…)`; not the
 `-set` lists, which a car may be without). `-DIVX_HVAC_NOW=OFF`: `ivx-hvac-now` is `ivx-hvac-system`'s.
+The units of today have an `ivx-hvac-system` without `ivx-plugin-rights(hvac.…)` and refuse the Climate package, as they should;
+the next image brings it.
