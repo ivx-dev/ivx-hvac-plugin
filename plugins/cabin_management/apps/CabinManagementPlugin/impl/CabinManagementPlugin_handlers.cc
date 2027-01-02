@@ -46,7 +46,7 @@ void CabinManagementPlugin::init(CabinManagementPluginState& s) {
     const auto vehicle = vehicle::image(vehicle::askStand);
     if (!vehicle) log().warn("no Databroker is named (IVX_VEHICLE_BROKER): nothing is known of the cabin");
     s.cabin = std::make_unique<cabin::Service>(vehicle, vehicle::isReal());
-    const ivx::plugin::Identity me{tipc_instance(), "cabin-management", start, "0.4.10", ivx::plugin::Model};
+    const ivx::plugin::Identity me{tipc_instance(), "cabin-management", start, "0.4.11", ivx::plugin::Model};
     s.core = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Core, me);
     s.nina = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Nina, me);
     s.watch = std::make_unique<vehicle::StandWatch>([&s](vehicle::Stand now) { s.stands = now; });
