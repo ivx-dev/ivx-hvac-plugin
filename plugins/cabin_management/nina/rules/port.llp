@@ -1,11 +1,17 @@
 catalog cabin_management_port 1.
 include "ontology/port/terms.llp".
-% A window of the car, its roof, a door, the trunk, the hood: a plugin's things are all of one kind to her, so all are openings.
-type cabin_opening < individual open.
+% What each thing of the car is, by her own classes (nina-narratives ontology/fields/car.yaml: the roof that opens is a window, the trunk and
+% the hood are doors): one verb over them, and the class of the one that is called decides what her rules say of it.
+type cabin_thing < individual open.
+type cabin_opening < cabin_thing open.  % one that nobody named, more is not known of it
+type cabin_window < cabin_thing open.
+type cabin_door < cabin_thing open.
 is_a(X, opening) :- X : cabin_opening.
+is_a(X, window) :- X : cabin_window.
+is_a(X, door) :- X : cabin_door.
 type cabin_verb < offered {cabin_open cabin_close}.
-does(cabin_open, open, X) :- X : cabin_opening.
-does(cabin_close, shut, X) :- X : cabin_opening.
+does(cabin_open, open, X) :- X : cabin_thing.
+does(cabin_close, shut, X) :- X : cabin_thing.
 persons(cabin_open).                    % a person's only: she moves none of them on an idea of her own
 persons(cabin_close).
 type cabin_command < command {open close}.

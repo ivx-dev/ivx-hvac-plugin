@@ -4,7 +4,15 @@ form: 2   # of nina/, as the specification of her plugins counts them (8.11)
 # windows" and "all doors" are of them there: several in one deed, done when each is; doors are only closed so. The locks are only read.
 # Seats, lamps, wipers and charging have no tool.
 state: {request: CabinOpeningsNow, reply: CabinOpenings}
-things: {field: openings, key: name, kind: cabin_opening}
+# What each of them is, by rules/port.llp's types: her rules bar a door where they let a window go. One that is not here is never moved by her.
+things:
+  field: openings
+  key: name
+  kind: cabin_opening
+  kinds:
+    of:
+      cabin_window: ["driver's window", "passenger's window", rear left window, rear right window, front windows, rear windows, all windows, roof]
+      cabin_door: ["driver's door", "passenger's door", rear left door, rear right door, all doors, trunk, hood]
 tools:
   - name: cabin_now
     request: CabinOpeningsNow

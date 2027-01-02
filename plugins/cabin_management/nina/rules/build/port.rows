@@ -18,14 +18,23 @@ T notion - base
 T report - open
 T sensor - base
 T skill - base
-T cabin_opening individual open
+T cabin_thing individual base
+T cabin_opening cabin_thing open
+T cabin_window cabin_thing open
+T cabin_door cabin_thing open
 T cabin_verb offered closed cabin_open cabin_close
 T cabin_command command closed open close
 H approved_for
 H by
 H does
+h cabin_close shut *cabin_door
 h cabin_close shut *cabin_opening
+h cabin_close shut *cabin_thing
+h cabin_close shut *cabin_window
+h cabin_open open *cabin_door
 h cabin_open open *cabin_opening
+h cabin_open open *cabin_thing
+h cabin_open open *cabin_window
 H drafts
 H filled
 H fired_by
@@ -36,7 +45,9 @@ H gives
 H happened
 H hosted
 H is_a
+h *cabin_door door
 h *cabin_opening opening
+h *cabin_window window
 H known_as
 H measures
 H notes

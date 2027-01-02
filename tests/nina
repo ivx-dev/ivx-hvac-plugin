@@ -3,7 +3,7 @@
 # there read the same fields by the same numbers. Ours may have more after them, and more messages, for what she has here besides. And
 # no `nina/` committed here. And of Cabin: every name that its service has for what she opens is written where she fills it in, in both
 # tools, or her model makes one up; and the prompt's own is one of them. And her deed on a door, the trunk or the hood brings the page of
-# the menu that shows it (plugin.yaml attention).   nina CHECKOUT-OF-IVX-CLIMATE
+# the menu that shows it (plugin.yaml attention). And what each is to her rules, a window or a door.   nina CHECKOUT-OF-IVX-CLIMATE
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd -P)
 [ -z "$(git -C "$here" ls-files plugins/hvac/nina)" ] || { echo "nina/ is ivx-climate's" >&2; exit 1; }
@@ -30,6 +30,11 @@ tools = {one["name"]: one["description"] + one.get("fields", {}).get("opening", 
 if sets != {"all windows": "true", "front windows": "true", "rear windows": "true", "all doors": "false"}: sys.exit(f"Cabin's words for several at once: {sets}")
 for one, opens in sets.items():
     if f", {one}, " not in tools["cabin_close"] or (one in tools["cabin_open"]) != (opens == "true") or f'"{one}"' not in read("nina/prompt.md").split(" are one call:")[-1].split(".")[0]: sys.exit(f"Cabin's {one}: not in her words as in the service")
+# And each is a window or a door to her rules (tools.yaml things: kinds), as the car has it: the roof a window, the trunk and the hood doors.
+door = lambda one: one.endswith(("door", "doors")) or one in ("trunk", "hood")
+kinds = yaml.safe_load(read("nina/tools.yaml"))["things"]["kinds"]["of"]
+said = sorted((one, kind) for kind, those in kinds.items() for one in those)
+if said != sorted((one, "cabin_door" if door(one) else "cabin_window") for one in names | set(sets)): sys.exit(f"Cabin's kinds for Nina: {said}")
 if len(read("nina/prompt.md").encode()) > 2048: sys.exit("Cabin's prompt.md: more than the 2048 bytes that she takes")
 called = set(re.findall(rf'call it with "({name})"', read("nina/prompt.md")))
 plugin = yaml.safe_load(read("plugin.yaml"))
