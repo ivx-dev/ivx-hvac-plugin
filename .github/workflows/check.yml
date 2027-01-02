@@ -1,0 +1,26 @@
+# Both plugins in a checkout of ivx-hmi, as scripts/in-hmi puts them there. What is checked: ivx-hmi's .github/workflows/plugin.yml.
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ivx-dev/ivx-hmi/.github/workflows/plugin.yml@cac147813332f2e9fc5d603cb24692463f94d303  # PIN_IVX_HMI: the check itself, and what the plugin is built with
+    with:
+      plugins: hvac cabin_management
+      prepare: |
+        git clone -q https://github.com/ivx-dev/ivx-climate.git ../ivx-climate
+        git -C ../ivx-climate checkout -q "$(sed -n 's/^SRCREV_ivxclimate ??= "\(.*\)"$/\1/p' yocto/recipes-ivx/ivx-climate-source.inc)"
+        scripts/in-hmi "$IVX_HMI" ../ivx-climate
+      tests: >-
+        //tests/node-plugin:hvac_test //tests/node-plugin:hvac_own_test //tests/node-plugin:hvac_now_test
+        //tests/node-plugin:cabin_management_test //tests/node-plugin:cabin_management_own_test //vehicle:stand_test
+      packages: pkg-config libgrpc++-dev libprotobuf-dev protobuf-compiler-grpc libgl-dev python3-venv xvfb libgl1-mesa-dri libegl1 libopengl0 libfontconfig1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+      checks: IVX_CLIMATE=$PWD/../ivx-climate scripts/ci
+      skipped: |
+        `scripts/cabin-with-nina`: by hand, as ivx-hmi's own tests with Nina's whole core; here only what she reads is checked
+        `state_test all`: by hand, it walks every state of the climate

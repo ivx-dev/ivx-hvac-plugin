@@ -18,6 +18,7 @@ IVI Core that shows that state and hands on what a finger asks.
 | `tests/` | see below. `tests/rig` are the tests that run in ivx-hmi's rig |
 | `scripts/in-hmi` | puts both plugins into a checkout of ivx-hmi, uncommitted, to build and test them as the system does |
 | `scripts/cabin-with-nina` | there: Nina herself opens and closes a window, the roof and the trunk, with State Management and a played car |
+| `scripts/ci` | the tests of `ctest` on a bare Ubuntu, as GitHub runs them |
 | `scripts/generate` | after a change of a `package.art`: what is made of it, with ivx-hmi's generator |
 | `tools/cabin_pack.py` | cuts a car's own cabin photograph into the pieces that move in it (`PhotoScene`). Photograph and pieces are not in the repository: an image takes them of a folder on its build machine (`IVX_CLIMATE_CABIN` in the recipe), else Climate draws a plain cabin |
 | `tools/shaders` | makes `plugins/hvac/qml/air.*.qsb` |
@@ -63,6 +64,8 @@ Needs Qt 6.12, nanopb, and gRPC with Protobuf. Shaders need a real graphics cont
 | `scopes` | the rights in `yocto/` are those of the signals in the code, no more |
 | `nina`, `shaders` | ivx-hmi's messages for Nina begin ours unchanged; Cabin's tools name each thing she opens as its service does, and a door of them brings its page; the committed shaders are those of `shaders/` |
 | `views` | a finger and the dials on every view; at every width nothing lies on anything |
+
+On every push and pull request GitHub runs all of these against one commit of ivx-hmi, both manifests, what Nina reads, and whether the generated files are as made ([the check](.github/workflows/check.yml); each run's summary names what did not run).
 
 The catalogue has one word for where the air goes; the words for more than one (`MIDDLE_DOWN` and so on) are ours, and the
 vehicle must know them. After a change of `plugins/cabin_management/nina/rules`, or of its messages: `plugins/build-rules cabin_management` in that checkout, and commit

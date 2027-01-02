@@ -1,0 +1,15 @@
+#!/bin/sh
+# The tests of CMakeLists.txt on a bare Ubuntu 24.04, as GitHub runs them (.github/workflows/check.yml): with the Qt, nanopb and the Databroker that
+# ivx-hmi's Bazel has fetched for its own tests.
+#   IVX_HMI=<checkout that scripts/in-hmi has prepared and that was built> IVX_CLIMATE=<checkout> scripts/ci
+# Needs: cmake, ninja, g++, pkg-config, libgrpc++-dev, libprotobuf-dev, protobuf-compiler-grpc, libgl-dev, xvfb, python3-venv, python3-yaml, and what Qt draws with on X11 (the packages in check.yml).
+set -eu
+cd "$(dirname "$0")/.."
+fetched=$(cd "$IVX_HMI" && scripts/bazel info output_base)/external
+python3 -m venv --system-site-packages build/venv
+build/venv/bin/pip install -q nanopb==0.4.9.1 protobuf==7.37.1 grpcio-tools==1.86.1
+PATH=$PWD/build/venv/bin:$PATH cmake -S . -B build -G Ninja -DIVX_HMI="$IVX_HMI" -DIVX_CLIMATE="$IVX_CLIMATE" \
+    -DCMAKE_CXX_FLAGS="-I$fetched/+http_archive+nanopb" \
+    -DCMAKE_PREFIX_PATH="$fetched/+hmi_deps+qt/qt" -DDATABROKER="$fetched/+hmi_deps+kuksa_databroker/databroker"
+cmake --build build
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1600x900x24" ctest --test-dir build --output-on-failure
