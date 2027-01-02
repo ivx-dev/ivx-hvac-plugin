@@ -1,6 +1,6 @@
 name: cabin-management
 id: 25                     # ivx manifests/addresses.yaml
-version: 0.4.9
+version: 0.4.10
 category: management/devices
 description: the front seats, windows, roof, doors and locks, how they stand and to move them
 avatar: avatar.webp
